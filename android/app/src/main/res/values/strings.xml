@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ACC核查</string>
+    <string name="title_activity_main">ACC核查</string>
+    <string name="package_name">cn.acc.aisj</string>
+    <string name="custom_url_scheme">cn.acc.aisj</string>
+</resources>

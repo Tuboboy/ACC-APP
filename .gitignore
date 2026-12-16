@@ -1,0 +1,11 @@
+node_modules/
+.tools/
+build/
+.DS_Store
+*.xcuserstate
+ios/App/App/public/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/public/

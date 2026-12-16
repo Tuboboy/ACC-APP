@@ -1,0 +1,31 @@
+{
+  "appId": "cn.acc.aisj",
+  "appName": "ACC核查",
+  "webDir": "www",
+  "server": {
+    "allowNavigation": [
+      "acc.240513.xyz",
+      "acc.v4.240513.xyz",
+      "acc.v6.240513.xyz",
+      "*.240513.xyz"
+    ]
+  },
+  "ios": {
+    "contentInset": "never",
+    "scheme": "ACCApp",
+    "backgroundColor": "#0b1220",
+    "limitsNavigationsToAppBoundDomains": false,
+    "webContentsDebuggingEnabled": true
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0b1220",
+      "overlaysWebView": false
+    },
+    "Keyboard": {
+      "resize": "native",
+      "style": "DARK"
+    }
+  }
+}
