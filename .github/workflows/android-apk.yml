@@ -46,7 +46,7 @@ jobs:
           SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
           echo "sdkmanager: $SDKMGR"
           yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
-          "$SDKMGR" "platforms;android-36" "build-tools;36.0.0" "platform-tools" > /dev/null 2>&1 || true
+          "$SDKMGR" "platforms;android-37" "build-tools;37.0.0" "platform-tools" > /dev/null 2>&1 || true
           "$SDKMGR" --list_installed | head -20 || true
 
       - name: 编译 debug apk（自带调试签名，可直接安装）
