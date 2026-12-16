@@ -154,6 +154,9 @@ struct TabsHost: View {
                     SettingsView()
                 }
             }
+            // 不让 Tab 栏随滚动收起/展开：栏的高度一变，列表的安全区跟着变，
+            // 从二级页返回时列表会被重新夹紧（表现为内容整体上滑、最后一排被栏盖住）
+            .tabBarMinimizeBehavior(.never)
         } else {
             legacyTabs
         }

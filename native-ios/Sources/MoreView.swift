@@ -104,6 +104,8 @@ struct SettingsView: View {
             }
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.large)
+            // 进出二级页时保持 Tab 栏常驻，避免它的高度变化把列表重新夹紧
+            .toolbar(.visible, for: .tabBar)
             .confirmationDialog("退出后需要重新登录，确定退出？", isPresented: $confirmLogout, titleVisibility: .visible) {
                 Button("退出登录", role: .destructive) {
                     Haptics.medium()

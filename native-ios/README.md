@@ -6,7 +6,7 @@
 | 项 | 值 |
 | --- | --- |
 | 名称 / Bundle ID | 爱查查 / `com.acc.tb` |
-| 版本 | 3.2.4 (324)，见 `project.yml` |
+| 版本 | 3.2.5 (325)，见 `project.yml` |
 | 最低系统 | iOS 16，iPhone + iPad 竖屏 |
 | 线路 | 启动时三条并发竞速，v4 优先（`https://acc.v4.240513.xyz:6`），不通再换其它；UI 不暴露线路选择 |
 | 图标 / 启动图 | `Resources/Assets.xcassets`：`AppIcon`（放大镜 + 清单对勾）、`LaunchMark`、`LaunchBG` |
@@ -54,6 +54,11 @@ native-ios/
 │   └── Info.plist
 └── Resources/Assets.xcassets
 ```
+
+## 3.2.5 变更
+
+- iOS 26 的 Tab 栏设置 `.tabBarMinimizeBehavior(.never)`，不再随滚动收起/展开；设置页与关于页都声明 `.toolbar(.visible, for: .tabBar)`，进出二级页时栏常驻、高度不变。
+- 由此修掉「点开关于再返回，设置列表整体上滑、关于被 Tab 栏盖住」的问题：原来的根因是栏收起/展开导致安全区高度变化，列表被重新夹紧了一次偏移。
 
 ## 3.2.4 变更
 
