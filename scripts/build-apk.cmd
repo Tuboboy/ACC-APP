@@ -10,7 +10,12 @@ where pwsh >nul 2>&1 && set "PS_EXE=pwsh"
 if not defined PS_EXE if exist "%ProgramFiles%\PowerShell\7\pwsh.exe" set "PS_EXE=%ProgramFiles%\PowerShell\7\pwsh.exe"
 if not defined PS_EXE set "PS_EXE=powershell"
 
-"%PS_EXE%" -NoProfile -ExecutionPolicy Bypass -File "%~dp0build-apk.ps1" %*
+rem 双击时 cmd 会带一个空参数，直接透传给 .ps1 会让 PowerShell 报"找不到位置参数"并退出
+if "%~1"=="" (
+    "%PS_EXE%" -NoProfile -ExecutionPolicy Bypass -File "%~dp0build-apk.ps1"
+) else (
+    "%PS_EXE%" -NoProfile -ExecutionPolicy Bypass -File "%~dp0build-apk.ps1" %*
+)
 
 set RC=%errorlevel%
 if %RC% neq 0 (

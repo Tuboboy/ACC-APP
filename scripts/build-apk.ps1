@@ -13,7 +13,9 @@
 [CmdletBinding()]
 param(
     [switch]$CheckOnly,
-    [switch]$SkipSync
+    [switch]$SkipSync,
+    # 双击 .cmd 时 cmd 会混进来一个空参数，这里兜住，否则 PowerShell 会以"找不到位置参数"直接退出
+    [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest
 )
 
 # 调用外部命令时不要因 stderr 输出而中断（npm / java / gradle 都很吵），改用 $LASTEXITCODE 判断
