@@ -5,8 +5,9 @@ struct RootView: View {
     @EnvironmentObject private var app: AppModel
     @ObservedObject private var web = WebController.shared
 
+    /// 附表核查已原生化：网页只在「报告核对」Tab 可见，其余时候只当引擎用（保持加载、不显示）
     private var showsWeb: Bool {
-        app.phase == .ready && app.tab != 2
+        app.phase == .ready && app.tab == 1
     }
 
     var body: some View {
@@ -17,6 +18,12 @@ struct RootView: View {
                 .opacity(showsWeb ? 1 : 0)
                 .allowsHitTesting(showsWeb)
                 .zIndex(0)
+
+            if app.phase == .ready && app.tab == 0 {
+                ChkView()
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
 
             if app.phase == .ready && app.tab == 2 {
                 SettingsView()

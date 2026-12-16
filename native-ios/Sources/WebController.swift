@@ -125,6 +125,37 @@ final class WebController: NSObject, ObservableObject {
         }
     }
 
+    /// 通用异步 JS：body 里可以直接写 await，返回值会自动等 Promise 结算
+    func jsAsync(_ body: String, args: [String: Any] = [:], completion: ((Any?) -> Void)? = nil) {
+        webView.callAsyncJavaScript(body, arguments: args, in: nil, in: .page) { result in
+            var out: Any?
+            if case .success(let v) = result { out = v }
+            DispatchQueue.main.async { completion?(out) }
+        }
+    }
+
+    /// 把导出的二进制交给系统分享面板（可存到「文件」、发微信、打印等）
+    func shareData(_ data: Data, name: String, completion: ((Bool) -> Void)? = nil) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        do {
+            try data.write(to: url, options: .atomic)
+        } catch {
+            completion?(false)
+            return
+        }
+        guard let root = RootPresenter.topViewController else {
+            completion?(false)
+            return
+        }
+        let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        if let pop = vc.popoverPresentationController {
+            pop.sourceView = root.view
+            pop.sourceRect = CGRect(x: root.view.bounds.midX, y: root.view.bounds.midY, width: 1, height: 1)
+        }
+        Haptics.medium()
+        root.present(vc, animated: true) { completion?(true) }
+    }
+
     func click(id: String) {
         Haptics.light()
         js("window.__accClick ? window.__accClick('\(id)') : (document.getElementById('\(id)')||{}).click && document.getElementById('\(id)').click();")
