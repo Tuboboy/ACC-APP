@@ -5,9 +5,9 @@ struct RootView: View {
     @EnvironmentObject private var app: AppModel
     @ObservedObject private var web = WebController.shared
 
-    /// 附表核查已原生化：网页只在「报告核对」Tab 可见，其余时候只当引擎用（保持加载、不显示）
+    /// 附表核查与报告核对已原生化：网页只在「网页版」模式下显示，平时只当引擎用（保持加载）
     private var showsWeb: Bool {
-        app.phase == .ready && app.tab == 1
+        app.phase == .ready && app.webMode
     }
 
     var body: some View {
@@ -17,10 +17,16 @@ struct RootView: View {
             WebArea()
                 .opacity(showsWeb ? 1 : 0)
                 .allowsHitTesting(showsWeb)
-                .zIndex(0)
+                .zIndex(showsWeb ? 6 : 0)
 
             if app.phase == .ready && app.tab == 0 {
                 ChkView()
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
+
+            if app.phase == .ready && app.tab == 1 {
+                CmpView()
                     .transition(.opacity)
                     .zIndex(1)
             }
@@ -29,6 +35,10 @@ struct RootView: View {
                 SettingsView()
                     .transition(.opacity)
                     .zIndex(1)
+            }
+
+            if app.phase == .ready && app.webMode {
+                webModeBar.zIndex(7)
             }
 
             if app.phase == .login {
@@ -47,7 +57,7 @@ struct RootView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if app.phase == .ready {
+            if app.phase == .ready && !app.webMode {
                 MainTabBar()
             }
         }
@@ -55,6 +65,35 @@ struct RootView: View {
         .preferredColorScheme(app.theme == "dark" ? .dark : (app.theme == "light" ? .light : nil))
         .animation(.easeOut(duration: 0.2), value: app.phase)
         .animation(.easeOut(duration: 0.2), value: app.tab)
+    }
+
+    /// 网页版悬浮退出按钮
+    private var webModeBar: some View {
+        VStack {
+            HStack {
+                Spacer()
+                Button {
+                    Haptics.light()
+                    app.webMode = false
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 10, weight: .bold))
+                        Text("退出网页版")
+                            .font(.system(size: 12, weight: .medium))
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 30)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5))
+                    .foregroundStyle(.primary)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 6)
+            Spacer()
+        }
     }
 }
 

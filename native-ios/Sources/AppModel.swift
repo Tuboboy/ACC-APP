@@ -36,6 +36,9 @@ final class AppModel: ObservableObject {
     /// 主题：light / dark / auto（同时作用于原生界面与网页）
     @Published var theme: String = UserDefaults.standard.string(forKey: "acc.theme") ?? "light"
 
+    /// 临时切到完整的网页版（原生还没覆盖到的表单，比如一键生成报告）
+    @Published var webMode = false
+
     private static let session: URLSession = {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 4
