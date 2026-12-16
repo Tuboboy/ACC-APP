@@ -103,6 +103,26 @@ Actions → Build Android APK → Run workflow，几分钟后在 Artifacts 里�
   在 `android/app/build.gradle` 里配 `signingConfigs.release`，再 `./gradlew assembleRelease`。
 - **上架**：要出 `.aab`（`./gradlew bundleRelease`），国内应用商店还需要软著 + 备案。
 
+
+## 六、云构建与下载（不需要 Xcode / JDK）
+
+仓库：<https://github.com/Tuboboy/ACC-app>
+发布页：<https://github.com/Tuboboy/ACC-app/releases>
+
+- 两个工作流：`Build iOS IPA`（macos-15）、`Build Android APK`（ubuntu-latest）
+- 触发：Actions 页面点 Run workflow，或往 `main` 推送改动自动跑
+- 产物：Actions → 对应 run → Artifacts 下载；正式版本会挂到 Releases
+
+已发布的安装包（v1.9.158）：
+
+| 文件 | 说明 |
+| --- | --- |
+| `ACC-1.9.158-android-debug.apk` | 5.0MB，可直接安装 |
+| `ACC-1.9.158-ios-unsigned.ipa` | 1.4MB，未签名，需 AltStore / Sideloadly 自签侧载 |
+
+> 注意：GitHub 上另有一个 `Tuboboy/ACC` 仓库，它是 SHA-256 对象格式（新建时选的），
+> GitHub Actions 的 checkout 无法拉取这种仓库的提交，所以构建统一放在 `ACC-app`（SHA-1）。
+
 ## 五、常见问题
 
 - **打开是白屏**：先确认三个地址在手机浏览器都能打开；再连数据线用 Safari
