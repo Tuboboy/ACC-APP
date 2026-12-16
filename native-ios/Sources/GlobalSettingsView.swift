@@ -1,0 +1,536 @@
+import SwiftUI
+
+// MARK: - 全局设置（原生）
+
+struct GlobalSettingsView: View {
+    @EnvironmentObject private var app: AppModel
+    @StateObject private var store = SettingsStore()
+
+    var body: some View {
+        List {
+            Section {
+                Picker("主题", selection: Binding(get: { app.theme }, set: { app.setTheme($0) })) {
+                    Text("浅色").tag("light")
+                    Text("深色").tag("dark")
+                    Text("跟随系统").tag("auto")
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text("外观")
+            }
+
+            Section {
+                NavigationLink {
+                    AccountSecurityView(store: store)
+                } label: {
+                    Label("账号与安全", systemImage: "person.badge.key")
+                }
+                NavigationLink {
+                    SiteInfoView(store: store)
+                } label: {
+                    Label("站点名称", systemImage: "globe")
+                }
+                NavigationLink {
+                    TemplateWatermarkView(store: store)
+                } label: {
+                    Label("记录模板与水印", systemImage: "doc.badge.gearshape")
+                }
+                NavigationLink {
+                    TrashView(store: store)
+                } label: {
+                    Label("回收站", systemImage: "trash")
+                }
+            } header: {
+                Text("管理")
+            } footer: {
+                Text("账号自助、站点名称、模板与水印、回收站、主题已原生重写；公告文本、账号增删、访问记录、图标上传仍在网页版。")
+            }
+
+            Section {
+                Button {
+                    app.openPanel("btnNotice")
+                } label: {
+                    Label("打开网页版全局设置", systemImage: "safari")
+                }
+            } footer: {
+                Text("网页版保留全部入口，原生没覆盖到的项在这里改。")
+            }
+
+            if let toast = store.toast {
+                Section {
+                    Label(toast, systemImage: "checkmark.circle")
+                        .foregroundStyle(.green)
+                }
+            }
+            if let err = store.error {
+                Section {
+                    Label(err, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.red)
+                }
+            }
+        }
+        .navigationTitle("全局设置")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: - 账号与安全
+
+struct AccountSecurityView: View {
+    @EnvironmentObject private var app: AppModel
+    @ObservedObject var store: SettingsStore
+    @State private var oldPwd = ""
+    @State private var newPwd = ""
+    @State private var pwdTip: String?
+    @State private var newName = ""
+    @State private var namePwd = ""
+    @State private var nameTip: String?
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("账号", value: app.sessionName.isEmpty ? "—" : app.sessionName)
+                LabeledContent("角色", value: app.role == "admin" ? "管理员" : "普通用户")
+            } header: {
+                Text("当前登录")
+            }
+
+            Section {
+                SecureField("原密码", text: $oldPwd)
+                SecureField("新密码", text: $newPwd)
+                Button("修改密码") {
+                    Haptics.medium()
+                    app.changePassword(old: oldPwd, new: newPwd) { err in
+                        if let err = err {
+                            pwdTip = err
+                        } else {
+                            pwdTip = nil
+                            oldPwd = ""
+                            newPwd = ""
+                            store.toast = "密码已修改"
+                        }
+                    }
+                }
+                .disabled(oldPwd.isEmpty || newPwd.isEmpty)
+                if let tip = pwdTip {
+                    Text(tip).font(.footnote).foregroundStyle(.red)
+                }
+            } header: {
+                Text("修改密码")
+            } footer: {
+                Text("管理员用当前管理员密码验证；普通用户用本账号原密码验证。")
+            }
+
+            if app.role != "admin" {
+                Section {
+                    TextField("新用户名", text: $newName)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    SecureField("当前密码", text: $namePwd)
+                    Button("修改用户名") {
+                        Haptics.medium()
+                        app.changeName(newName: newName, pwd: namePwd) { err in
+                            if let err = err {
+                                nameTip = err
+                            } else {
+                                nameTip = nil
+                                newName = ""
+                                namePwd = ""
+                                store.toast = "用户名已修改"
+                            }
+                        }
+                    }
+                    .disabled(newName.isEmpty || namePwd.isEmpty)
+                    if let tip = nameTip {
+                        Text(tip).font(.footnote).foregroundStyle(.red)
+                    }
+                } header: {
+                    Text("修改用户名")
+                } footer: {
+                    Text("2～24 位，可用中英文、数字、下划线、点、横线；改完原有核查记录仍归你。")
+                }
+            }
+
+            Section {
+                if store.secLoaded {
+                    Toggle("普通账号登录滑块验证", isOn: $store.slide)
+                    stepperRow("单账号记录上限", value: $store.maxPerUser, range: 20...5000, step: 50)
+                    stepperRow("回收站保留天数", value: $store.trashDays, range: 1...365, step: 1)
+                    stepperRow("密码最短位数", value: $store.pwdMin, range: 4...32, step: 1)
+                    Button("保存会话与安全策略") {
+                        Haptics.medium()
+                        store.saveSec()
+                    }
+                    .disabled(store.busy)
+                } else {
+                    ProgressView()
+                }
+            } header: {
+                Text("会话与安全策略")
+            } footer: {
+                Text("会话有效期固定 15 分钟滑动续期，由服务端控制，App 内不改。")
+            }
+        }
+        .navigationTitle("账号与安全")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            store.toast = nil
+            store.error = nil
+            if !store.secLoaded { store.loadSec() }
+        }
+    }
+
+    private func stepperRow(_ title: String, value: Binding<Int>, range: ClosedRange<Int>, step: Int) -> some View {
+        Stepper(value: value, in: range, step: step) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(value.wrappedValue)")
+                    .font(.system(size: 14, design: .monospaced))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+// MARK: - 站点名称
+
+struct SiteInfoView: View {
+    @ObservedObject var store: SettingsStore
+
+    var body: some View {
+        Form {
+            Section {
+                if store.siteLoaded {
+                    TextField("主页名称", text: $store.homeName)
+                    TextField("登录页名称", text: $store.loginName)
+                    TextField("标签页名称", text: $store.tabName)
+                    Button("保存") {
+                        Haptics.medium()
+                        store.saveSite()
+                    }
+                    .disabled(store.busy)
+                } else {
+                    ProgressView()
+                }
+            } header: {
+                Text("站点名称")
+            } footer: {
+                Text("留空即显示空——主页/登录页标题、浏览器标签和 App 内页面标题都会跟着变。保存后重新打开页面生效。")
+            }
+
+            Section {
+                Button {
+                    WebController.shared.reload()
+                    store.toast = "已重新加载页面"
+                } label: {
+                    Label("重新加载页面", systemImage: "arrow.clockwise")
+                }
+            }
+        }
+        .navigationTitle("站点名称")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            store.toast = nil
+            store.error = nil
+            if !store.siteLoaded { store.loadSite() }
+        }
+    }
+}
+
+// MARK: - 记录模板与水印
+
+struct TemplateWatermarkView: View {
+    @EnvironmentObject private var app: AppModel
+    @ObservedObject var store: SettingsStore
+    @State private var pendingDelete: [String: Any]?
+
+    var body: some View {
+        Form {
+            Section {
+                if store.tplLoaded {
+                    Toggle("导出文件带水印", isOn: $store.wmOn)
+                    TextField("水印文字", text: $store.wmText)
+                    TextField("水印颜色（#RRGGBB）", text: $store.wmColor)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Stepper("字号 \(store.wmSize)", value: $store.wmSize, in: 40...240, step: 10)
+                    Stepper("不透明度 \(store.wmOpacity)%", value: $store.wmOpacity, in: 10...100, step: 5)
+                    Stepper("角度 \(store.wmAngle)°", value: $store.wmAngle, in: -360...360, step: 15)
+                    Button("保存水印") {
+                        Haptics.medium()
+                        store.saveWatermark()
+                    }
+                    .disabled(store.busy)
+                } else {
+                    ProgressView()
+                }
+            } header: {
+                Text("水印")
+            } footer: {
+                Text("导出的 Word 核查记录页眉水印，附表核查与报告核对记录共用。")
+            }
+
+            section(kind: "chk", title: "附表核查模板", list: store.chkVersions, def: store.chkDef)
+            section(kind: "cmp", title: "报告核对模板", list: store.cmpVersions, def: store.cmpDef)
+
+            Section {
+                Button {
+                    app.openPanel("btnNotice")
+                } label: {
+                    Label("在网页版预览与调表头", systemImage: "safari")
+                }
+            } footer: {
+                Text("模板正文可以直接在 App 里改；表头字段、预览和版本对比仍在网页版。")
+            }
+        }
+        .navigationTitle("记录模板与水印")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            store.toast = nil
+            store.error = nil
+            if !store.tplLoaded { store.loadTpl() }
+        }
+        .confirmationDialog("删除这个模板版本？", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
+            Button("删除", role: .destructive) {
+                if let d = pendingDelete, let kind = d["_kind"] as? String, let id = d["id"] as? String {
+                    store.deleteVersion(kind, id)
+                }
+                pendingDelete = nil
+            }
+            Button("取消", role: .cancel) { pendingDelete = nil }
+        }
+    }
+
+    @ViewBuilder
+    private func section(kind: String, title: String, list: [[String: Any]], def: String) -> some View {
+        Section {
+            if list.isEmpty {
+                Text("当前使用程序内置默认模板")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(Array(list.enumerated()), id: \.offset) { _, v in
+                let id = (v["id"] as? String) ?? ""
+                NavigationLink {
+                    TemplateEditorView(store: store, kind: kind,
+                                       vid: id,
+                                       name: (v["name"] as? String) ?? "未命名模板",
+                                       body: (v["body"] as? String) ?? "")
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: id == def ? "checkmark.circle.fill" : "doc.text")
+                            .foregroundStyle(id == def ? Color.accentColor : Color.secondary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text((v["name"] as? String) ?? "未命名模板")
+                                .font(.system(size: 14))
+                            Text(store.versionTime(v))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if id == def {
+                            Text("默认")
+                                .font(.system(size: 11, weight: .medium))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.accentColor.opacity(0.12), in: Capsule())
+                                .foregroundStyle(Color.accentColor)
+                        }
+                    }
+                }
+                .swipeActions(edge: .trailing) {
+                    Button(role: .destructive) {
+                        var d = v
+                        d["_kind"] = kind
+                        pendingDelete = d
+                    } label: {
+                        Label("删除", systemImage: "trash")
+                    }
+                    if id != def {
+                        Button {
+                            store.setDefault(kind, id)
+                        } label: {
+                            Label("设默认", systemImage: "star")
+                        }
+                        .tint(.blue)
+                    }
+                }
+            }
+            Button("恢复内置默认模板") {
+                store.resetKind(kind)
+            }
+            .foregroundStyle(.red)
+        } header: {
+            Text(title)
+        } footer: {
+            Text("左滑可删除或设为默认；模板正文点进去可直接改，保存后立即对导出生效。")
+        }
+    }
+}
+
+struct TemplateEditorView: View {
+    @ObservedObject var store: SettingsStore
+    let kind: String
+    let vid: String
+    let name: String
+    @State private var text: String
+    @State private var saving = false
+
+    init(store: SettingsStore, kind: String, vid: String, name: String, body: String) {
+        self.store = store
+        self.kind = kind
+        self.vid = vid
+        self.name = name
+        _text = State(initialValue: body)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TextEditor(text: $text)
+                .font(.system(size: 13, design: .monospaced))
+                .padding(8)
+                .scrollContentBackground(.hidden)
+                .background(Color(uiColor: .secondarySystemGroupedBackground))
+        }
+        .navigationTitle(name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("保存") { save() }
+                    .disabled(saving || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+    }
+
+    private func save() {
+        saving = true
+        Haptics.medium()
+        WebController.shared.request("/api/tpl", method: "POST", body: [
+            "action": "save", "kind": kind, "id": vid, "name": name, "body": text
+        ]) { status, _ in
+            saving = false
+            if status == 200 {
+                store.toast = "模板已保存"
+                store.loadTpl()
+            } else {
+                store.error = "保存失败（\(status)）"
+            }
+        }
+    }
+}
+
+// MARK: - 回收站
+
+struct TrashView: View {
+    @ObservedObject var store: SettingsStore
+    @State private var pending: [String: Any]?
+    @State private var pendingPurge = false
+
+    var body: some View {
+        List {
+            Section {
+                if store.trashLoaded {
+                    if store.trashFiles.isEmpty && store.trashAccounts.isEmpty {
+                        Text("回收站是空的")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(Array(store.trashFiles.enumerated()), id: \.offset) { _, it in
+                        row(it)
+                    }
+                } else {
+                    ProgressView()
+                }
+            } header: {
+                Text("文件与核查记录")
+            } footer: {
+                Text("删除后保留 \(store.keepDays) 天，到期自动清理；恢复后回到原账号的列表里。")
+            }
+
+            if !store.trashAccounts.isEmpty {
+                Section {
+                    ForEach(Array(store.trashAccounts.enumerated()), id: \.offset) { _, it in
+                        row(it)
+                    }
+                } header: {
+                    Text("账号")
+                } footer: {
+                    Text("恢复账号会连同它在服务器上的附表、报告与核查记录一起恢复。")
+                }
+            }
+
+            Section {
+                Button {
+                    store.loadTrash()
+                } label: {
+                    Label("刷新", systemImage: "arrow.clockwise")
+                }
+            }
+        }
+        .navigationTitle("回收站")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            store.toast = nil
+            store.error = nil
+            store.loadTrash()
+        }
+        .confirmationDialog(pendingPurge ? "彻底删除后无法恢复，确定？" : "把这条恢复到原账号？",
+                            isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+                            titleVisibility: .visible) {
+            if pendingPurge {
+                Button("彻底删除", role: .destructive) { run("purge") }
+            } else {
+                Button("恢复") { run("restore") }
+            }
+            Button("取消", role: .cancel) { pending = nil }
+        }
+    }
+
+    private func row(_ it: [String: Any]) -> some View {
+        let name = (it["name"] as? String) ?? "未命名"
+        let user = (it["user"] as? String) ?? ""
+        let size = (it["size"] as? NSNumber)?.intValue ?? 0
+        return HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(name).font(.system(size: 14)).lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(store.kindText(it))
+                    if !user.isEmpty { Text("· \(user)") }
+                    if size > 0 { Text("· \(store.sizeText(size))") }
+                    Text("· \(store.leftText(it))")
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Menu {
+                Button {
+                    pendingPurge = false
+                    pending = it
+                } label: {
+                    Label("恢复", systemImage: "arrow.uturn.backward")
+                }
+                Button(role: .destructive) {
+                    pendingPurge = true
+                    pending = it
+                } label: {
+                    Label("彻底删除", systemImage: "trash.slash")
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.system(size: 18))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func run(_ action: String) {
+        guard let it = pending else { return }
+        let kind = (it["kind"] as? String) ?? ""
+        let id = (it["id"] as? String) ?? ""
+        let name = (it["name"] as? String) ?? ""
+        pending = nil
+        store.trashAction(action, kind: kind, id: id, name: name)
+    }
+}

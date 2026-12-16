@@ -28,9 +28,13 @@ final class AppModel: ObservableObject {
 
     @Published var account: String
     @Published var sessionName: String = ""
+    @Published var role: String = ""
     @Published var loginMessage: String?
     @Published var loginBusy = false
     @Published var needForce = false
+
+    /// 主题：light / dark / auto（同时作用于原生界面与网页）
+    @Published var theme: String = UserDefaults.standard.string(forKey: "acc.theme") ?? "light"
 
     private static let session: URLSession = {
         let cfg = URLSessionConfiguration.ephemeral
@@ -143,10 +147,12 @@ final class AppModel: ObservableObject {
             needForce = false
             loginBusy = false
             phase = .ready
-            WebController.shared.fetchSessionName { [weak self] name in
-                guard let self = self, let n = name, !n.isEmpty else { return }
-                self.sessionName = n
+            WebController.shared.fetchSession { [weak self] name, role in
+                guard let self = self else { return }
+                if let n = name, !n.isEmpty { self.sessionName = n }
+                if let r = role { self.role = r }
             }
+            WebController.shared.applyTheme(theme)
             if tab == 0 { WebController.shared.setModule("chk") }
             else if tab == 1 { WebController.shared.setModule("cmp") }
         case .login:
@@ -252,6 +258,67 @@ final class AppModel: ObservableObject {
         WebController.shared.setModule("chk")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
             WebController.shared.click(id: id)
+        }
+    }
+
+    // MARK: - 主题
+
+    func setTheme(_ k: String) {
+        theme = k
+        UserDefaults.standard.set(k, forKey: "acc.theme")
+        WebController.shared.applyTheme(k)
+    }
+
+    // MARK: - 账号自助
+
+    func changePassword(old: String, new: String, done: @escaping (String?) -> Void) {
+        guard !old.isEmpty, !new.isEmpty else { done("请输入原密码与新密码"); return }
+        let isAdmin = (role == "admin")
+        let body: [String: Any] = isAdmin
+            ? ["action": "adminpwd", "admName": sessionName, "admPwd": old, "newPwd": new]
+            : ["action": "selfpwd", "name": sessionName, "oldPwd": old, "newPwd": new]
+        WebController.shared.request("/api/users", method: "POST", body: body) { status, res in
+            let d = (res as? [String: Any]) ?? [:]
+            if status == 200 {
+                done(nil)
+            } else if status == 401 {
+                done("原密码不正确")
+            } else if status == 400 {
+                let e = (d["error"] as? String) ?? ""
+                done(e == "pwd rule" ? "新密码不符合站点密码规则" : (e.isEmpty ? "参数不合法" : e))
+            } else if status == 404 {
+                done("管理员账号不支持在这里改密码")
+            } else {
+                done((d["error"] as? String) ?? "修改失败（\(status)）")
+            }
+        }
+    }
+
+    func changeName(newName: String, pwd: String, done: @escaping (String?) -> Void) {
+        guard !newName.isEmpty, !pwd.isEmpty else { done("请输入新用户名与密码"); return }
+        let body: [String: Any] = ["action": "selfname", "name": sessionName, "pwd": pwd, "newName": newName]
+        WebController.shared.request("/api/users", method: "POST", body: body) { status, res in
+            let d = (res as? [String: Any]) ?? [:]
+            if status == 200 {
+                let n = (d["name"] as? String) ?? newName
+                self.sessionName = n
+                UserDefaults.standard.set(n, forKey: "acc.account")
+                done(nil)
+            } else if status == 401 {
+                done("密码不正确")
+            } else if status == 409 {
+                done("该用户名已被占用")
+            } else if status == 400 {
+                let e = (d["error"] as? String) ?? ""
+                switch e {
+                case "reserved": done("这个用户名保留给管理员，换一个")
+                case "name rule": done("用户名需 2～24 位，可用中英文、数字、下划线、点、横线")
+                case "name too long": done("用户名太长")
+                default: done(e.isEmpty ? "新用户名不合法" : e)
+                }
+            } else {
+                done((d["error"] as? String) ?? "修改失败（\(status)）")
+            }
         }
     }
 }

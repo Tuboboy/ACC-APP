@@ -143,6 +143,84 @@ final class WebController: NSObject, ObservableObject {
         js("window.__accModule && window.__accModule('\(which)');")
     }
 
+    /// 站点主题（占用站点自己的 localStorage 键，原生界面与网页保持一致）
+    func applyTheme(_ k: String) {
+        let code = """
+        (function(k){
+          try { localStorage.setItem('wudi_theme_v1', k); } catch (e) {}
+          var sys = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var dark = (k === 'dark') || (k === 'auto' && !!sys);
+          var h = document.documentElement;
+          h.setAttribute('data-theme', dark ? 'dark' : 'light');
+          h.setAttribute('data-theme-mode', k);
+        })('\(k)');
+        """
+        js(code)
+    }
+
+    // MARK: - 同源 API 通道（所有设置都走站点 JSON 接口，Cookie 与网页共用）
+
+    func request(_ path: String, method: String = "GET", body: Any? = nil,
+                 completion: @escaping (Int, Any?) -> Void) {
+        var bodyText = ""
+        if let body = body,
+           JSONSerialization.isValidJSONObject(body),
+           let d = try? JSONSerialization.data(withJSONObject: body, options: []),
+           let s = String(data: d, encoding: .utf8) {
+            bodyText = s
+        }
+        let code = """
+        var status = -1;
+        var out = null;
+        try {
+          var opt = { method: M, credentials: 'include' };
+          if (B) {
+            opt.headers = { 'Content-Type': 'application/json' };
+            opt.body = B;
+          }
+          var r = await fetch(P, opt);
+          status = r.status;
+          try { out = await r.json(); } catch (e2) { out = null; }
+        } catch (e) {
+          status = -1;
+        }
+        return { status: status, body: out };
+        """
+        webView.callAsyncJavaScript(code, arguments: ["P": path, "M": method, "B": bodyText], in: nil, in: .page) { result in
+            var st = -1
+            var out: Any?
+            if case .success(let value) = result, let d = value as? [String: Any] {
+                st = (d["status"] as? NSNumber)?.intValue ?? -1
+                out = d["body"]
+            }
+            DispatchQueue.main.async { completion(st, out) }
+        }
+    }
+
+    /// 读取当前会话（账号名 + 角色）
+    func fetchSession(completion: @escaping (String?, String?) -> Void) {
+        let code = """
+        try {
+          var r = await fetch('/api/sess', { credentials: 'include' });
+          var b = await r.json();
+          if (b && b.ok && b.name) { return { name: String(b.name), role: String(b.role || '') }; }
+          return { name: '', role: '' };
+        } catch (e) { return { name: '', role: '' }; }
+        """
+        webView.callAsyncJavaScript(code, arguments: [:], in: nil, in: .page) { result in
+            var nm: String?
+            var role: String?
+            if case .success(let value) = result, let d = value as? [String: Any] {
+                let n = (d["name"] as? String) ?? ""
+                if !n.isEmpty {
+                    nm = n
+                    role = (d["role"] as? String) ?? ""
+                }
+            }
+            DispatchQueue.main.async { completion(nm, role) }
+        }
+    }
+
     // MARK: - 原生登录（在站点同源页面里发请求，Cookie 与设备指纹都和网页一致）
 
     func login(name: String, pwd: String, force: Bool, completion: @escaping (Int, [String: Any]) -> Void) {

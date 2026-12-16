@@ -37,9 +37,12 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    row("全局设置", "gearshape", "公告、账号与安全、水印、模板、回收站") { app.openPanel("btnNotice") }
-                    row("修改用户名", "person.text.rectangle", nil) { app.openPanel("btnRename") }
-                    row("修改密码", "lock.rotation", nil) { app.openPanel("btnPwd") }
+                    NavigationLink {
+                        GlobalSettingsView()
+                    } label: {
+                        Label("全局设置", systemImage: "slider.horizontal.3")
+                    }
+                    row("全局设置（网页版）", "safari", "公告文本、账号增删、访问记录、图标上传") { app.openPanel("btnNotice") }
                 } header: {
                     Text("站点管理")
                 }

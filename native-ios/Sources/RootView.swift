@@ -45,6 +45,7 @@ struct RootView: View {
             }
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        .preferredColorScheme(app.theme == "dark" ? .dark : (app.theme == "light" ? .light : nil))
         .animation(.easeOut(duration: 0.2), value: app.phase)
         .animation(.easeOut(duration: 0.2), value: app.tab)
     }
