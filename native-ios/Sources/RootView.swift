@@ -11,9 +11,11 @@ struct RootView: View {
         app.phase == .ready && app.webMode
     }
 
-    /// 底部 TabBar 占位高度：内容区显式让出这段，避免最后一排被导航栏盖住
+    /// 底部 TabBar 占位高度：iOS 26 以下内容区显式让出这段，避免最后一排被导航栏盖住
     private var tabInset: CGFloat {
-        (app.phase == .ready && !app.webMode) ? MainTabBar.height : 0
+        guard app.phase == .ready, !app.webMode else { return 0 }
+        if #available(iOS 26.0, *) { return 0 }
+        return MainTabBar.height
     }
 
     var body: some View {
@@ -25,33 +27,9 @@ struct RootView: View {
                 .allowsHitTesting(showsWeb)
                 .zIndex(showsWeb ? 6 : 0)
 
-            if app.phase == .ready && app.tab == 0 {
-                ChkView()
-                    .padding(.bottom, tabInset)
-                    .transition(.opacity)
-                    .zIndex(1)
-            }
-
-            if app.phase == .ready && app.tab == 1 {
-                CmpView()
-                    .padding(.bottom, tabInset)
-                    .transition(.opacity)
-                    .zIndex(1)
-            }
-
-            if app.phase == .ready && app.tab == 2 {
-                SettingsView()
-                    .padding(.bottom, tabInset)
-                    .transition(.opacity)
-                    .zIndex(1)
-            }
-
             if app.phase == .ready && !app.webMode {
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    MainTabBar()
-                }
-                .zIndex(8)
+                TabsHost()
+                    .zIndex(1)
             }
 
             if app.phase == .ready && app.webMode {
@@ -157,6 +135,55 @@ final class WKWebViewBox: UIView {
 }
 
 // MARK: - 底部原生 Tab：附表核查 / 报告核对 / 设置
+
+/// 主页面容器：iOS 26 起用系统原生 TabView（透明玻璃 Tab，内容可滚动到栏下并自动避让）；
+/// iOS 26 以下保持原来的自绘底部导航栏。
+struct TabsHost: View {
+    @EnvironmentObject private var app: AppModel
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            TabView(selection: $app.tab) {
+                Tab("附表核查", systemImage: "square.stack.3d.up.fill", value: 0) {
+                    ChkView()
+                }
+                Tab("报告核对", systemImage: "doc.text.magnifyingglass", value: 1) {
+                    CmpView()
+                }
+                Tab("设置", systemImage: "gearshape.fill", value: 2) {
+                    SettingsView()
+                }
+            }
+        } else {
+            legacyTabs
+        }
+    }
+
+    private var legacyTabs: some View {
+        ZStack {
+            if app.tab == 0 {
+                ChkView()
+                    .padding(.bottom, MainTabBar.height)
+                    .transition(.opacity)
+            }
+            if app.tab == 1 {
+                CmpView()
+                    .padding(.bottom, MainTabBar.height)
+                    .transition(.opacity)
+            }
+            if app.tab == 2 {
+                SettingsView()
+                    .padding(.bottom, MainTabBar.height)
+                    .transition(.opacity)
+            }
+
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                MainTabBar()
+            }
+        }
+    }
+}
 
 struct MainTabBar: View {
     @EnvironmentObject private var app: AppModel

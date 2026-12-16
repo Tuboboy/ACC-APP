@@ -6,7 +6,7 @@
 | 项 | 值 |
 | --- | --- |
 | 名称 / Bundle ID | 爱查查 / `com.acc.tb` |
-| 版本 | 3.2.3 (323)，见 `project.yml` |
+| 版本 | 3.2.4 (324)，见 `project.yml` |
 | 最低系统 | iOS 16，iPhone + iPad 竖屏 |
 | 线路 | 启动时三条并发竞速，v4 优先（`https://acc.v4.240513.xyz:6`），不通再换其它；UI 不暴露线路选择 |
 | 图标 / 启动图 | `Resources/Assets.xcassets`：`AppIcon`（放大镜 + 清单对勾）、`LaunchMark`、`LaunchBG` |
@@ -54,6 +54,12 @@ native-ios/
 │   └── Info.plist
 └── Resources/Assets.xcassets
 ```
+
+## 3.2.4 变更
+
+- iOS 26 / 27 改用系统原生 TabView，底部是透明的玻璃 Tab，内容可以滚动到 Tab 栏下方并由系统自动避让；iOS 26 以下仍用原来的自绘导航栏，界面不变。
+- 修复从「关于」返回设置页后列表上滑、最后一排被遮挡的问题（26 以上交给系统处理安全区，26 以下保留显式留白）。
+- 关于页版本号移到底部，并补上「Developed by TB」与「© 2026 TB.ALL rights reserved」。
 
 ## 3.2.3 变更
 

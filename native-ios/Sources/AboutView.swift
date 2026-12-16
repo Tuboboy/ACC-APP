@@ -34,10 +34,6 @@ struct AboutView: View {
                     Text("配网结算审核的随身核查工具")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
-                    Text("Version \(updates.currentVersion)（\(updates.currentBuild)）")
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(.tertiary)
-                        .padding(.top, 2)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
@@ -112,6 +108,24 @@ struct AboutView: View {
                 }
             } header: {
                 Text("连接")
+            }
+
+            Section {
+                VStack(spacing: 6) {
+                    Text("Version \(updates.currentVersion)（\(updates.currentBuild)）")
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                    Text("Developed by TB")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.tertiary)
+                    Text("© 2026 TB.ALL rights reserved")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.tertiary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
 
         }

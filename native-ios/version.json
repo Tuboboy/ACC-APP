@@ -1,9 +1,9 @@
 {
-  "version": "3.2.3",
-  "build": "323",
-  "asset": "ACC-3.2.3-native-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.2.3-native/ACC-3.2.3-native-unsigned.ipa",
-  "size": 3977933,
-  "sha256": "09252717ae03868fff3a5158e295c646df2b98bb12f49e3fab2543fda15ae8a2",
-  "notes": "修复底部导航栏遮挡内容：设置页最后一排（关于）现在可以完整滚到可见；更新提示弹窗同步上移，不再压住导航栏。"
+  "version": "3.2.4",
+  "build": "324",
+  "asset": "ACC-3.2.4-native-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.2.4-native/ACC-3.2.4-native-unsigned.ipa",
+  "size": 3984078,
+  "sha256": "6d0ca43e6708bf1bbe8c352052aa4cd7c4b21de572e053c12c5fedb392387aeb",
+  "notes": "iOS 26/27 采用系统原生透明 Tab（内容可滚到栏下并自动避让），iOS 26 以下保持原界面；修复「关于」返回后列表上滑、最后一排被遮挡；关于页版本号移到底部并新增 Developed by TB 与版权行。"
 }
