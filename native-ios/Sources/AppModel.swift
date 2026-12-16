@@ -1,6 +1,6 @@
 import Foundation
 
-/// 三条线路 + 启动探活（哪条最快能通就用哪条）
+/// 三条线路 + 启动探活 + 原生登录态
 @MainActor
 final class AppModel: ObservableObject {
 
@@ -11,10 +11,11 @@ final class AppModel: ObservableObject {
     ]
 
     enum Phase: Equatable {
-        case probing
-        case loading
-        case ready
-        case failed
+        case probing     // 探线路
+        case loading     // 页面加载
+        case login       // 原生登录页
+        case ready       // 已登录，显示业务
+        case failed      // 三条线路都不通
     }
 
     @Published var phase: Phase = .probing
@@ -22,12 +23,21 @@ final class AppModel: ObservableObject {
     @Published var latency: [String: Int] = [:]
     @Published var failReason: String?
 
+    /// 0 = 附表核查，1 = 报告核对，2 = 设置
+    @Published var tab: Int = 0
+
+    @Published var account: String
+    @Published var sessionName: String = ""
+    @Published var loginMessage: String?
+    @Published var loginBusy = false
+    @Published var needForce = false
+
     private static let session: URLSession = {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 4
         cfg.timeoutIntervalForResource = 6
         cfg.waitsForConnectivity = false
-        cfg.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
         cfg.httpAdditionalHeaders = [
             "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
@@ -35,10 +45,19 @@ final class AppModel: ObservableObject {
         return URLSession(configuration: cfg)
     }()
 
+    init() {
+        account = UserDefaults.standard.string(forKey: "acc.account") ?? ""
+        WebController.shared.onPageKind = { [weak self] kind in
+            self?.apply(kind)
+        }
+    }
+
     var baseLabel: String {
         guard let b = base, let u = URL(string: b) else { return "未连接" }
         return u.host ?? b
     }
+
+    // MARK: - 启动
 
     func start() {
         phase = .probing
@@ -51,7 +70,7 @@ final class AppModel: ObservableObject {
         phase = .loading
         UserDefaults.standard.set(host, forKey: "acc.base")
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "acc.baseAt")
-        WebController.shared.switchLine(to: host)
+        WebController.shared.load(base: host)
     }
 
     func probe() async {
@@ -102,7 +121,7 @@ final class AppModel: ObservableObject {
         guard let url = URL(string: host + "/?probe=" + String(stamp)) else { return nil }
         var req = URLRequest(url: url)
         req.timeoutInterval = timeout
-        req.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        req.cachePolicy = .reloadIgnoringLocalCacheData
         req.httpMethod = "GET"
         let t0 = Date()
         do {
@@ -111,6 +130,128 @@ final class AppModel: ObservableObject {
             return max(1, Int(Date().timeIntervalSince(t0) * 1000))
         } catch {
             return nil
+        }
+    }
+
+    // MARK: - 页面落点
+
+    /// WebView 加载完成后，按页面里有没有主页 DOM 判断是「主页」还是「登录页」
+    private func apply(_ kind: WebController.PageKind) {
+        switch kind {
+        case .app:
+            loginMessage = nil
+            needForce = false
+            loginBusy = false
+            phase = .ready
+            WebController.shared.fetchSessionName { [weak self] name in
+                guard let self = self, let n = name, !n.isEmpty else { return }
+                self.sessionName = n
+            }
+            if tab == 0 { WebController.shared.setModule("chk") }
+            else if tab == 1 { WebController.shared.setModule("cmp") }
+        case .login:
+            loginBusy = false
+            sessionName = ""
+            phase = .login
+        case .other:
+            if phase == .loading { phase = .ready }
+        }
+    }
+
+    // MARK: - 登录
+
+    func login(password: String, force: Bool = false) {
+        let name = account.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else {
+            loginMessage = "请输入账号或用户名"
+            return
+        }
+        guard !password.isEmpty else {
+            loginMessage = "请输入密码"
+            return
+        }
+        loginBusy = true
+        loginMessage = nil
+        WebController.shared.login(name: name, pwd: password, force: force) { [weak self] status, body in
+            guard let self = self else { return }
+            self.loginBusy = false
+            let err = (body["error"] as? String) ?? ""
+            switch status {
+            case 200:
+                self.sessionName = (body["name"] as? String) ?? name
+                UserDefaults.standard.set(name, forKey: "acc.account")
+                self.needForce = false
+                self.phase = .loading
+                WebController.shared.loadPath("/home")
+            case 409:
+                self.needForce = true
+                self.loginMessage = "该账号已在其他设备登录"
+            case 428:
+                self.loginMessage = "该账号需要图形安全验证，请改用网页登录"
+            case 423:
+                let left = (body["retryAfter"] as? NSNumber)?.intValue ?? 0
+                self.loginMessage = left > 0 ? "登录失败次数过多，请 \(left) 秒后再试" : "账号已临时锁定，请稍后再试"
+            case 403:
+                self.loginMessage = err.isEmpty ? "该账号已被锁定或已到期，请联系管理员" : (body["message"] as? String ?? err)
+            case 401:
+                let left = (body["left"] as? NSNumber)?.intValue ?? 0
+                var msg = err.isEmpty ? "账号或密码不正确" : err
+                if left > 0 { msg += "（还可尝试 \(left) 次）" }
+                self.loginMessage = msg
+            case -1:
+                self.loginMessage = "网络请求失败，请检查网络后重试"
+            default:
+                self.loginMessage = err.isEmpty ? "登录失败（\(status)）" : err
+            }
+        }
+    }
+
+    func forceLogin(password: String) {
+        needForce = false
+        login(password: password, force: true)
+    }
+
+    func cancelForce() {
+        needForce = false
+        loginMessage = nil
+    }
+
+    func openSiteLoginPage() {
+        phase = .loading
+        WebController.shared.loadPath("/login")
+    }
+
+    func logout() {
+        WebController.shared.logout {
+            self.sessionName = ""
+            self.tab = 0
+            self.phase = .login
+            WebController.shared.loadPath("/login")
+        }
+    }
+
+    // MARK: - 导航
+
+    func select(tab index: Int) {
+        tab = index
+        switch index {
+        case 0:
+            Haptics.select()
+            WebController.shared.setModule("chk")
+        case 1:
+            Haptics.select()
+            WebController.shared.setModule("cmp")
+        default:
+            Haptics.select()
+        }
+    }
+
+    /// 从「设置」里打开站点的某个浮层（全局设置、诊断、日志……）
+    func openPanel(_ id: String) {
+        tab = 0
+        WebController.shared.setModule("chk")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+            WebController.shared.click(id: id)
         }
     }
 }

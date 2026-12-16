@@ -67,6 +67,7 @@ enum Bridge {
     var css = [
       '.topbar{display:none !important;}',
       '.topbar-inner{display:none !important;}',
+      '.acc-hide{display:none !important;}',
       'html{-webkit-text-size-adjust:100%;}',
       'body{overscroll-behavior-y:contain;}',
       '*{-webkit-tap-highlight-color:rgba(0,0,0,0);}',
@@ -82,6 +83,34 @@ enum Bridge {
   window.__accScrollTop = function () {
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
     return true;
+  };
+
+  /* 模块分组：附表核查（含顶部指标、风险提示、判定结果、附表明细、核查记录）
+     与报告核对（报告核对 + 生成报告）在页面上本来就是前后两段，切换 Tab 时只显示其中一段 */
+  var ACC_CHK = ['kpiSec', 'chkSec', 'riskSec', 'calcNoticeSec', 'groupsSec', 'tableSec', 'tableIssueSec'];
+  var ACC_CMP = ['cmpSec', 'repSec'];
+  window.__accModule = function (which) {
+    try {
+      var show = which === 'cmp' ? ACC_CMP : ACC_CHK;
+      var hide = which === 'cmp' ? ACC_CHK : ACC_CMP;
+      hide.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.add('acc-hide');
+      });
+      show.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.remove('acc-hide');
+      });
+      /* 结果区可能由脚本动态重排，稍后再压一遍 */
+      setTimeout(function () {
+        hide.forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.classList.add('acc-hide');
+        });
+      }, 260);
+      window.scrollTo(0, 0);
+      return true;
+    } catch (e) { return false; }
   };
 
   window.__accOpenRecords = function () {

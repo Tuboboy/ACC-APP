@@ -7,6 +7,12 @@ final class WebController: NSObject, ObservableObject {
 
     static let shared = WebController()
 
+    /// 页面落点：主页 / 登录页 / 其他（公告等）
+    enum PageKind { case app, login, other }
+
+    /// 页面加载完成后回调落点，AppModel 据此决定显示原生登录页还是业务界面
+    var onPageKind: ((PageKind) -> Void)?
+
     @Published var loaded = false
     @Published var progress: Double = 0
     @Published var currentHost: String = ""
@@ -91,6 +97,16 @@ final class WebController: NSObject, ObservableObject {
         if let b = currentBase { load(base: b) } else { webView.reload() }
     }
 
+    /// 在当前线路上加载指定路径（/home、/login）
+    func loadPath(_ path: String) {
+        guard let b = currentBase, let url = URL(string: b + path) else { return }
+        loaded = false
+        var req = URLRequest(url: url)
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        req.timeoutInterval = 20
+        webView.load(req)
+    }
+
     /// 换线路：清掉当前页再加载
     func switchLine(to base: String) {
         currentBase = base
@@ -120,6 +136,71 @@ final class WebController: NSObject, ObservableObject {
 
     func openRecords() {
         js("window.__accOpenRecords ? window.__accOpenRecords() : (function(){var s=document.getElementById('histSec'); if(s) s.scrollIntoView({behavior:'smooth',block:'start'});})();")
+    }
+
+    /// 切换模块：chk = 附表核查，cmp = 报告核对
+    func setModule(_ which: String) {
+        js("window.__accModule && window.__accModule('\(which)');")
+    }
+
+    // MARK: - 原生登录（在站点同源页面里发请求，Cookie 与设备指纹都和网页一致）
+
+    func login(name: String, pwd: String, force: Bool, completion: @escaping (Int, [String: Any]) -> Void) {
+        let code = """
+        const r = await fetch('/api/login', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: N, pwd: P, force: F })
+        });
+        let b = {};
+        try { b = await r.json(); } catch (e) { b = {}; }
+        return { status: r.status, body: b };
+        """
+        webView.callAsyncJavaScript(code, arguments: ["N": name, "P": pwd, "F": force], in: nil, in: .page) { result in
+            var status = -1
+            var body: [String: Any] = [:]
+            if case .success(let value) = result, let d = value as? [String: Any] {
+                status = (d["status"] as? NSNumber)?.intValue ?? -1
+                body = (d["body"] as? [String: Any]) ?? [:]
+            }
+            DispatchQueue.main.async { completion(status, body) }
+        }
+    }
+
+    func logout(completion: @escaping () -> Void) {
+        let code = """
+        try { await fetch('/api/logout', { method: 'POST', credentials: 'include' }); } catch (e) {}
+        return true;
+        """
+        webView.callAsyncJavaScript(code, arguments: [:], in: nil, in: .page) { _ in
+            DispatchQueue.main.async { completion() }
+        }
+    }
+
+    func fetchSessionName(completion: @escaping (String?) -> Void) {
+        let code = """
+        try {
+          const r = await fetch('/api/sess', { credentials: 'include' });
+          const b = await r.json();
+          return (b && b.ok && b.name) ? String(b.name) : '';
+        } catch (e) { return ''; }
+        """
+        webView.callAsyncJavaScript(code, arguments: [:], in: nil, in: .page) { result in
+            var name: String?
+            if case .success(let value) = result, let s = value as? String, !s.isEmpty { name = s }
+            DispatchQueue.main.async { completion(name) }
+        }
+    }
+
+    /// 判断当前文档是主页还是登录页
+    func detectPage(_ completion: @escaping (PageKind) -> Void) {
+        let code = "(function(){ if (document.getElementById('chkSec')) return 'app'; if (document.getElementById('lgGo')) return 'login'; return 'other'; })()"
+        webView.evaluateJavaScript(code) { result, _ in
+            let s = (result as? String) ?? "other"
+            let kind: PageKind = s == "app" ? .app : (s == "login" ? .login : .other)
+            DispatchQueue.main.async { completion(kind) }
+        }
     }
 
     // MARK: - 桥接
@@ -225,6 +306,9 @@ extension WebController: WKNavigationDelegate {
         lastError = nil
         currentHost = webView.url?.host ?? ""
         Haptics.light()
+        detectPage { [weak self] kind in
+            self?.onPageKind?(kind)
+        }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

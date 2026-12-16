@@ -4,14 +4,9 @@ import WebKit
 struct RootView: View {
     @EnvironmentObject private var app: AppModel
     @ObservedObject private var web = WebController.shared
-    @State private var tab: Int = 0
-    @State private var showMore = false
-    @State private var skeletonGone = false
 
-    private var showSkeleton: Bool {
-        if app.phase == .failed { return false }
-        if !skeletonGone { return true }
-        return !web.loaded
+    private var showsWeb: Bool {
+        app.phase == .ready && app.tab != 2
     }
 
     var body: some View {
@@ -19,44 +14,39 @@ struct RootView: View {
             Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
 
             WebArea()
-                .opacity(app.phase == .failed ? 0 : 1)
+                .opacity(showsWeb ? 1 : 0)
+                .allowsHitTesting(showsWeb)
+                .zIndex(0)
 
-            if showSkeleton {
-                SkeletonView()
+            if app.phase == .ready && app.tab == 2 {
+                SettingsView()
                     .transition(.opacity)
-                    .zIndex(2)
+                    .zIndex(1)
+            }
+
+            if app.phase == .login {
+                LoginView()
+                    .transition(.opacity)
+                    .zIndex(3)
+            }
+
+            if app.phase == .probing || app.phase == .loading {
+                SkeletonView()
+                    .zIndex(4)
             }
 
             if app.phase == .failed {
-                FailView().zIndex(3)
+                FailView().zIndex(5)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            NativeTabBar(selected: $tab, host: app.baseLabel) { which in
-                switch which {
-                case 0:
-                    tab = 0
-                    web.scrollTop()
-                case 1:
-                    tab = 1
-                    web.openRecords()
-                default:
-                    Haptics.light()
-                    showMore = true
-                }
+            if app.phase == .ready {
+                MainTabBar()
             }
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .onChange(of: web.loaded) { loaded in
-            if loaded {
-                withAnimation(.easeOut(duration: 0.28)) { skeletonGone = true }
-            }
-        }
-        .sheet(isPresented: $showMore) {
-            MoreView()
-                .environmentObject(app)
-                .presentationDetents([.large])
-        }
+        .animation(.easeOut(duration: 0.2), value: app.phase)
+        .animation(.easeOut(duration: 0.2), value: app.tab)
     }
 }
 
@@ -75,7 +65,7 @@ final class WKWebViewBox: UIView {
     init(webView: WKWebView) {
         inner = webView
         super.init(frame: .zero)
-        backgroundColor = .clear
+        backgroundColor = .systemBackground
         inner.translatesAutoresizingMaskIntoConstraints = false
         addSubview(inner)
         NSLayoutConstraint.activate([
@@ -89,31 +79,16 @@ final class WKWebViewBox: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
-// MARK: - 底部原生 Tab
+// MARK: - 底部原生 Tab：附表核查 / 报告核对 / 设置
 
-struct NativeTabBar: View {
-    @Binding var selected: Int
-    let host: String
-    let onTap: (Int) -> Void
+struct MainTabBar: View {
+    @EnvironmentObject private var app: AppModel
 
     var body: some View {
         HStack(spacing: 2) {
-            item(0, "核查", "square.stack.3d.up.fill")
-            item(1, "记录", "list.bullet.rectangle.portrait.fill")
-            Button {
-                onTap(2)
-            } label: {
-                VStack(spacing: 4) {
-                    Image(systemName: "ellipsis.circle.fill")
-                        .font(.system(size: 21, weight: .regular))
-                    Text("更多")
-                        .font(.system(size: 10, weight: .medium))
-                }
-                .frame(maxWidth: .infinity)
-                .foregroundStyle(Color.secondary)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            item(0, "附表核查", "square.stack.3d.up.fill")
+            item(1, "报告核对", "doc.text.magnifyingglass")
+            item(2, "设置", "gearshape.fill")
         }
         .padding(.top, 8)
         .padding(.horizontal, 8)
@@ -127,17 +102,17 @@ struct NativeTabBar: View {
 
     private func item(_ index: Int, _ title: String, _ symbol: String) -> some View {
         Button {
-            Haptics.select()
-            onTap(index)
+            app.select(tab: index)
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: symbol)
-                    .font(.system(size: 21, weight: .regular))
+                    .font(.system(size: 20, weight: .regular))
+                    .frame(height: 22)
                 Text(title)
                     .font(.system(size: 10, weight: .medium))
             }
             .frame(maxWidth: .infinity)
-            .foregroundStyle(selected == index ? Color.accentColor : Color.secondary)
+            .foregroundStyle(app.tab == index ? Color.accentColor : Color.secondary)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
