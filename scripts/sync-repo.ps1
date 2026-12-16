@@ -47,8 +47,8 @@ function Info($m) { Write-Host "   $m" }
 function Warn($m) { Write-Host "   $m" -ForegroundColor Yellow }
 function Die($m) { Write-Host "`n$m" -ForegroundColor Red; exit 1 }
 
-function Git { param([string[]]$GitArgs)
-    $out = (& git @GitArgs 2>&1 | Out-String)
+function Call-Git { param([string[]]$GitArgs)
+    $out = (& $GitBin @GitArgs 2>&1 | Out-String)
     [pscustomobject]@{ Code = $LASTEXITCODE; Out = $out }
 }
 
@@ -61,7 +61,7 @@ function Get-ChannelUrl([string]$name) {
 function Test-Channel([string]$name) {
     $url = Get-ChannelUrl $name
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    $r = Git @('ls-remote', '--heads', $url, $Branch)
+    $r = Call-Git @('ls-remote', '--heads', $url, $Branch)
     $sw.Stop()
     $head = '-'
     if ($r.Out -match '(?m)^([0-9a-f]{40})\s+refs/heads/') { $head = $Matches[1].Substring(0, 7) }
@@ -79,6 +79,8 @@ function Test-Channel([string]$name) {
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Die "没找到 git。装一个：winget install --source winget Git.Git"
 }
+# 固定 git 的绝对路径：PowerShell 里同名函数会遮蔽外部命令，这里彻底避开这个坑
+$GitBin = (Get-Command -Name git -CommandType Application | Select-Object -First 1).Source
 
 # ---------- 目标目录 ----------
 if (-not $Path) { $Path = Split-Path -Parent $PSScriptRoot }
@@ -111,11 +113,11 @@ if ($Recover) {
     foreach ($n in (@('direct') + @($Proxies.Keys))) {
         $t = Test-Channel $n
         if (-not $t.Ok) { Info "$($t.Name) 不通，试下一条"; continue }
-        $f = Git @('-C', $Path, 'fetch', '--no-tags', $t.Url, "${Branch}:refs/remotes/origin/$Branch")
+        $f = Call-Git @('-C', $Path, 'fetch', '--no-tags', $t.Url, "${Branch}:refs/remotes/origin/$Branch")
         if ($f.Code -ne 0) { Info "$($t.Name) fetch 失败，试下一条"; continue }
-        & git -C $Path reset --hard "origin/$Branch" | Out-Null
+        & $GitBin -C $Path reset --hard "origin/$Branch" | Out-Null
         if ($LASTEXITCODE -eq 0) {
-            Say "已通过 $($t.Name) 对齐到 origin/$Branch（$(& git -C $Path rev-parse --short HEAD)）"
+            Say "已通过 $($t.Name) 对齐到 origin/$Branch（$(& $GitBin -C $Path rev-parse --short HEAD)）"
             exit 0
         }
     }
@@ -125,7 +127,7 @@ if ($Recover) {
 # ---------- 同步 ----------
 Say "仓库：$Path"
 if ($isRepo) {
-    $before = (& git -C $Path rev-parse --short HEAD 2>$null)
+    $before = (& $GitBin -C $Path rev-parse --short HEAD 2>$null)
     Info "当前版本：$before"
 } else {
     $before = '（无仓库）'
@@ -133,9 +135,9 @@ if ($isRepo) {
 }
 
 function Invoke-GitSync([string]$url) {
-    $f = Git @('-C', $Path, 'fetch', '--no-tags', $url, "${Branch}:refs/remotes/origin/$Branch")
+    $f = Call-Git @('-C', $Path, 'fetch', '--no-tags', $url, "${Branch}:refs/remotes/origin/$Branch")
     if ($f.Code -ne 0) { return $false }
-    $m = Git @('-C', $Path, 'merge', '--ff-only', "origin/$Branch")
+    $m = Call-Git @('-C', $Path, 'merge', '--ff-only', "origin/$Branch")
     if ($m.Code -ne 0) {
         # 不是网络问题，是本地有提交/分叉，换通道也没用
         $script:StopReason = "本地有未推送的提交或与远端分叉，没有自动合并。先自己处理：`n  git -C `"$Path`" log --oneline origin/$Branch..HEAD"
@@ -145,10 +147,10 @@ function Invoke-GitSync([string]$url) {
 }
 
 function Invoke-Clone([string]$url) {
-    $c = Git @('clone', '--branch', $Branch, '--single-branch', $url, $Path)
+    $c = Call-Git @('clone', '--branch', $Branch, '--single-branch', $url, $Path)
     if ($c.Code -ne 0) { return $false }
     # 克隆出来的仓库把 origin 指回官方地址，下次网络好了直接直连
-    & git -C $Path remote set-url origin $DirectUrl 2>$null
+    & $GitBin -C $Path remote set-url origin $DirectUrl 2>$null
     return $true
 }
 
@@ -179,15 +181,15 @@ function Invoke-ZipSync {
 
     # zip 里的换行符是 LF，绕过了 .gitattributes；让 git 按属性重写一遍工作区（.cmd/.bat/.ps1 要 CRLF）
     if (-not $hadGit) {
-        & git -C $Path init -q 2>$null
-        & git -C $Path remote add origin $DirectUrl 2>$null
+        & $GitBin -C $Path init -q 2>$null
+        & $GitBin -C $Path remote add origin $DirectUrl 2>$null
     }
-    & git -C $Path add -A 2>$null | Out-Null
-    & git -C $Path checkout-index -a -f 2>$null | Out-Null
+    & $GitBin -C $Path add -A 2>$null | Out-Null
+    & $GitBin -C $Path checkout-index -a -f 2>$null | Out-Null
     if ($hadGit) {
-        & git -C $Path reset -q 2>$null | Out-Null
+        & $GitBin -C $Path reset -q 2>$null | Out-Null
     } else {
-        & git -C $Path -c user.name=ACC-local -c user.email=acc@local commit -q -m "从 GitHub 快照导入" 2>$null
+        & $GitBin -C $Path -c user.name=ACC-local -c user.email=acc@local commit -q -m "从 GitHub 快照导入" 2>$null
         Info '已建成本地仓库（历史从这份快照开始）'
     }
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
@@ -230,8 +232,8 @@ if (-not $used) {
 
 # ---------- 结果 ----------
 Set-Location $Path
-$after = (& git rev-parse --short HEAD 2>$null)
-$subj = (& git log -1 --pretty='%s' 2>$null)
+$after = (& $GitBin rev-parse --short HEAD 2>$null)
+$subj = (& $GitBin log -1 --pretty='%s' 2>$null)
 
 Say "完成：$before → $after"
 Info "通道：$used"
