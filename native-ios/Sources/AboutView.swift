@@ -1,0 +1,135 @@
+import SwiftUI
+
+/// 「关于」：像主流 App 那样一屏到底——图标、名称、版本、仓库、版权
+struct AboutView: View {
+    @EnvironmentObject private var app: AppModel
+    @ObservedObject private var updates = UpdateCenter.shared
+    @Environment(\.openURL) private var openURL
+
+    private var appIcon: UIImage? {
+        UIImage(named: "AppIcon60x60") ?? UIImage(named: "LaunchMark") ?? UIImage(named: "AppIcon")
+    }
+
+    var body: some View {
+        List {
+            Section {
+                VStack(spacing: 10) {
+                    Group {
+                        if let img = appIcon {
+                            Image(uiImage: img)
+                                .resizable()
+                                .scaledToFit()
+                        } else {
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .fill(Color.accentColor)
+                                .overlay(Text("查").font(.system(size: 30, weight: .bold)).foregroundStyle(.white))
+                        }
+                    }
+                    .frame(width: 84, height: 84)
+                    .clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+                    .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+
+                    Text("爱查查")
+                        .font(.system(size: 19, weight: .semibold))
+                    Text("配网结算审核的随身核查工具")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                    Text("Version \(updates.currentVersion)（\(updates.currentBuild)）")
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(.tertiary)
+                        .padding(.top, 2)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .listRowBackground(Color.clear)
+            }
+
+            Section {
+                Button {
+                    Haptics.light()
+                    openURL(UpdateCenter.repoURL)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image("GitHubMark")
+                            .renderingMode(.template)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 20, height: 20)
+                            .foregroundStyle(.primary)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("GitHub 仓库").foregroundStyle(.primary)
+                            Text(UpdateCenter.repoLabel)
+                                .font(.system(size: 12, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    Haptics.light()
+                    openURL(URL(string: "https://gh-proxy.com/" + UpdateCenter.repoURL.absoluteString)!)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "speedometer")
+                            .font(.system(size: 16))
+                            .frame(width: 20)
+                            .foregroundStyle(Color.accentColor)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("镜像访问（国内加速）").foregroundStyle(.primary)
+                            Text("gh-proxy.com / github.com/Tuboboy/ACC-APP")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .buttonStyle(.plain)
+            } header: {
+                Text("开源")
+            }
+
+            Section {
+                HStack {
+                    Text("站点")
+                    Spacer()
+                    Text(app.baseLabel)
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                }
+                HStack {
+                    Text("当前账号")
+                    Spacer()
+                    Text(app.sessionName.isEmpty ? "—" : app.sessionName)
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("连接")
+            }
+
+            Section {
+                VStack(spacing: 6) {
+                    Text("Developed by TB")
+                    Text("© 2026 TB.ALL rights reserved")
+                    Text("程序判定仅供辅助，必须人工复核，不能替代审计人员审核")
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 2)
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(.tertiary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .listRowBackground(Color.clear)
+            }
+        }
+        .navigationTitle("关于")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

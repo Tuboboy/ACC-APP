@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var app: AppModel
     @ObservedObject private var web = WebController.shared
+    @ObservedObject private var updates = UpdateCenter.shared
     @State private var confirmLogout = false
 
     var body: some View {
@@ -69,6 +70,38 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Button {
+                        Haptics.light()
+                        Task { await updates.check() }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .font(.system(size: 16))
+                                .frame(width: 24)
+                                .foregroundStyle(Color.accentColor)
+                            Text("检查更新").foregroundStyle(.primary)
+                            Spacer()
+                            if updates.checking {
+                                ProgressView().scaleEffect(0.7)
+                            } else {
+                                Text(updateStateText)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(updates.hasUpdate ? Color.accentColor : .secondary)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    NavigationLink {
+                        AboutView()
+                    } label: {
+                        Label("关于", systemImage: "info.circle")
+                    }
+                } header: {
+                    Text("关于与更新")
+                }
+
+                Section {
                     VStack(spacing: 5) {
                         Text("Version \(app.versionText)")
                         Text("Developed by TB")
@@ -79,8 +112,6 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                     .listRowBackground(Color.clear)
-                } footer: {
-                    Text("导出的 Word / Excel / 压缩包会存到「文件」App › 我的 iPhone › 爱查查。")
                 }
             }
             .navigationTitle("设置")
@@ -93,6 +124,11 @@ struct SettingsView: View {
                 Button("取消", role: .cancel) {}
             }
         }
+    }
+
+    private var updateStateText: String {
+        if updates.hasUpdate, let v = updates.release?.version { return "可更新 v\(v)" }
+        return updates.message ?? "当前 v\(updates.currentVersion)"
     }
 
     private func row(_ title: String, _ symbol: String, _ subtitle: String?, action: @escaping () -> Void) -> some View {

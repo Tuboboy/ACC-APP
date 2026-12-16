@@ -1,11 +1,11 @@
 #!/bin/bash
-# 本机（Mac）一键出未签名 ipa，不需要开发者证书、不需要 applesign/云构建
+# 本机（Mac）一键出未签名 ipa，不需要开发者证书、不需要云构建
 #
-#   bash scripts/build-ios-local.sh            # 版本号取自 native-ios/project.yml
-#   bash scripts/build-ios-local.sh 3.1.1 311  # 临时指定版本号与 build 号
+#   bash scripts/build-ios-local.sh                 # 版本号读 native-ios/project.yml
+#   bash scripts/build-ios-local.sh 3.2.0 320       # 指定版本与 build 号
+#   bash scripts/build-ios-local.sh 3.2.0 320 "更新说明"   # 顺带写进 version.json
 #
-# 产物：out/ACC-<版本>-native-unsigned.ipa + 同目录 .sha256
-# 安装：把 ipa 传到 iPhone（Safari 下载/AirDrop），用 LCSign、Sideloadly 等自签安装。
+# 产物：out/ACC-<版本>-native-unsigned.ipa + .sha256；同时刷新 native-ios/version.json（App 内检查更新用）
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -15,6 +15,7 @@ BUILD="$PROJ/build"
 
 VERSION="${1:-$(awk -F'"' '/MARKETING_VERSION/{print $2; exit}' "$PROJ/project.yml")}"
 BUILDNO="${2:-$(awk -F'"' '/CURRENT_PROJECT_VERSION/{print $2; exit}' "$PROJ/project.yml")}"
+NOTES="${3:-}"
 IPA="$OUT/ACC-${VERSION}-native-unsigned.ipa"
 
 # 1. 找 XcodeGen：优先 PATH，其次工程内 .tools，最后 /tmp/xgen
@@ -59,20 +60,6 @@ cp -R "$APP" "$BUILD/pkg/Payload/"
 ( cd "$BUILD/pkg" && zip -qry "$IPA" Payload )
 
 echo "==> 校验"
-python3 - "$IPA" <<'PY'
-import hashlib, os, plistlib, sys, zipfile
-p = sys.argv[1]
-z = zipfile.ZipFile(p)
-assert z.testzip() is None, "zip 损坏"
-info = plistlib.loads(z.read("Payload/ACCNative.app/Info.plist"))
-size = os.path.getsize(p)
-sha = hashlib.sha256(open(p, "rb").read()).hexdigest()
-print(f"    名称   {info['CFBundleDisplayName']}")
-print(f"    Bundle {info['CFBundleIdentifier']}")
-print(f"    版本   {info['CFBundleShortVersionString']} ({info['CFBundleVersion']})")
-print(f"    大小   {size:,} 字节")
-print(f"    SHA256 {sha}")
-open(p + ".sha256", "w").write(sha + "  " + os.path.basename(p) + "\n")
-PY
+python3 "$ROOT/scripts/ipa-verify.py" "$IPA" "$PROJ/version.json" "$NOTES"
 
 echo "==> 完成：$IPA"

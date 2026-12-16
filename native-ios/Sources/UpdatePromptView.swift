@@ -1,0 +1,182 @@
+import SwiftUI
+
+/// 登录后 / 手动检查发现有新版本时的提示卡片（底部弹出，遮罩不可点穿）
+struct UpdatePromptView: View {
+    let release: AppRelease
+    @ObservedObject var updates = UpdateCenter.shared
+    @Environment(\.openURL) private var openURL
+
+    private var icon: UIImage? { UIImage(named: "LaunchMark") }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Color.black.opacity(0.34)
+                .ignoresSafeArea()
+                .onTapGesture { updates.dismissPrompt() }
+
+            VStack(spacing: 0) {
+                Capsule()
+                    .fill(Color(uiColor: .tertiaryLabel).opacity(0.5))
+                    .frame(width: 36, height: 5)
+                    .padding(.top, 8)
+
+                HStack(spacing: 12) {
+                    Group {
+                        if let img = icon {
+                            Image(uiImage: img).resizable().scaledToFit()
+                        } else {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Color.accentColor)
+                                .overlay(Image(systemName: "arrow.down.circle.fill").foregroundStyle(.white))
+                        }
+                    }
+                    .frame(width: 48, height: 48)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("发现新版本")
+                            .font(.system(size: 16, weight: .semibold))
+                        HStack(spacing: 6) {
+                            Text("v\(release.version)")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(Color.accentColor)
+                            if !release.sizeText.isEmpty {
+                                Text("· \(release.sizeText)")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(.secondary)
+                            }
+                            Text("当前 v\(updates.currentVersion)")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+
+                if !release.notes.isEmpty {
+                    ScrollView {
+                        Text(UpdatePromptView.clean(release.notes))
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxHeight: 168)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 10)
+                }
+
+                // 下载进度 / 已下载 / 未开始
+                Group {
+                    if let p = updates.progress {
+                        VStack(spacing: 8) {
+                            ProgressView(value: min(1, max(0, p)))
+                                .tint(Color.accentColor)
+                            HStack {
+                                Text(p >= 1 ? "下载完成，正在准备安装文件…" : "正在下载 \(Int(p * 100))%")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                if p < 1 {
+                                    Button("取消") {
+                                        Haptics.light()
+                                        updates.cancelDownload()
+                                    }
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 14)
+                    } else if updates.downloadedURL != nil {
+                        VStack(spacing: 10) {
+                            Label("已保存到「文件 › 爱查查 › 更新」", systemImage: "checkmark.circle.fill")
+                                .font(.system(size: 12))
+                                .foregroundStyle(Color(red: 0.12, green: 0.62, blue: 0.35))
+                            Button {
+                                Haptics.medium()
+                                updates.shareDownloaded()
+                            } label: {
+                                Text("分享 / 用签名工具安装")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 46)
+                                    .background(Color.accentColor, in: Capsule())
+                                    .foregroundStyle(.white)
+                            }
+                            .buttonStyle(.plain)
+                            Text("未签名 ipa 需要 LCSign / Sideloadly 签名后才能安装，签名时选「覆盖安装」即可保留登录状态。")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.tertiary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 14)
+                    } else {
+                        Button {
+                            Haptics.medium()
+                            updates.download()
+                        } label: {
+                            Text("立即下载更新")
+                                .font(.system(size: 16, weight: .semibold))
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 48)
+                                .background(Color.accentColor, in: Capsule())
+                                .foregroundStyle(.white)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 20)
+                        .padding(.top, 16)
+                    }
+                }
+
+                HStack(spacing: 22) {
+                    Button("跳过此版本") {
+                        Haptics.light()
+                        updates.skipThisVersion()
+                    }
+                    Button("不再提示") {
+                        Haptics.light()
+                        updates.muteForever()
+                    }
+                    Button("稍后") {
+                        Haptics.light()
+                        updates.dismissPrompt()
+                    }
+                }
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .padding(.top, 14)
+
+                Button {
+                    Haptics.light()
+                    if let d = release.directURL {
+                        openURL(URL(string: "https://gh-proxy.com/" + d.absoluteString)!)
+                    }
+                } label: {
+                    Text("改用浏览器打开下载页")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.accentColor)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 10)
+                .padding(.bottom, 22)
+            }
+            .background(
+                UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous)
+                    .fill(Color(uiColor: .secondarySystemGroupedBackground))
+            )
+            .padding(.bottom, -1)
+        }
+    }
+
+    /// Release 说明里去掉 Markdown 装饰符号，纯文本更好读
+    static func clean(_ s: String) -> String {
+        s.replacingOccurrences(of: "### ", with: "")
+            .replacingOccurrences(of: "**", with: "")
+            .replacingOccurrences(of: "`", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}

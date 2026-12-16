@@ -1,0 +1,8 @@
+{
+  "version": "3.2.0",
+  "build": "320",
+  "asset": "ACC-3.2.0-native-unsigned.ipa",
+  "size": 3966697,
+  "sha256": "77aec99c207cb714821d955adb19adff5be5cd7e6de42e3afafe79303710a374",
+  "notes": "检查更新：设置页可手动检查，登录后 2 秒内自动提示；App 内下载（国内自动加 gh-proxy 代理，失败自动换镜像），下载后可直接分享给 LCSign 签名安装。新增关于页（GitHub 图标与仓库地址），移除设置页底部导出路径提示。"
+}

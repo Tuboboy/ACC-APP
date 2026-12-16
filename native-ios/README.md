@@ -6,7 +6,7 @@
 | 项 | 值 |
 | --- | --- |
 | 名称 / Bundle ID | 爱查查 / `com.acc.tb` |
-| 版本 | 3.1.1 (311)，见 `project.yml` |
+| 版本 | 3.2.0 (320)，见 `project.yml` |
 | 最低系统 | iOS 16，iPhone + iPad 竖屏 |
 | 线路 | 启动时三条并发竞速，v4 优先（`https://acc.v4.240513.xyz:6`），不通再换其它；UI 不暴露线路选择 |
 | 图标 / 启动图 | `Resources/Assets.xcassets`：`AppIcon`（放大镜 + 清单对勾）、`LaunchMark`、`LaunchBG` |
@@ -20,7 +20,7 @@ bash scripts/build-ios-local.sh            # 版本号读 project.yml
 bash scripts/build-ios-local.sh 3.1.1 311  # 临时指定版本 + build 号
 ```
 
-产物 `out/ACC-<版本>-native-unsigned.ipa` 与同名 `.sha256`；`out/` 与生成的 `ACCNative.xcodeproj` 不入库。
+产物 `out/ACC-<版本>-native-unsigned.ipa` 与同名 `.sha256`，同时刷新 `native-ios/version.json`；`out/` 与生成的 `ACCNative.xcodeproj` 不入库。
 装到手机：ipa 先传到 iPhone，再用 LCSign / Sideloadly 自签安装（未签名 ipa 直接装会报 `openFailed`）。
 
 脚本流程：`xcodegen generate` → `xcodebuild archive`（`CODE_SIGNING_ALLOWED=NO`）→ 打 `Payload/` 成 zip →
@@ -54,6 +54,15 @@ native-ios/
 │   └── Info.plist
 └── Resources/Assets.xcassets
 ```
+
+## 3.2.0 变更
+
+- 设置页新增「关于与更新」：检查更新（显示当前版本 / 可更新 vX / 已是最新）+ 关于页。
+- 登录进主页后自动检查更新，0.8 秒发起、2 秒内弹窗；弹窗提供「立即下载更新 / 跳过此版本 / 不再提示 / 稍后」。
+- App 内下载 ipa（进度条、可取消）：下载地址为 GitHub Release 原始链接前加 `https://gh-proxy.com/`，失败自动换 `ghproxy.net`，再失败才直连；落盘到「文件 › 爱查查 › 更新」，可用系统分享面板交给 LCSign 签名安装。
+- 关于页：图标、版本、GitHub 图标 + 仓库地址（可点开）、镜像入口、站点与账号、版权与「必须人工复核」提示。
+- 设置页底部删掉「导出的 Word / Excel …」说明文案。
+- 构建脚本每次出包同步刷新 `native-ios/version.json`，App 检查更新的兜底清单即来自它。
 
 ## 3.1.1 变更
 

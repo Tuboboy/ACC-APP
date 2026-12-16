@@ -4,6 +4,7 @@ import WebKit
 struct RootView: View {
     @EnvironmentObject private var app: AppModel
     @ObservedObject private var web = WebController.shared
+    @ObservedObject private var updates = UpdateCenter.shared
 
     /// 附表核查与报告核对已原生化：网页只在「网页版」模式下显示，平时只当引擎用（保持加载）
     private var showsWeb: Bool {
@@ -66,6 +67,12 @@ struct RootView: View {
             if app.phase == .failed || app.reconnecting {
                 FailView().zIndex(5)
             }
+
+            if app.phase == .ready, let rel = updates.prompt {
+                UpdatePromptView(release: rel)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(9)
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if app.phase == .ready && !app.webMode {
@@ -76,6 +83,7 @@ struct RootView: View {
         .preferredColorScheme(app.theme == "dark" ? .dark : (app.theme == "light" ? .light : nil))
         .animation(.easeOut(duration: 0.2), value: app.phase)
         .animation(.easeOut(duration: 0.2), value: app.tab)
+        .animation(.easeOut(duration: 0.22), value: updates.prompt)
     }
 
     /// 网页版悬浮退出按钮

@@ -242,6 +242,7 @@ final class AppModel: ObservableObject {
             }
             WebController.shared.applyTheme(theme)
             startMonitor()
+            UpdateCenter.shared.autoCheckAfterLogin()
             if tab == 0 { WebController.shared.setModule("chk") }
             else if tab == 1 { WebController.shared.setModule("cmp") }
         case .login:
