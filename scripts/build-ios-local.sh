@@ -33,8 +33,9 @@ echo "==> XcodeGen: $("$XG" --version 2>/dev/null || echo unknown)"
 echo "==> 版本: $VERSION ($BUILDNO)"
 
 cd "$PROJ"
-sed -i '' "s/^\(\s*MARKETING_VERSION:\).*/\1 \"$VERSION\"/" project.yml
-sed -i '' "s/^\(\s*CURRENT_PROJECT_VERSION:\).*/\1 \"$BUILDNO\"/" project.yml
+/usr/bin/sed -i '' -E "s/^([[:space:]]*MARKETING_VERSION:).*/\1 \"$VERSION\"/" project.yml
+/usr/bin/sed -i '' -E "s/^([[:space:]]*CURRENT_PROJECT_VERSION:).*/\1 \"$BUILDNO\"/" project.yml
+grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" project.yml | sed "s/^/    /"
 
 echo "==> 生成 Xcode 工程"
 "$XG" generate --spec project.yml >/dev/null

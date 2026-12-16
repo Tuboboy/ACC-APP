@@ -48,18 +48,18 @@ struct RootView: View {
             }
 
             if app.loginBusy && app.phase == .login {
-                SplashView(text: "登录中，请稍候…", compact: true)
+                SplashView(caption: "登录中", compact: true)
                     .transition(.opacity)
                     .zIndex(5)
             }
 
             if app.phase == .probing && !app.reconnecting {
-                SplashView(text: "正在连接…")
+                SplashView()
                     .zIndex(4)
             }
 
             if app.phase == .loading {
-                SplashView(text: app.loginBusy ? "登录中，请稍候…" : "正在加载…")
+                SplashView(caption: app.loginBusy ? "登录中" : nil)
                     .zIndex(4)
             }
 
@@ -239,8 +239,9 @@ struct FailView: View {
 
 // MARK: - 启动 / 登录转场（品牌启动页，不再出现空白）
 
+/// 纯启动画面：只有 LOGO 与名称，不放任何加载文案/转圈
 struct SplashView: View {
-    var text: String = "正在连接…"
+    var caption: String? = nil
     var compact: Bool = false
 
     private let blue = Color(red: 0.12, green: 0.37, blue: 0.85)
@@ -279,18 +280,20 @@ struct SplashView: View {
                         .padding(.top, -4)
                 }
 
-                HStack(spacing: 9) {
-                    ProgressView()
-                        .tint(blue)
-                        .scaleEffect(0.85)
-                    Text(text)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Color(red: 0.36, green: 0.41, blue: 0.50))
+                if let caption = caption {
+                    HStack(spacing: 9) {
+                        ProgressView()
+                            .tint(blue)
+                            .scaleEffect(0.85)
+                        Text(caption)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(Color(red: 0.36, green: 0.41, blue: 0.50))
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(height: 38)
+                    .background(Color.white.opacity(0.85), in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color(red: 0.86, green: 0.90, blue: 0.98), lineWidth: 0.8))
                 }
-                .padding(.horizontal, 16)
-                .frame(height: 38)
-                .background(Color.white.opacity(0.85), in: Capsule())
-                .overlay(Capsule().strokeBorder(Color(red: 0.86, green: 0.90, blue: 0.98), lineWidth: 0.8))
             }
             .padding(.horizontal, 24)
         }

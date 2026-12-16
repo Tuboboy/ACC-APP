@@ -141,7 +141,10 @@ final class AppModel: ObservableObject {
             .dropFirst()
             .receive(on: RunLoop.main)
             .sink { [weak self] up in
-                guard let self = self, up else { return }
+                guard let self = self else { return }
+                // 网络一变，上一轮的「没有网络/请求失败」提示立即作废
+                self.loginMessage = nil
+                guard up else { return }
                 if self.phase == .failed || self.phase == .probing {
                     self.retry()
                 }
