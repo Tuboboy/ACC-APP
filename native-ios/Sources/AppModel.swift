@@ -87,9 +87,9 @@ final class AppModel: ObservableObject {
                 group.addTask { (host, await AppModel.ping(host, timeout: 3.5)) }
             }
             for await result in group {
-                if result.1 != nil {
+                if let ms = result.1 {
                     group.cancelAll()
-                    return result
+                    return (result.0, ms)
                 }
             }
             return nil
