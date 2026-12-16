@@ -17,5 +17,7 @@ if %RC% neq 0 (
     echo.
     echo [失败] 退出码 %RC%
 )
-if "%~1"=="" pause
+rem 只有双击运行时才暂停等你看结果；被脚本或计划任务调用时直接返回
+echo %cmdcmdline% | find /i "%~nx0" >nul
+if not errorlevel 1 pause
 exit /b %RC%
