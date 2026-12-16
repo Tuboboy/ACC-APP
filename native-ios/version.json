@@ -1,9 +1,9 @@
 {
-  "version": "3.3.0",
-  "build": "330",
-  "asset": "ACC-3.3.0-native-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.3.0-native/ACC-3.3.0-native-unsigned.ipa",
-  "size": 3995263,
-  "sha256": "d18e13625ab70396d9dfa1492fead59327ccef5a9dac869447ca07c0d056fc68",
-  "notes": "修复附表核查选文件后无法上传（引擎就绪自动重试、文件类型兜底）；修复报告核对正文无法选择文件；「送审金额一致性」「一键生成报告」移到附表核查。"
+  "version": "3.3.1",
+  "build": "331",
+  "asset": "ACC-3.3.1-native-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.3.1-native/ACC-3.3.1-native-unsigned.ipa",
+  "size": 3997272,
+  "sha256": "90718d82513e562821991ffa91262e6818cadbf5661e425007c0ea030bd3e8e6",
+  "notes": "修复关于返回设置后页面下沉、最后一排被 Tab 栏遮挡（设置页改 inline 标题，避免大标题回弹改变列表内边距，尾部补留白）；修复更新弹窗底部空出一块（卡片底色铺到屏幕底边）。"
 }

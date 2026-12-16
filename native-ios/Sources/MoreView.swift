@@ -103,9 +103,15 @@ struct SettingsView: View {
 
             }
             .navigationTitle("设置")
-            .navigationBarTitleDisplayMode(.large)
+            // 用 inline 标题：large 标题在从二级页返回时会重新展开，
+            // 列表 contentInset 随之变化，页面整体下沉一截、最后一排被 Tab 栏盖住
+            .navigationBarTitleDisplayMode(.inline)
             // 进出二级页时保持 Tab 栏常驻，避免它的高度变化把列表重新夹紧
             .toolbar(.visible, for: .tabBar)
+            // 悬浮玻璃栏自身还有外边距，补一点尾部留白让最后一排完整露出来
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: 18)
+            }
             .confirmationDialog("退出后需要重新登录，确定退出？", isPresented: $confirmLogout, titleVisibility: .visible) {
                 Button("退出登录", role: .destructive) {
                     Haptics.medium()

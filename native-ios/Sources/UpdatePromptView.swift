@@ -179,6 +179,8 @@ struct UpdatePromptView: View {
             .background(
                 UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous)
                     .fill(Color(uiColor: .secondarySystemGroupedBackground))
+                    // 卡片底色一直铺到屏幕最底，Home 指示条区域不再留白
+                    .ignoresSafeArea(edges: .bottom)
             )
             .padding(.bottom, -1)
         }

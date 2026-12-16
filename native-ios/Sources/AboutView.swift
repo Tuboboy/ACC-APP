@@ -132,5 +132,8 @@ struct AboutView: View {
         .navigationTitle("关于")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .tabBar)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: 18)
+        }
     }
 }

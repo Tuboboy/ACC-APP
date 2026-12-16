@@ -6,7 +6,7 @@
 | 项 | 值 |
 | --- | --- |
 | 名称 / Bundle ID | 爱查查 / `com.acc.tb` |
-| 版本 | 3.3.0 (330)，见 `project.yml` |
+| 版本 | 3.3.1 (331)，见 `project.yml` |
 | 最低系统 | iOS 16，iPhone + iPad 竖屏 |
 | 线路 | 启动时三条并发竞速，v4 优先（`https://acc.v4.240513.xyz:6`），不通再换其它；UI 不暴露线路选择 |
 | 图标 / 启动图 | `Resources/Assets.xcassets`：`AppIcon`（放大镜 + 清单对勾）、`LaunchMark`、`LaunchBG` |
@@ -54,6 +54,11 @@ native-ios/
 │   └── Info.plist
 └── Resources/Assets.xcassets
 ```
+
+## 3.3.1 变更
+
+- 设置页标题改 `.inline`：large 标题从二级页返回时会重新展开，列表 contentInset 随之变化，页面整体下沉一截、最后一排被 Tab 栏盖住；改 inline 后返回不再有回弹，尾部再补 18pt 留白，悬浮玻璃栏不会压住「关于」。
+- 更新提示卡片底色 `.ignoresSafeArea(edges: .bottom)`，一路铺到屏幕底边，不再在 Home 指示条处空出一块。
 
 ## 3.3.0 变更
 
