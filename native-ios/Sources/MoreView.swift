@@ -101,18 +101,6 @@ struct SettingsView: View {
                     Text("关于与更新")
                 }
 
-                Section {
-                    VStack(spacing: 5) {
-                        Text("Version \(app.versionText)")
-                        Text("Developed by TB")
-                        Text("© 2026 TB.ALL rights reserved")
-                    }
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .listRowBackground(Color.clear)
-                }
             }
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.large)

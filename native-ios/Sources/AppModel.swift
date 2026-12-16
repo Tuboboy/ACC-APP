@@ -347,7 +347,7 @@ final class AppModel: ObservableObject {
 
     /// 从「设置」里打开站点的某个浮层（全局设置、诊断、日志……）
     func openPanel(_ id: String) {
-        tab = 0
+        // 只切到网页层，不动底部 Tab：关闭网页版后仍回到原来的页面（例如「设置」）
         webMode = true
         WebController.shared.setModule("chk")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {

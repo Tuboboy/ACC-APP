@@ -114,20 +114,6 @@ struct AboutView: View {
                 Text("连接")
             }
 
-            Section {
-                VStack(spacing: 6) {
-                    Text("Developed by TB")
-                    Text("© 2026 TB.ALL rights reserved")
-                    Text("程序判定仅供辅助，必须人工复核，不能替代审计人员审核")
-                        .multilineTextAlignment(.center)
-                        .padding(.top, 2)
-                }
-                .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                .listRowBackground(Color.clear)
-            }
         }
         .navigationTitle("关于")
         .navigationBarTitleDisplayMode(.inline)

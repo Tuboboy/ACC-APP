@@ -6,7 +6,7 @@
 | 项 | 值 |
 | --- | --- |
 | 名称 / Bundle ID | 爱查查 / `com.acc.tb` |
-| 版本 | 3.2.0 (320)，见 `project.yml` |
+| 版本 | 3.2.1 (321)，见 `project.yml` |
 | 最低系统 | iOS 16，iPhone + iPad 竖屏 |
 | 线路 | 启动时三条并发竞速，v4 优先（`https://acc.v4.240513.xyz:6`），不通再换其它；UI 不暴露线路选择 |
 | 图标 / 启动图 | `Resources/Assets.xcassets`：`AppIcon`（放大镜 + 清单对勾）、`LaunchMark`、`LaunchBG` |
@@ -54,6 +54,11 @@ native-ios/
 │   └── Info.plist
 └── Resources/Assets.xcassets
 ```
+
+## 3.2.1 变更
+
+- 设置页与关于页底部那几行「Version / Developed by TB / © 2026」及免责说明去掉，页面更干净（版本号在关于页顶部已显示）。
+- 从「设置」进网页版全局设置（或连接诊断、更新日志等面板），关闭后回到设置页，不再跳回附表核查。
 
 ## 3.2.0 变更
 
