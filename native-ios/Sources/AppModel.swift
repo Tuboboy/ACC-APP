@@ -4,9 +4,10 @@ import Foundation
 @MainActor
 final class AppModel: ObservableObject {
 
+    /// 线路优先级：v4 优先，其余只作为自动兜底（界面上不提供手动选择）
     static let hosts: [String] = [
-        "https://acc.240513.xyz",
         "https://acc.v4.240513.xyz:6",
+        "https://acc.240513.xyz",
         "https://acc.v6.240513.xyz:8"
     ]
 
@@ -62,6 +63,47 @@ final class AppModel: ObservableObject {
     var baseLabel: String {
         guard let b = base, let u = URL(string: b) else { return "未连接" }
         return u.host ?? b
+    }
+
+    /// 供「设置」页脚显示
+    var versionText: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.0.0"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "300"
+        return v + "（" + b + "）"
+    }
+
+    // MARK: - 后台自动切换线路
+
+    private var monitor: Task<Void, Never>?
+
+    func startMonitor() {
+        monitor?.cancel()
+        monitor = Task { [weak self] in
+            var fails = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 15 * 1_000_000_000)
+                guard let self = self, let cur = self.base else { continue }
+                if await Self.ping(cur, timeout: 4) != nil {
+                    fails = 0
+                    continue
+                }
+                fails += 1
+                if fails < 2 { continue }
+                fails = 0
+                guard let (host, ms) = await Self.race(), host != cur else { continue }
+                self.latency[host] = ms
+                self.base = host
+                UserDefaults.standard.set(host, forKey: "acc.base")
+                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "acc.baseAt")
+                self.phase = .loading
+                WebController.shared.load(base: host)
+            }
+        }
+    }
+
+    func stopMonitor() {
+        monitor?.cancel()
+        monitor = nil
     }
 
     // MARK: - 启动
@@ -156,6 +198,7 @@ final class AppModel: ObservableObject {
                 if let r = role { self.role = r }
             }
             WebController.shared.applyTheme(theme)
+            startMonitor()
             if tab == 0 { WebController.shared.setModule("chk") }
             else if tab == 1 { WebController.shared.setModule("cmp") }
         case .login:
@@ -258,6 +301,7 @@ final class AppModel: ObservableObject {
     /// 从「设置」里打开站点的某个浮层（全局设置、诊断、日志……）
     func openPanel(_ id: String) {
         tab = 0
+        webMode = true
         WebController.shared.setModule("chk")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
             WebController.shared.click(id: id)

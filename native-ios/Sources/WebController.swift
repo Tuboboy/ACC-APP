@@ -26,7 +26,7 @@ final class WebController: NSObject, ObservableObject {
         cfg.allowsInlineMediaPlayback = true
         cfg.defaultWebpagePreferences.allowsContentJavaScript = true
         cfg.websiteDataStore = .default()
-        cfg.applicationNameForUserAgent = "ACCApp/2.0"
+        cfg.applicationNameForUserAgent = "AiChaCha/3.0"
 
         let ucc = WKUserContentController()
         ucc.addUserScript(WKUserScript(source: Bridge.documentStart,
@@ -228,6 +228,61 @@ final class WebController: NSObject, ObservableObject {
         }
     }
 
+    /// 读站点公开但需 apiToken 的接口（/api/site、/api/notice 等），token 取自页面里的 ADMIN_CONFIG
+    func brandJSON(_ path: String, completion: @escaping (Int, Any?) -> Void) {
+        let code = """
+        var status = -1;
+        var out = null;
+        try {
+          var cfg = window.ADMIN_CONFIG || {};
+          var tk = String(cfg.apiToken || cfg.tok || '');
+          var opt = { method: 'GET', credentials: 'include', cache: 'no-store', headers: {} };
+          if (tk) { opt.headers['X-Api-Token'] = tk; }
+          var r = await fetch(P, opt);
+          status = r.status;
+          try { out = await r.json(); } catch (e2) { out = null; }
+        } catch (e) { status = -1; }
+        return { status: status, body: out };
+        """
+        webView.callAsyncJavaScript(code, arguments: ["P": path], in: nil, in: .page) { result in
+            var st = -1
+            var out: Any?
+            if case .success(let value) = result, let d = value as? [String: Any] {
+                st = (d["status"] as? NSNumber)?.intValue ?? -1
+                out = d["body"]
+            }
+            DispatchQueue.main.async { completion(st, out) }
+        }
+    }
+
+    /// 读需要 apiToken 的图片（站点 LOGO），返回 base64
+    func brandBase64(_ path: String, completion: @escaping (String) -> Void) {
+        let code = """
+        try {
+          var cfg = window.ADMIN_CONFIG || {};
+          var tk = String(cfg.apiToken || cfg.tok || '');
+          var opt = { method: 'GET', credentials: 'include', cache: 'no-store', headers: {} };
+          if (tk) { opt.headers['X-Api-Token'] = tk; }
+          var r = await fetch(P, opt);
+          if (!r.ok) { return ''; }
+          var bl = await r.blob();
+          var buf = await bl.arrayBuffer();
+          var bytes = new Uint8Array(buf);
+          var s = '';
+          var CH = 0x8000;
+          for (var i = 0; i < bytes.length; i += CH) {
+            s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+          }
+          return btoa(s);
+        } catch (e) { return ''; }
+        """
+        webView.callAsyncJavaScript(code, arguments: ["P": path], in: nil, in: .page) { result in
+            var s = ""
+            if case .success(let value) = result, let str = value as? String { s = str }
+            DispatchQueue.main.async { completion(s) }
+        }
+    }
+
     /// 读取当前会话（账号名 + 角色）
     func fetchSession(completion: @escaping (String?, String?) -> Void) {
         let code = """
@@ -339,7 +394,7 @@ final class WebController: NSObject, ObservableObject {
             reply(id, ok: false, data: "文件内容解析失败")
             return
         }
-        let rel = (payload["path"] as? String) ?? "ACC核查/下载文件.bin"
+        let rel = (payload["path"] as? String) ?? "AiChaCha/下载文件.bin"
         let dirKind = (payload["directory"] as? String) ?? "DOCUMENTS"
         let fm = FileManager.default
         let baseDir: URL

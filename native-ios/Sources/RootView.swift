@@ -47,8 +47,19 @@ struct RootView: View {
                     .zIndex(3)
             }
 
-            if app.phase == .probing || app.phase == .loading {
-                SkeletonView()
+            if app.loginBusy && app.phase == .login {
+                SplashView(text: "登录中，请稍候…", compact: true)
+                    .transition(.opacity)
+                    .zIndex(5)
+            }
+
+            if app.phase == .probing {
+                SplashView(text: "正在连接服务…")
+                    .zIndex(4)
+            }
+
+            if app.phase == .loading {
+                SplashView(text: app.loginBusy ? "登录中，请稍候…" : "正在打开工作台…")
                     .zIndex(4)
             }
 
@@ -187,43 +198,80 @@ struct FailView: View {
             }
 
             VStack(spacing: 10) {
-                ForEach(AppModel.hosts, id: \.self) { host in
-                    Button {
-                        Haptics.light()
-                        app.use(host)
-                    } label: {
-                        HStack {
-                            Image(systemName: "network")
-                            Text(URL(string: host)?.host ?? host)
-                                .font(.system(size: 14, weight: .medium))
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(.tertiary)
-                        }
-                        .padding(.horizontal, 16)
-                        .frame(height: 48)
-                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
-                    }
-                    .buttonStyle(.plain)
+                Button {
+                    Haptics.medium()
+                    app.start()
+                } label: {
+                    Text("重新连接")
+                        .font(.system(size: 15, weight: .semibold))
+                        .padding(.horizontal, 22)
+                        .frame(height: 44)
+                        .background(Color.accentColor, in: Capsule())
+                        .foregroundStyle(.white)
                 }
-            }
-            .padding(.horizontal, 24)
+                .buttonStyle(.plain)
 
-            Button {
-                Haptics.medium()
-                app.start()
-            } label: {
-                Text("重新自动选择")
-                    .font(.system(size: 15, weight: .semibold))
-                    .padding(.horizontal, 22)
-                    .frame(height: 44)
-                    .background(Color.accentColor, in: Capsule())
-                    .foregroundStyle(.white)
+                Text("线路由 App 自动优选，无需手动选择")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
             }
-            .buttonStyle(.plain)
         }
         .padding(.horizontal, 8)
+    }
+}
+
+// MARK: - 启动 / 登录转场（品牌启动页，不再出现空白）
+
+struct SplashView: View {
+    var text: String = "正在连接服务…"
+    var compact: Bool = false
+
+    @State private var spin = false
+
+    private let blue = Color(red: 0.12, green: 0.37, blue: 0.85)
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.97, green: 0.98, blue: 1.0), Color.white],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+            Circle()
+                .fill(Color(red: 0.35, green: 0.60, blue: 1.0).opacity(0.13))
+                .frame(width: 360, height: 360)
+                .blur(radius: 90)
+                .offset(x: -120, y: 260)
+                .ignoresSafeArea()
+
+            VStack(spacing: compact ? 18 : 22) {
+                Group {
+                    if let img = UIImage(named: "LaunchMark") {
+                        Image(uiImage: img)
+                            .resizable()
+                            .scaledToFit()
+                    } else {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .fill(LinearGradient(colors: [Color(red: 0.30, green: 0.56, blue: 0.95), blue],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .overlay(Text("爱查查").font(.system(size: 22, weight: .bold)).foregroundStyle(.white))
+                    }
+                }
+                .frame(width: compact ? 150 : 200)
+
+                HStack(spacing: 9) {
+                    ProgressView()
+                        .tint(blue)
+                        .scaleEffect(0.85)
+                    Text(text)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Color(red: 0.36, green: 0.41, blue: 0.50))
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 38)
+                .background(Color.white.opacity(0.85), in: Capsule())
+                .overlay(Capsule().strokeBorder(Color(red: 0.86, green: 0.90, blue: 0.98), lineWidth: 0.8))
+            }
+            .padding(.horizontal, 24)
+        }
     }
 }
 
