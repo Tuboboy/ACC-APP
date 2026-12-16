@@ -14,3 +14,6 @@ android/app/src/main/assets/public/
 native-ios/ACCNative.xcodeproj/
 native-ios/build/
 out/
+
+# Xcode 现场解析出的 SPM 依赖状态（每人本地不同，不入库）
+ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
