@@ -161,6 +161,36 @@ final class WebController: NSObject, ObservableObject {
         js("window.__accClick ? window.__accClick('\(id)') : (document.getElementById('\(id)')||{}).click && document.getElementById('\(id)').click();")
     }
 
+    /// 按文字点击：站点按钮 id 会变，用可见文案更稳（取最内层且可见的可点节点）
+    func clickText(_ keyword: String) {
+        let kw = keyword
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "'", with: "\\'")
+        let code = """
+        (function(kw){
+          var nodes = Array.prototype.slice.call(
+            document.querySelectorAll('button, a, [role="button"], .btn, .tab, .menu-item, li, div'));
+          var best = null, bestDepth = -1;
+          for (var i = 0; i < nodes.length; i++) {
+            var n = nodes[i];
+            var t = (n.innerText || '').replace(/\\s+/g, '');
+            if (!t || t.indexOf(kw.replace(/\\s+/g, '')) < 0) { continue; }
+            var r = n.getBoundingClientRect();
+            if (r.width < 2 || r.height < 2) { continue; }
+            var cs = window.getComputedStyle(n);
+            if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') { continue; }
+            var depth = 0, p = n;
+            while (p && p !== document.body) { depth++; p = p.parentElement; }
+            if (depth > bestDepth) { best = n; bestDepth = depth; }
+          }
+          if (!best) { return false; }
+          best.click();
+          return true;
+        })('\(kw)');
+        """
+        js(code)
+    }
+
     func scrollTop() {
         js("window.__accScrollTop ? window.__accScrollTop() : window.scrollTo(0,0);")
     }
