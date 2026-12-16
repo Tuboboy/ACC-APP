@@ -17,7 +17,9 @@ if %RC% neq 0 (
     echo.
     echo [失败] 退出码 %RC%
 )
-rem 只有双击运行时才暂停等你看结果；被脚本或计划任务调用时直接返回
-echo %cmdcmdline% | find /i "%~nx0" >nul
-if not errorlevel 1 pause
+rem 只有双击运行时才暂停等你看结果：
+rem 双击时 %cmdcmdline% 里带脚本的完整路径，命令行调用（cmd /c scripts\build-apk.cmd）只有相对路径
+rem 需要强制不暂停时，先 set ACC_NO_PAUSE=1
+echo %cmdcmdline% | find /i "%~f0" >nul
+if not errorlevel 1 if not defined ACC_NO_PAUSE pause
 exit /b %RC%
