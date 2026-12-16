@@ -1,52 +1,65 @@
-# ACC核查 · iOS 原生壳（SwiftUI）
+# 爱查查 · iOS 原生壳（SwiftUI，无 Capacitor）
 
-不依赖 Capacitor，纯原生外壳 + WKWebView 承载站点业务。目标是解决「界面不像原生 App、手感差」：
+纯 SwiftUI 外壳 + WKWebView 承载站点业务：App 只负责启动、登录门面、原生 Tab 与三项原生模块，
+核查规则与数据全部以站点为准（站点发版 App 内即时生效，不用重新打包）。
 
-| 原生能力 | 实现 |
+| 项 | 值 |
 | --- | --- |
-| 底部 Tab（核查 / 记录 / 更多） | SwiftUI 自绘 TabBar + 触感反馈 |
-| 启动骨架屏 | 原生骨架 + 0.9s 呼吸动画，页面加载完成后淡出 |
-| 三条线路自动选通 | URLSession 并发竞速，第一条通就进，30 分钟内复用上次线路 |
-| 下拉刷新 | WKWebView 的 `refreshControl` |
-| 侧滑返回 | `allowsBackForwardNavigationGestures` |
-| 网页顶栏隐藏 | 注入 CSS 隐藏 `.topbar`，导航改由原生底部 Tab 承担 |
-| 导出落盘 | 注入 Capacitor 兼容层，站点 `app-16.js` 的原生保存桥零改动生效 |
-| 原生分享 | `UIActivityViewController` |
-| 「更多」页 | 原生 List：全局设置/改名/改密/连接诊断/更新日志/操作日志/留言板/线路/退出 |
+| 名称 / Bundle ID | 爱查查 / `com.acc.tb` |
+| 版本 | 3.1.0 (310)，见 `project.yml` |
+| 最低系统 | iOS 16，iPhone + iPad 竖屏 |
+| 线路 | 启动时三条并发竞速，v4 优先（`https://acc.v4.240513.xyz:6`），不通再换其它；UI 不暴露线路选择 |
+| 图标 / 启动图 | `Resources/Assets.xcassets`：`AppIcon`（放大镜 + 清单对勾）、`LaunchMark`、`LaunchBG` |
+
+## 本机出包（不需要证书，一条命令）
+
+前置：Xcode（含 iPhoneOS SDK）+ XcodeGen。没装 brew 也能用，把 XcodeGen 解压到任意目录即可被自动发现。
+
+```bash
+bash scripts/build-ios-local.sh            # 版本号读 project.yml
+bash scripts/build-ios-local.sh 3.1.1 311  # 临时指定版本 + build 号
+```
+
+产物 `out/ACC-<版本>-native-unsigned.ipa` 与同名 `.sha256`；`out/` 与生成的 `ACCNative.xcodeproj` 不入库。
+装到手机：ipa 先传到 iPhone，再用 LCSign / Sideloadly 自签安装（未签名 ipa 直接装会报 `openFailed`）。
+
+脚本流程：`xcodegen generate` → `xcodebuild archive`（`CODE_SIGNING_ALLOWED=NO`）→ 打 `Payload/` 成 zip →
+python 校验 zip 完整性及 Info.plist 的显示名、Bundle ID、版本，并打印大小与 SHA-256。
+
+真机调试：`xcodegen generate && open ACCNative.xcodeproj`，选设备 Run。
+
+## 云构建（兜底）
+
+推 `native-ios/**` 到 main 会跑 `.github/workflows/ios-native.yml`（macOS runner + XcodeGen），
+上传未签名 `ACC-native-unsigned.ipa` artifact。runner 排队久了会被 cancelled，重试即可；本地构建更稳。
 
 ## 目录
 
 ```
 native-ios/
-├── project.yml                     # XcodeGen 工程描述（CI 与本机都用它生成 .xcodeproj）
+├── project.yml                  # XcodeGen 工程描述（本机与 CI 共用）
 ├── Sources/
-│   ├── ACCNativeApp.swift          # @main
-│   ├── AppModel.swift              # 三条线路探活 + 状态
-│   ├── WebController.swift         # WebView、桥接、导航策略、分享
-│   ├── Bridge.swift                # 注入 JS：Capacitor shim + 顶栏隐藏 + 打开记录
-│   ├── RootView.swift              # 骨架屏 / TabBar / 全线路不通
-│   ├── MoreView.swift              # 原生「更多」页
+│   ├── ACCNativeApp.swift       # @main
+│   ├── AppModel.swift           # 启动探活 / 失败重试 / 网络恢复自动回连 / 登录
+│   ├── NetworkMonitor.swift     # NWPathMonitor：飞行模式与断网即时感知
+│   ├── LoginInfo.swift          # 登录页品牌、服务端版本、安全运行时长
+│   ├── LoginView.swift          # 原生登录页
+│   ├── RootView.swift           # 启动页 / 失败页 / TabBar
+│   ├── ChkView.swift            # 附表核查（原生）
+│   ├── CmpView.swift            # 报告核对（原生）
+│   ├── GlobalSettingsView.swift # 全局设置（原生）
+│   ├── MoreView.swift           # 更多页
+│   ├── WebController.swift      # WebView、JS 桥、导出落盘、分享
+│   ├── Bridge.swift             # 注入 JS：Capacitor shim + 隐藏网页顶栏
 │   └── Info.plist
-└── Resources/Assets.xcassets       # 图标
+└── Resources/Assets.xcassets
 ```
 
-## 本机构建（需要 Xcode 15+ 与 XcodeGen）
+## 3.1.0 变更
 
-```bash
-brew install xcodegen
-cd native-ios
-xcodegen generate
-open ACCNative.xcodeproj        # 选真机 → Run
-```
-
-## 云构建
-
-推送 `native-ios/**` 到 main 会自动跑 `Build iOS Native IPA`（macOS runner + XcodeGen），
-产物是 `ACC-native-unsigned.ipa`（未签名，AltStore / Sideloadly 自签后装）。
-
-## 与 Capacitor 版的关系
-
-- 两者共用 Bundle ID `cn.acc.aisj`，装新的会把旧的覆盖掉
-- 原生壳不包含 Capacitor 运行时，包体更小，启动少一层 JS 初始化
-- 站点侧不需要任何改动：注入的 shim 提供了 `Capacitor.isNativePlatform()`、
-  `Plugins.Filesystem.writeFile`、`Plugins.Share.share` 等站点用到的接口
+- 启动页文案改为「正在连接…」/「正在加载…」，logo 下加「爱查查」，不再出现「正在打开工作台」。
+- 新增 `NetworkMonitor`：飞行模式/断网时直接进失败页并提示「当前没有网络」，恢复网络自动回连。
+- 失败页补不透明背景；「重新连接」改为原地转圈，不再闪回启动页背景。
+- 登录页断网时状态点立刻变红，显示「网络未连接，请检查飞行模式」，服务端版本同步为「未连接」。
+- 退出登录回到登录页不再误显示「未连接」，状态统一由 `/api/ping` 驱动。
+- 启用本机编译：`scripts/build-ios-local.sh` 一键出未签名 ipa。

@@ -53,17 +53,17 @@ struct RootView: View {
                     .zIndex(5)
             }
 
-            if app.phase == .probing {
-                SplashView(text: "正在连接服务…")
+            if app.phase == .probing && !app.reconnecting {
+                SplashView(text: "正在连接…")
                     .zIndex(4)
             }
 
             if app.phase == .loading {
-                SplashView(text: app.loginBusy ? "登录中，请稍候…" : "正在打开工作台…")
+                SplashView(text: app.loginBusy ? "登录中，请稍候…" : "正在加载…")
                     .zIndex(4)
             }
 
-            if app.phase == .failed {
+            if app.phase == .failed || app.reconnecting {
                 FailView().zIndex(5)
             }
         }
@@ -181,52 +181,67 @@ struct MainTabBar: View {
 
 struct FailView: View {
     @EnvironmentObject private var app: AppModel
+    @ObservedObject private var net = NetworkMonitor.shared
 
     var body: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "wifi.exclamationmark")
-                .font(.system(size: 44, weight: .light))
-                .foregroundStyle(.secondary)
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.97, green: 0.98, blue: 1.0), Color.white],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
 
-            VStack(spacing: 6) {
-                Text("连不上核查服务")
-                    .font(.system(size: 19, weight: .semibold))
-                Text(app.failReason ?? "请检查网络后重试")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
+            VStack(spacing: 18) {
+                Image(systemName: net.online ? "wifi.exclamationmark" : "airplane")
+                    .font(.system(size: 40, weight: .light))
+                    .foregroundStyle(net.online ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color(red: 0.80, green: 0.30, blue: 0.25)))
 
-            VStack(spacing: 10) {
-                Button {
-                    Haptics.medium()
-                    app.start()
-                } label: {
-                    Text("重新连接")
+                VStack(spacing: 6) {
+                    Text(net.online ? "连不上核查服务" : "当前没有网络")
+                        .font(.system(size: 19, weight: .semibold))
+                    Text(net.online ? (app.failReason ?? "请检查网络后重试")
+                                    : "已开启飞行模式或未联网，恢复网络后会自动重连")
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 28)
+                }
+
+                VStack(spacing: 10) {
+                    Button {
+                        Haptics.medium()
+                        app.retry()
+                    } label: {
+                        HStack(spacing: 8) {
+                            if app.reconnecting {
+                                ProgressView().tint(.white).scaleEffect(0.8)
+                                Text("正在重新连接…")
+                            } else {
+                                Text("重新连接")
+                            }
+                        }
                         .font(.system(size: 15, weight: .semibold))
                         .padding(.horizontal, 22)
                         .frame(height: 44)
                         .background(Color.accentColor, in: Capsule())
                         .foregroundStyle(.white)
-                }
-                .buttonStyle(.plain)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(app.reconnecting)
 
-                Text("线路由 App 自动优选，无需手动选择")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
+                    Text("线路由 App 自动优选，无需手动选择")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.tertiary)
+                }
             }
+            .padding(.horizontal, 12)
         }
-        .padding(.horizontal, 8)
     }
 }
 
 // MARK: - 启动 / 登录转场（品牌启动页，不再出现空白）
 
 struct SplashView: View {
-    var text: String = "正在连接服务…"
+    var text: String = "正在连接…"
     var compact: Bool = false
-
-    @State private var spin = false
 
     private let blue = Color(red: 0.12, green: 0.37, blue: 0.85)
 
@@ -256,6 +271,13 @@ struct SplashView: View {
                     }
                 }
                 .frame(width: compact ? 150 : 200)
+
+                if !compact {
+                    Text("爱查查")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.16, green: 0.20, blue: 0.28))
+                        .padding(.top, -4)
+                }
 
                 HStack(spacing: 9) {
                     ProgressView()

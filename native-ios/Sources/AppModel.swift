@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 /// 三条线路 + 启动探活 + 原生登录态
 @MainActor
@@ -26,6 +27,12 @@ final class AppModel: ObservableObject {
 
     /// 0 = 附表核查，1 = 报告核对，2 = 设置
     @Published var tab: Int = 0
+
+    /// 失败页里点「重新连接」时为真：保留失败页只显示转圈，不再闪启动页
+    @Published var reconnecting = false
+
+    let net = NetworkMonitor.shared
+    private var bag = Set<AnyCancellable>()
 
     @Published var account: String
     @Published var sessionName: String = ""
@@ -58,6 +65,7 @@ final class AppModel: ObservableObject {
         WebController.shared.onPageKind = { [weak self] kind in
             self?.apply(kind)
         }
+        watchNetwork()
     }
 
     var baseLabel: String {
@@ -110,8 +118,35 @@ final class AppModel: ObservableObject {
 
     func start() {
         phase = .probing
+        reconnecting = false
         failReason = nil
         Task { await probe() }
+    }
+
+    /// 失败页的「重新连接」：不切换页面，原地重试
+    func retry() {
+        guard !reconnecting else { return }
+        reconnecting = true
+        failReason = nil
+        Task {
+            await probe()
+            reconnecting = false
+        }
+    }
+
+    /// 网络恢复（关掉飞行模式 / 连上 Wi-Fi）时自动回连
+    private func watchNetwork() {
+        net.$online
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] up in
+                guard let self = self, up else { return }
+                if self.phase == .failed || self.phase == .probing {
+                    self.retry()
+                }
+            }
+            .store(in: &bag)
     }
 
     func use(_ host: String) {
@@ -123,6 +158,11 @@ final class AppModel: ObservableObject {
     }
 
     func probe() async {
+        guard net.online else {
+            failReason = "已开启飞行模式或未联网，恢复网络后会自动重连。"
+            phase = .failed
+            return
+        }
         let defaults = UserDefaults.standard
         if let cached = defaults.string(forKey: "acc.base"),
            Self.hosts.contains(cached),
@@ -251,7 +291,10 @@ final class AppModel: ObservableObject {
                 if left > 0 { msg += "（还可尝试 \(left) 次）" }
                 self.loginMessage = msg
             case -1:
-                self.loginMessage = "网络请求失败，请检查网络后重试"
+                self.loginMessage = self.net.online
+                    ? "网络请求失败，请检查网络后重试"
+                    : "当前没有网络（飞行模式？），连上网络后重试"
+                NotificationCenter.default.post(name: .accNetworkFailed, object: nil)
             default:
                 self.loginMessage = err.isEmpty ? "登录失败（\(status)）" : err
             }

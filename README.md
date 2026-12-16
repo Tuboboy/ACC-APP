@@ -1,3 +1,7 @@
+> **当前线上 App 是原生壳**：`native-ios/`（纯 SwiftUI + WKWebView，无 Capacitor），
+> 名称「爱查查」，Bundle ID `com.acc.tb`。本机一键出包：`bash scripts/build-ios-local.sh`，
+> 细节见 [`native-ios/README.md`](native-ios/README.md)。下面 Capacitor 版内容仅作历史参考。
+
 # ACC核查 · iPhone / iPad / Android App（Capacitor 壳工程）
 
 App 本体是一个原生外壳（Capacitor 9 + WKWebView），启动后先探活三条线路，**谁最快的能通就用谁**：
