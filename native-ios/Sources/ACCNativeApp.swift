@@ -6,12 +6,26 @@ struct ACCNativeApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environmentObject(app)
-                .tint(Color(red: 0.12, green: 0.42, blue: 0.92))
-                .onAppear {
-                    if app.phase == .probing { app.start() }
+            Group {
+                #if DEBUG
+                // 带 -uiDebug 启动参数时走调试入口（跳过登录，直接进设置页/更新弹窗）
+                if ProcessInfo.processInfo.arguments.contains("-uiDebug") {
+                    DebugHarness()
+                } else {
+                    RootView()
+                        .onAppear {
+                            if app.phase == .probing { app.start() }
+                        }
                 }
+                #else
+                RootView()
+                    .onAppear {
+                        if app.phase == .probing { app.start() }
+                    }
+                #endif
+            }
+            .environmentObject(app)
+            .tint(Color(red: 0.12, green: 0.42, blue: 0.92))
         }
     }
 }

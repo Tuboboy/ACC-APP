@@ -1,9 +1,9 @@
 {
-  "version": "3.3.1",
-  "build": "331",
-  "asset": "ACC-3.3.1-native-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.3.1-native/ACC-3.3.1-native-unsigned.ipa",
-  "size": 3997272,
-  "sha256": "90718d82513e562821991ffa91262e6818cadbf5661e425007c0ea030bd3e8e6",
-  "notes": "修复关于返回设置后页面下沉、最后一排被 Tab 栏遮挡（设置页改 inline 标题，避免大标题回弹改变列表内边距，尾部补留白）；修复更新弹窗底部空出一块（卡片底色铺到屏幕底边）。"
+  "version": "3.3.2",
+  "build": "332",
+  "asset": "ACC-3.3.2-native-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.3.2-native/ACC-3.3.2-native-unsigned.ipa",
+  "size": 4003733,
+  "sha256": "1f3e6f14cb92ccb9973dba76ff8cad0828cf7a6ed90fb476c6704470c620c08c",
+  "notes": "修复附表核查选文件后无反应：权限判定改为三态（未登录不再误判为无权限）；选中文件先拷进沙盒再读；引擎未就绪时自动拉起页面并显示进度；补充读取失败原因与忙时提示。调试构建新增模拟器用的 -uiDebug 入口与 XCUITest 复现用例。"
 }
