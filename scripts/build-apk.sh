@@ -9,15 +9,17 @@ say() { printf '\n\033[1;36m== %s\033[0m\n' "$1"; }
 die() { printf '\n\033[1;31m%s\033[0m\n' "$1"; exit 1; }
 
 # ---- 1. Node（Capacitor CLI 9 要求 >= 24）----
-if ! command -v node >/dev/null 2>&1; then
+node_major() { command -v node >/dev/null 2>&1 && node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0; }
+# 本机 node 版本不够时，优先用工程自带/已下载的 v24
+if [ "$(node_major)" -lt 24 ]; then
   NODE_DIR="$PWD/.tools/node-v24.11.1-darwin-arm64/bin"
   [ -x "$NODE_DIR/node" ] && export PATH="$NODE_DIR:$PATH"
 fi
-command -v node >/dev/null 2>&1 || die "没找到 Node，请先装 Node 24+（或把 node 放到 .tools/ 下）"
+[ "$(node_major)" -ge 24 ] || die "没找到 Node 24+（当前：$(node -v 2>/dev/null || echo 无)）。把 Node 24 放到 .tools/node-v24.11.1-darwin-arm64/ 下，或先跑一次 scripts/build-ipa.sh 让它自动下载。"
 
 # ---- 2. JDK 21 ----
 if [ -z "${JAVA_HOME:-}" ] || ! command -v java >/dev/null 2>&1; then
-  for c in /opt/homebrew/opt/openjdk@21 /usr/local/opt/openjdk@21 "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
+  for c in "$HOME/.jdks/temurin-21" /opt/homebrew/opt/openjdk@21 /usr/local/opt/openjdk@21 "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
     [ -x "$c/bin/java" ] && export JAVA_HOME="$c" && export PATH="$c/bin:$PATH" && break
   done
 fi
