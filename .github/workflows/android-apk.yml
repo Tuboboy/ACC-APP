@@ -29,21 +29,31 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - uses: android-actions/setup-android@v3
-
       - name: 环境信息
         run: |
           node -v
           java -version
           echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME" || true
 
       - name: 安装依赖并同步工程
         run: |
           npm install --no-audit --no-fund
           npx cap sync android
 
+      - name: 接受 SDK 许可并补齐平台
+        run: |
+          SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+          echo "sdkmanager: $SDKMGR"
+          yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+          "$SDKMGR" "platforms;android-36" "build-tools;36.0.0" "platform-tools" > /dev/null 2>&1 || true
+          "$SDKMGR" --list_installed | head -20 || true
+
       - name: 编译 debug apk（自带调试签名，可直接安装）
         working-directory: android
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
