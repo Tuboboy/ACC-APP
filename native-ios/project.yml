@@ -28,8 +28,6 @@ targets:
         excludes:
           - Info.plist
       - path: Resources
-    info:
-      path: Sources/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cn.acc.aisj
