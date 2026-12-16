@@ -1,0 +1,318 @@
+import Foundation
+import UIKit
+import WebKit
+
+/// 承载站点的 WebView。整个 App 只创建一份，两个 Tab 共用，保证登录态与滚动位置不丢
+final class WebController: NSObject, ObservableObject {
+
+    static let shared = WebController()
+
+    @Published var loaded = false
+    @Published var progress: Double = 0
+    @Published var currentHost: String = ""
+    @Published var lastError: String?
+
+    let webView: WKWebView
+    private var currentBase: String?
+
+    override init() {
+        let cfg = WKWebViewConfiguration()
+        cfg.allowsInlineMediaPlayback = true
+        cfg.defaultWebpagePreferences.allowsContentJavaScript = true
+        cfg.websiteDataStore = .default()
+        cfg.applicationNameForUserAgent = "ACCApp/2.0"
+
+        let ucc = WKUserContentController()
+        ucc.addUserScript(WKUserScript(source: Bridge.documentStart,
+                                      injectionTime: .atDocumentStart,
+                                      forMainFrameOnly: true))
+        ucc.addUserScript(WKUserScript(source: Bridge.documentEnd,
+                                      injectionTime: .atDocumentEnd,
+                                      forMainFrameOnly: true))
+        cfg.userContentController = ucc
+
+        webView = WKWebView(frame: .zero, configuration: cfg)
+        super.init()
+
+        ucc.add(self, name: "accNative")
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.allowsBackForwardNavigationGestures = true
+        webView.allowsLinkPreview = true
+        webView.isOpaque = false
+        webView.backgroundColor = .systemBackground
+        webView.scrollView.backgroundColor = .systemBackground
+        webView.scrollView.contentInsetAdjustmentBehavior = .automatic
+        if #available(iOS 16.4, *) { webView.isInspectable = true }
+
+        webView.addObserver(self, forKeyPath: #keyPath(WKWebView.estimatedProgress), options: [.new], context: nil)
+
+        let rc = UIRefreshControl()
+        rc.tintColor = .secondaryLabel
+        rc.addTarget(self, action: #selector(onRefresh), for: .valueChanged)
+        webView.scrollView.refreshControl = rc
+    }
+
+    deinit {
+        webView.removeObserver(self, forKeyPath: #keyPath(WKWebView.estimatedProgress))
+    }
+
+    override func observeValue(forKeyPath keyPath: String?, of object: Any?,
+                              change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
+        guard keyPath == #keyPath(WKWebView.estimatedProgress) else { return }
+        let p = webView.estimatedProgress
+        DispatchQueue.main.async { self.progress = p }
+    }
+
+    @objc private func onRefresh() {
+        Haptics.light()
+        if webView.url == nil, let b = currentBase {
+            load(base: b)
+        } else {
+            webView.reload()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+            self?.webView.scrollView.refreshControl?.endRefreshing()
+        }
+    }
+
+    func load(base: String) {
+        guard currentBase != base || webView.url == nil else { return }
+        currentBase = base
+        guard let url = URL(string: base + "/") else { return }
+        loaded = false
+        var req = URLRequest(url: url)
+        req.cachePolicy = .useProtocolCachePolicy
+        req.timeoutInterval = 20
+        webView.load(req)
+    }
+
+    func reload() {
+        if let b = currentBase { load(base: b) } else { webView.reload() }
+    }
+
+    /// 换线路：清掉当前页再加载
+    func switchLine(to base: String) {
+        currentBase = base
+        loaded = false
+        guard let url = URL(string: base + "/") else { return }
+        webView.load(URLRequest(url: url))
+    }
+
+    // MARK: - JS
+
+    func js(_ code: String, completion: ((Any?) -> Void)? = nil) {
+        DispatchQueue.main.async {
+            self.webView.evaluateJavaScript(code) { result, _ in
+                completion?(result)
+            }
+        }
+    }
+
+    func click(id: String) {
+        Haptics.light()
+        js("window.__accClick ? window.__accClick('\(id)') : (document.getElementById('\(id)')||{}).click && document.getElementById('\(id)').click();")
+    }
+
+    func scrollTop() {
+        js("window.__accScrollTop ? window.__accScrollTop() : window.scrollTo(0,0);")
+    }
+
+    func openRecords() {
+        js("window.__accOpenRecords ? window.__accOpenRecords() : (function(){var s=document.getElementById('histSec'); if(s) s.scrollIntoView({behavior:'smooth',block:'start'});})();")
+    }
+
+    // MARK: - 桥接
+
+    private func reply(_ id: String, ok: Bool, data: Any) {
+        var json = "null"
+        if JSONSerialization.isValidJSONObject(data),
+           let d = try? JSONSerialization.data(withJSONObject: data, options: []),
+           let s = String(data: d, encoding: .utf8) {
+            json = s
+        } else if let s = data as? String,
+                  let d = try? JSONSerialization.data(withJSONObject: [s], options: []),
+                  let arr = String(data: d, encoding: .utf8) {
+            // 取数组里的字符串，避免手写转义
+            json = String(arr.dropFirst().dropLast())
+        }
+        let flag = ok ? "true" : "false"
+        js("window.__accResolve && window.__accResolve('\(id)', \(flag), \(json));")
+    }
+
+    private func writeFile(_ payload: [String: Any], id: String) {
+        guard let b64 = payload["data"] as? String, !b64.isEmpty else {
+            reply(id, ok: false, data: "文件内容为空")
+            return
+        }
+        guard let raw = Data(base64Encoded: b64, options: .ignoreUnknownCharacters) else {
+            reply(id, ok: false, data: "文件内容解析失败")
+            return
+        }
+        let rel = (payload["path"] as? String) ?? "ACC核查/下载文件.bin"
+        let dirKind = (payload["directory"] as? String) ?? "DOCUMENTS"
+        let fm = FileManager.default
+        let baseDir: URL
+        if dirKind.uppercased() == "CACHE" {
+            baseDir = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        } else {
+            baseDir = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        }
+        let target = baseDir.appendingPathComponent(rel)
+        do {
+            try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try raw.write(to: target, options: .atomic)
+            reply(id, ok: true, data: ["uri": target.absoluteString, "size": raw.count])
+        } catch {
+            reply(id, ok: false, data: error.localizedDescription)
+        }
+    }
+
+    private func share(_ payload: [String: Any], id: String) {
+        var items: [Any] = []
+        if let files = payload["files"] as? [String] {
+            for f in files {
+                if let u = URL(string: f), u.isFileURL, FileManager.default.fileExists(atPath: u.path) {
+                    items.append(u)
+                } else if FileManager.default.fileExists(atPath: f) {
+                    items.append(URL(fileURLWithPath: f))
+                }
+            }
+        }
+        if let text = payload["title"] as? String, items.isEmpty {
+            items.append(text)
+        }
+        guard !items.isEmpty, let root = RootPresenter.topViewController else {
+            reply(id, ok: false, data: "没有可分享的文件")
+            return
+        }
+        let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        if let pop = vc.popoverPresentationController {
+            pop.sourceView = root.view
+            pop.sourceRect = CGRect(x: root.view.bounds.midX, y: root.view.bounds.maxY, width: 1, height: 1)
+        }
+        Haptics.medium()
+        root.present(vc, animated: true) { [weak self] in self?.reply(id, ok: true, data: ["shared": true]) }
+    }
+}
+
+extension WebController: WKScriptMessageHandler {
+    func userContentController(_ userContentController: WKUserContentController,
+                              didReceive message: WKScriptMessage) {
+        guard message.name == "accNative",
+              let body = message.body as? [String: Any],
+              let id = body["id"] as? String,
+              let method = body["method"] as? String else { return }
+        let payload = (body["payload"] as? [String: Any]) ?? [:]
+        switch method {
+        case "writeFile":
+            writeFile(payload, id: id)
+        case "share":
+            share(payload, id: id)
+        default:
+            reply(id, ok: false, data: "未知方法 \(method)")
+        }
+    }
+}
+
+extension WebController: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        loaded = false
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        loaded = true
+        lastError = nil
+        currentHost = webView.url?.host ?? ""
+        Haptics.light()
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        loaded = true
+        lastError = error.localizedDescription
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        let ns = error as NSError
+        if ns.code == NSURLErrorCancelled { return }
+        loaded = true
+        lastError = error.localizedDescription
+    }
+
+    func webView(_ webView: WKWebView,
+                 decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = navigationAction.request.url else {
+            decisionHandler(.allow)
+            return
+        }
+        let scheme = url.scheme?.lowercased() ?? ""
+        if scheme == "http" || scheme == "https" {
+            // 站内一律留在 App 里，外站丢给 Safari，避免 WebView 里迷路
+            let host = url.host ?? ""
+            let keepInside = host.hasSuffix("240513.xyz") || host.isEmpty
+            if keepInside || navigationAction.targetFrame?.isMainFrame == false {
+                decisionHandler(.allow)
+            } else if navigationAction.navigationType == .linkActivated {
+                UIApplication.shared.open(url)
+                decisionHandler(.cancel)
+            } else {
+                decisionHandler(.allow)
+            }
+            return
+        }
+        if scheme == "tel" || scheme == "mailto" || scheme == "weixin" || scheme == "alipay" {
+            UIApplication.shared.open(url)
+        }
+        decisionHandler(.cancel)
+    }
+}
+
+extension WebController: WKUIDelegate {
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = navigationAction.request.url { webView.load(URLRequest(url: url)) }
+        return nil
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        guard let root = RootPresenter.topViewController else { completionHandler(); return }
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "好", style: .default) { _ in completionHandler() })
+        root.present(alert, animated: true)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        guard let root = RootPresenter.topViewController else { completionHandler(false); return }
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel) { _ in completionHandler(false) })
+        alert.addAction(UIAlertAction(title: "确定", style: .default) { _ in completionHandler(true) })
+        root.present(alert, animated: true)
+    }
+}
+
+// MARK: - 小工具
+
+enum Haptics {
+    static func light() {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+    static func medium() {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    }
+    static func select() {
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+}
+
+enum RootPresenter {
+    static var topViewController: UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? scenes.first?.windows.first
+        var vc = window?.rootViewController
+        while let presented = vc?.presentedViewController { vc = presented }
+        return vc
+    }
+}
