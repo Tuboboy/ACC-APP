@@ -6,7 +6,7 @@
 | 项 | 值 |
 | --- | --- |
 | 名称 / Bundle ID | 爱查查 / `com.acc.tb` |
-| 版本 | 3.2.1 (321)，见 `project.yml` |
+| 版本 | 3.2.2 (322)，见 `project.yml` |
 | 最低系统 | iOS 16，iPhone + iPad 竖屏 |
 | 线路 | 启动时三条并发竞速，v4 优先（`https://acc.v4.240513.xyz:6`），不通再换其它；UI 不暴露线路选择 |
 | 图标 / 启动图 | `Resources/Assets.xcassets`：`AppIcon`（放大镜 + 清单对勾）、`LaunchMark`、`LaunchBG` |
@@ -54,6 +54,13 @@ native-ios/
 │   └── Info.plist
 └── Resources/Assets.xcassets
 ```
+
+## 3.2.2 变更
+
+- 下载地址改用发布接口返回的 `browser_download_url`，不再自己拼版本号与文件名，避免拼出 404。
+- 下载后做完整性校验：HTTP 200、字节数与清单一致、文件头必须是 `PK`（zip/ipa），清单带 sha256 时再核一遍；任一不通过就丢弃并自动换下一个镜像。
+- 全部镜像失败时在弹窗里显示具体原因（如「服务器返回 404（9 字节）」），不再把 9 字节的「Not Found」当安装包分享出去。
+- 分享前再校验一次文件，异常直接丢弃并提示重新下载。
 
 ## 3.2.1 变更
 

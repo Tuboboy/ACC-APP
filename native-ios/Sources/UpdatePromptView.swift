@@ -115,6 +115,15 @@ struct UpdatePromptView: View {
                         .padding(.horizontal, 20)
                         .padding(.top, 14)
                     } else {
+                        if let err = updates.errorMessage {
+                            Text(err)
+                                .font(.system(size: 12))
+                                .foregroundStyle(Color(red: 0.80, green: 0.30, blue: 0.25))
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 8)
+                                .padding(.bottom, 4)
+                        }
+
                         Button {
                             Haptics.medium()
                             updates.download()

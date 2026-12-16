@@ -1,4 +1,5 @@
 import Combine
+import CryptoKit
 import Foundation
 import SwiftUI
 
@@ -9,12 +10,27 @@ struct AppRelease: Identifiable, Equatable {
     let notes: String
     let assetName: String
     let size: Int
+    /// 发布页上的原始下载地址（GitHub 给的 browser_download_url 优先，拿不到才按规则拼）
+    let remoteURL: String
+    /// 可选：清单里声明的 SHA-256
+    let sha256: String?
 
     var id: String { version }
 
-    /// 原始 GitHub 直链
+    init(version: String, notes: String, assetName: String, size: Int,
+         remoteURL: String = "", sha256: String? = nil) {
+        self.version = version
+        self.notes = notes
+        self.assetName = assetName
+        self.size = size
+        self.remoteURL = remoteURL
+        self.sha256 = sha256
+    }
+
+    /// 原始 GitHub 直链：优先用发布接口给出的地址，避免自己拼错版本号/文件名
     var directURL: URL? {
-        URL(string: "https://github.com/Tuboboy/ACC-APP/releases/download/v\(version)-native/\(assetName)")
+        if !remoteURL.isEmpty, let u = URL(string: remoteURL) { return u }
+        return URL(string: "https://github.com/Tuboboy/ACC-APP/releases/download/v\(version)-native/\(assetName)")
     }
 
     /// 国内优先：原始链接前加代理前缀，最后才试直连
@@ -32,7 +48,7 @@ struct AppRelease: Identifiable, Equatable {
     }
 }
 
-// MARK: - 下载器（带进度，落盘到「文件 › 爱查查 › 更新」）
+// MARK: - 下载器（带进度与完整性校验，落盘到「文件 › 爱查查 › 更新」）
 
 final class ReleaseDownloader: NSObject, URLSessionDownloadDelegate {
     var onProgress: ((Double) -> Void)?
@@ -41,19 +57,28 @@ final class ReleaseDownloader: NSObject, URLSessionDownloadDelegate {
 
     private var session: URLSession!
     private var dest: URL
+    private var expectedSize: Int
+    private var expectedSHA: String?
     private var finished = false
 
-    init(destination: URL) {
+    init(destination: URL, expectedSize: Int = 0, expectedSHA: String? = nil) {
         dest = destination
+        self.expectedSize = expectedSize
+        self.expectedSHA = expectedSHA
         super.init()
-        let cfg = URLSessionConfiguration.default
+        let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 20
         cfg.timeoutIntervalForResource = 300
+        cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
         session = URLSession(configuration: cfg, delegate: self, delegateQueue: .main)
     }
 
     func start(_ url: URL) {
-        session.downloadTask(with: url).resume()
+        var req = URLRequest(url: url)
+        // 让代理不要把前一次的错误页缓存下来
+        req.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        req.setValue("AiChaCha", forHTTPHeaderField: "User-Agent")
+        session.downloadTask(with: req).resume()
     }
 
     func cancel() {
@@ -72,8 +97,46 @@ final class ReleaseDownloader: NSObject, URLSessionDownloadDelegate {
     func urlSession(_ s: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         guard !finished else { return }
         finished = true
+
+        let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? -1
+        let fm = FileManager.default
+        let bytes = (try? fm.attributesOfItem(atPath: location.path)[.size] as? Int) ?? 0
+
+        func reject(_ reason: String) {
+            try? fm.removeItem(at: location)
+            onFinish?(nil, reason)
+            s.finishTasksAndInvalidate()
+        }
+
+        guard status == 200 else {
+            reject("服务器返回 \(status)（\(bytes) 字节）")
+            return
+        }
+        guard bytes > 1024 else {
+            let body = (try? String(contentsOf: location, encoding: .utf8))?.prefix(60) ?? ""
+            reject("下载内容异常，只有 \(bytes) 字节：\(body)")
+            return
+        }
+        if expectedSize > 0, bytes != expectedSize {
+            reject("大小不符：应为 \(expectedSize) 字节，实际 \(bytes) 字节")
+            return
+        }
+        // ipa 就是 zip：必须以 PK 开头
+        guard let head = try? FileHandle(forReadingFrom: location).readData(ofLength: 4),
+              head.count == 4,
+              head[head.startIndex] == 0x50, head[head.startIndex + 1] == 0x4B else {
+            reject("下载内容不是安装包（\(bytes) 字节）")
+            return
+        }
+        if let want = expectedSHA?.lowercased(), !want.isEmpty {
+            let got = ReleaseDownloader.sha256(of: location)
+            if got != want {
+                reject("SHA-256 校验不通过")
+                return
+            }
+        }
+
         do {
-            let fm = FileManager.default
             try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
             if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
             try fm.moveItem(at: location, to: dest)
@@ -89,6 +152,18 @@ final class ReleaseDownloader: NSObject, URLSessionDownloadDelegate {
         finished = true
         if let e = error { onFinish?(nil, e.localizedDescription) }
         s.invalidateAndCancel()
+    }
+
+    private static func sha256(of url: URL) -> String {
+        guard let h = try? FileHandle(forReadingFrom: url) else { return "" }
+        defer { try? h.close() }
+        var hasher = SHA256()
+        while true {
+            let d = h.readData(ofLength: 1 << 20)
+            if d.isEmpty { break }
+            hasher.update(data: d)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 }
 
@@ -115,6 +190,7 @@ final class UpdateCenter: ObservableObject {
     @Published var progress: Double?             // 下载进度 0...1
     @Published var downloadedURL: URL?
     @Published var message: String?              // 设置页展示的检查结果
+    @Published var errorMessage: String?         // 下载/校验失败原因
 
     @Published private(set) var muted: Bool
     @Published private(set) var skippedVersion: String
@@ -122,6 +198,7 @@ final class UpdateCenter: ObservableObject {
     private var downloader: ReleaseDownloader?
     private var didAutoCheck = false
     private var autoWork: DispatchWorkItem?
+    private var lastError = ""
 
     private enum K {
         static let muted = "acc.update.muted"
@@ -223,29 +300,33 @@ final class UpdateCenter: ObservableObject {
               let http = resp as? HTTPURLResponse, http.statusCode < 400,
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
 
-        // version.json：{version, notes, asset, size}
+        // version.json：{version, notes, asset, size, url, sha256}
         if let v = obj["version"] as? String {
             let asset = (obj["asset"] as? String) ?? "ACC-\(v)-native-unsigned.ipa"
             return AppRelease(version: v,
                               notes: (obj["notes"] as? String) ?? "",
                               assetName: asset,
-                              size: (obj["size"] as? NSNumber)?.intValue ?? 0)
+                              size: (obj["size"] as? NSNumber)?.intValue ?? 0,
+                              remoteURL: (obj["url"] as? String) ?? "",
+                              sha256: obj["sha256"] as? String)
         }
-        // GitHub API：{tag_name, body, assets:[{name,size}]}
+        // GitHub API：{tag_name, body, assets:[{name,size,browser_download_url}]}
         if let tag = obj["tag_name"] as? String {
             let v = tag.replacingOccurrences(of: "v", with: "")
                 .replacingOccurrences(of: "-native", with: "")
             let assets = obj["assets"] as? [[String: Any]] ?? []
-            guard let a = assets.first(where: { ($0["name"] as? String)?.hasSuffix(".ipa") == true }) else { return nil }
+            guard let a = assets.first(where: { ($0["name"] as? String)?.hasSuffix(".ipa") == true }),
+                  let name = a["name"] as? String else { return nil }
             return AppRelease(version: v,
                               notes: (obj["body"] as? String) ?? "",
-                              assetName: (a["name"] as? String) ?? "ACC-\(v)-native-unsigned.ipa",
-                              size: (a["size"] as? NSNumber)?.intValue ?? 0)
+                              assetName: name,
+                              size: (a["size"] as? NSNumber)?.intValue ?? 0,
+                              remoteURL: (a["browser_download_url"] as? String) ?? "")
         }
         return nil
     }
 
-    // MARK: 弹窗里的三个选择
+    // MARK: 弹窗里的选择
 
     func skipThisVersion() {
         if let v = prompt?.version {
@@ -261,12 +342,17 @@ final class UpdateCenter: ObservableObject {
         prompt = nil
     }
 
-    func dismissPrompt() { prompt = nil }
+    func dismissPrompt() {
+        prompt = nil
+        errorMessage = nil
+    }
 
     // MARK: 下载
 
     func download() {
         guard let rel = prompt ?? release, progress == nil else { return }
+        errorMessage = nil
+        lastError = ""
         startDownload(rel, mirrorIndex: 0)
     }
 
@@ -274,7 +360,9 @@ final class UpdateCenter: ObservableObject {
         let urls = rel.mirrors
         guard mirrorIndex < urls.count else {
             progress = nil
-            message = "下载失败，请检查网络后重试"
+            let detail = lastError.isEmpty ? "请检查网络后重试" : lastError
+            errorMessage = "下载失败：\(detail)"
+            message = "更新包下载失败"
             return
         }
 
@@ -284,12 +372,12 @@ final class UpdateCenter: ObservableObject {
 
         progress = 0
         downloadedURL = nil
-        let d = ReleaseDownloader(destination: dest)
+        let d = ReleaseDownloader(destination: dest, expectedSize: rel.size, expectedSHA: rel.sha256)
         downloader = d
         d.onProgress = { [weak self] p in
             Task { @MainActor in self?.progress = p }
         }
-        d.onFinish = { [weak self] url, _ in
+        d.onFinish = { [weak self] url, reason in
             Task { @MainActor in
                 guard let self = self else { return }
                 self.downloader = nil
@@ -297,8 +385,10 @@ final class UpdateCenter: ObservableObject {
                     self.progress = nil
                     self.downloadedURL = url
                     self.message = "已下载 v\(rel.version)"
+                    self.errorMessage = nil
                     Haptics.success()
                 } else {
+                    self.lastError = reason ?? "未知错误"
                     self.progress = nil
                     self.startDownload(rel, mirrorIndex: mirrorIndex + 1)
                 }
@@ -315,7 +405,14 @@ final class UpdateCenter: ObservableObject {
 
     /// 把下载好的 ipa 交给系统分享面板（存到「文件」、或直接选 LCSign 签名安装）
     func shareDownloaded() {
-        guard let url = downloadedURL, let data = try? Data(contentsOf: url) else { return }
+        guard let url = downloadedURL else { return }
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+        guard size > 1024, let data = try? Data(contentsOf: url), data.prefix(2) == Data([0x50, 0x4B]) else {
+            errorMessage = "安装包不完整（\(size) 字节），已丢弃，请重新下载"
+            downloadedURL = nil
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
         WebController.shared.shareData(data, name: url.lastPathComponent)
     }
 }

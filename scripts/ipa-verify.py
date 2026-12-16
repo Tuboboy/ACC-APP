@@ -33,6 +33,7 @@ def main() -> int:
             "version": ver,
             "build": info["CFBundleVersion"],
             "asset": name,
+            "url": f"https://github.com/Tuboboy/ACC-APP/releases/download/v{ver}-native/{name}",
             "size": size,
             "sha256": sha,
             "notes": notes,

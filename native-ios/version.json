@@ -1,8 +1,9 @@
 {
-  "version": "3.2.1",
-  "build": "321",
-  "asset": "ACC-3.2.1-native-unsigned.ipa",
-  "size": 3961038,
-  "sha256": "70e8f4b932676b132fa884f4dc5b109cefa655f77e124c8bacdb95c93a9323d6",
-  "notes": "去掉设置与关于页底部版权文案；从设置打开网页版全局设置，关闭后仍停留在设置页，不再跳回附表核查。"
+  "version": "3.2.2",
+  "build": "322",
+  "asset": "ACC-3.2.2-native-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.2.2-native/ACC-3.2.2-native-unsigned.ipa",
+  "size": 3976974,
+  "sha256": "8f6e79636de4e1804823f22a4a9e1574cc3860158229bc6c803c331509b70a68",
+  "notes": "修复 App 内更新下载：改用发布接口给出的下载地址，下载后校验大小、文件头与 SHA-256，镜像返回 404/错误页时自动换源并提示原因，不再分享 9 字节的无效包。"
 }
