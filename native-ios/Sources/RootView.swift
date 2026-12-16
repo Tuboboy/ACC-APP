@@ -11,6 +11,11 @@ struct RootView: View {
         app.phase == .ready && app.webMode
     }
 
+    /// 底部 TabBar 占位高度：内容区显式让出这段，避免最后一排被导航栏盖住
+    private var tabInset: CGFloat {
+        (app.phase == .ready && !app.webMode) ? MainTabBar.height : 0
+    }
+
     var body: some View {
         ZStack {
             Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
@@ -22,20 +27,31 @@ struct RootView: View {
 
             if app.phase == .ready && app.tab == 0 {
                 ChkView()
+                    .padding(.bottom, tabInset)
                     .transition(.opacity)
                     .zIndex(1)
             }
 
             if app.phase == .ready && app.tab == 1 {
                 CmpView()
+                    .padding(.bottom, tabInset)
                     .transition(.opacity)
                     .zIndex(1)
             }
 
             if app.phase == .ready && app.tab == 2 {
                 SettingsView()
+                    .padding(.bottom, tabInset)
                     .transition(.opacity)
                     .zIndex(1)
+            }
+
+            if app.phase == .ready && !app.webMode {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    MainTabBar()
+                }
+                .zIndex(8)
             }
 
             if app.phase == .ready && app.webMode {
@@ -69,14 +85,9 @@ struct RootView: View {
             }
 
             if app.phase == .ready, let rel = updates.prompt {
-                UpdatePromptView(release: rel)
+                UpdatePromptView(release: rel, bottomInset: tabInset)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .zIndex(9)
-            }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if app.phase == .ready && !app.webMode {
-                MainTabBar()
             }
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -150,15 +161,19 @@ final class WKWebViewBox: UIView {
 struct MainTabBar: View {
     @EnvironmentObject private var app: AppModel
 
+    /// 供内容区预留的固定高度（不含底部 Home 指示条区域）
+    static let height: CGFloat = 50
+
     var body: some View {
         HStack(spacing: 2) {
             item(0, "附表核查", "square.stack.3d.up.fill")
             item(1, "报告核对", "doc.text.magnifyingglass")
             item(2, "设置", "gearshape.fill")
         }
-        .padding(.top, 8)
         .padding(.horizontal, 8)
-        .background(.bar)
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.height)
+        .background(.bar, ignoresSafeAreaEdges: .bottom)
         .overlay(alignment: .top) {
             Rectangle()
                 .fill(Color.primary.opacity(0.08))

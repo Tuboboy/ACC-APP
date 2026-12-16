@@ -3,6 +3,8 @@ import SwiftUI
 /// 登录后 / 手动检查发现有新版本时的提示卡片（底部弹出，遮罩不可点穿）
 struct UpdatePromptView: View {
     let release: AppRelease
+    /// 底部 TabBar 占位，卡片整体抬高，避免压在导航栏上
+    var bottomInset: CGFloat = 0
     @ObservedObject var updates = UpdateCenter.shared
     @Environment(\.openURL) private var openURL
 
@@ -173,6 +175,7 @@ struct UpdatePromptView: View {
                 .padding(.top, 10)
                 .padding(.bottom, 22)
             }
+            .padding(.bottom, bottomInset)
             .background(
                 UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous)
                     .fill(Color(uiColor: .secondarySystemGroupedBackground))

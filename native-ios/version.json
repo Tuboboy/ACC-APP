@@ -1,9 +1,9 @@
 {
-  "version": "3.2.2",
-  "build": "322",
-  "asset": "ACC-3.2.2-native-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.2.2-native/ACC-3.2.2-native-unsigned.ipa",
-  "size": 3976974,
-  "sha256": "8f6e79636de4e1804823f22a4a9e1574cc3860158229bc6c803c331509b70a68",
-  "notes": "修复 App 内更新下载：改用发布接口给出的下载地址，下载后校验大小、文件头与 SHA-256，镜像返回 404/错误页时自动换源并提示原因，不再分享 9 字节的无效包。"
+  "version": "3.2.3",
+  "build": "323",
+  "asset": "ACC-3.2.3-native-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.2.3-native/ACC-3.2.3-native-unsigned.ipa",
+  "size": 3977933,
+  "sha256": "09252717ae03868fff3a5158e295c646df2b98bb12f49e3fab2543fda15ae8a2",
+  "notes": "修复底部导航栏遮挡内容：设置页最后一排（关于）现在可以完整滚到可见；更新提示弹窗同步上移，不再压住导航栏。"
 }
