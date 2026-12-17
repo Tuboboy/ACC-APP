@@ -130,7 +130,7 @@ struct SettingsView: View {
                                 .font(.system(size: 17))
                                 .frame(width: 24, alignment: .center)
                                 .foregroundStyle(Color.accentColor)
-                            Text("关\u{2009}于").foregroundStyle(.primary)
+                            Text("关" + String(repeating: " ", count: 2) + "于").foregroundStyle(.primary)
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 12, weight: .semibold))
