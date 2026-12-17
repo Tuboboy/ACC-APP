@@ -40,6 +40,8 @@ final class AppModel: ObservableObject {
     @Published var loginMessage: String?
     @Published var loginBusy = false
     @Published var needForce = false
+    @Published var needCaptcha = false
+    private var pendingPwd = ""
 
     /// 主题：light / dark / auto（同时作用于原生界面与网页）
     @Published var theme: String = UserDefaults.standard.string(forKey: "acc.theme") ?? "light"
@@ -256,7 +258,7 @@ final class AppModel: ObservableObject {
 
     // MARK: - 登录
 
-    func login(password: String, force: Bool = false) {
+    func login(password: String, force: Bool = false, cap: String = "") {
         let name = account.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else {
             loginMessage = "请输入账号或用户名"
@@ -268,7 +270,7 @@ final class AppModel: ObservableObject {
         }
         loginBusy = true
         loginMessage = nil
-        WebController.shared.login(name: name, pwd: password, force: force) { [weak self] status, body in
+        WebController.shared.login(name: name, pwd: password, force: force, cap: cap) { [weak self] status, body in
             guard let self = self else { return }
             self.loginBusy = false
             let err = (body["error"] as? String) ?? ""
@@ -283,7 +285,9 @@ final class AppModel: ObservableObject {
                 self.needForce = true
                 self.loginMessage = "该账号已在其他设备登录"
             case 428:
-                self.loginMessage = "该账号需要图形安全验证，请改用网页登录"
+                self.pendingPwd = password
+                self.loginMessage = "请完成下方滑块拼图验证"
+                self.needCaptcha = true
             case 423:
                 let left = (body["retryAfter"] as? NSNumber)?.intValue ?? 0
                 self.loginMessage = left > 0 ? "登录失败次数过多，请 \(left) 秒后再试" : "账号已临时锁定，请稍后再试"
@@ -308,6 +312,13 @@ final class AppModel: ObservableObject {
     func forceLogin(password: String) {
         needForce = false
         login(password: password, force: true)
+    }
+
+    /// 滑块验证通过后带 token 重试登录
+    func submitCaptcha(_ token: String) {
+        needCaptcha = false
+        loginMessage = nil
+        login(password: pendingPwd, cap: token)
     }
 
     func cancelForce() {

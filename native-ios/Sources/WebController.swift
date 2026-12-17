@@ -339,19 +339,19 @@ final class WebController: NSObject, ObservableObject {
 
     // MARK: - 原生登录（在站点同源页面里发请求，Cookie 与设备指纹都和网页一致）
 
-    func login(name: String, pwd: String, force: Bool, completion: @escaping (Int, [String: Any]) -> Void) {
+    func login(name: String, pwd: String, force: Bool, cap: String = "", completion: @escaping (Int, [String: Any]) -> Void) {
         let code = """
         const r = await fetch('/api/login', {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: N, pwd: P, force: F })
+          body: JSON.stringify({ name: N, pwd: P, force: F, cap: C })
         });
         let b = {};
         try { b = await r.json(); } catch (e) { b = {}; }
         return { status: r.status, body: b };
         """
-        webView.callAsyncJavaScript(code, arguments: ["N": name, "P": pwd, "F": force], in: nil, in: .page) { result in
+        webView.callAsyncJavaScript(code, arguments: ["N": name, "P": pwd, "F": force, "C": cap], in: nil, in: .page) { result in
             var status = -1
             var body: [String: Any] = [:]
             if case .success(let value) = result, let d = value as? [String: Any] {
