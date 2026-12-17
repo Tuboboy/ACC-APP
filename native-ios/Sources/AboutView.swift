@@ -94,13 +94,6 @@ struct AboutView: View {
 
             Section {
                 HStack {
-                    Text("站点")
-                    Spacer()
-                    Text(app.baseLabel)
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                }
-                HStack {
                     Text("当前账号")
                     Spacer()
                     Text(app.sessionName.isEmpty ? "—" : app.sessionName)

@@ -26,8 +26,8 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(app.sessionName.isEmpty ? "已登录" : app.sessionName)
                                 .font(.system(size: 16, weight: .medium))
-                            Text(app.baseLabel)
-                                .font(.system(size: 11, design: .monospaced))
+                            Text(app.role == "admin" ? "管理员" : "普通用户")
+                                .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
                         }
                     }
