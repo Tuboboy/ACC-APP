@@ -1,9 +1,9 @@
 {
-  "version": "3.7.3",
-  "build": 373,
-  "asset": "ACC-3.7.3-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.7.3-native/ACC-3.7.3-unsigned.ipa",
-  "size": 4559285,
-  "sha256": "5bc70cec1677af2c3d08c1200e5ad674cf8d1860aa825a4b7d6380bad9c947e8",
-  "notes": "诊断与记录四项原生化"
+  "version": "3.7.4",
+  "build": 374,
+  "asset": "ACC-3.7.4-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.7.4-native/ACC-3.7.4-unsigned.ipa",
+  "size": 4562342,
+  "sha256": "ef2c98cc5fefa0886ab0973516b51857aeb84b4ba937996b9c861487adf41721",
+  "notes": "设置项对齐，关于改弹窗"
 }
