@@ -32,7 +32,6 @@ struct SettingsView: View {
                         }
                     }
                     .padding(.vertical, 2)
-                    }
                 }
 
                 Section {
