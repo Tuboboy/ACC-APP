@@ -1,13 +1,9 @@
 {
-  "version": "3.9.7",
-  "build": "397",
-  "asset": "ACC-3.9.7-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.9.7-native/ACC-3.9.7-unsigned.ipa",
-  "size": 4777585,
-  "sha256": "537692b2521040bd9b7a6601d6da3a29e38264a9ab5cb70690d61ed3853d31c7",
-  "notes": [
-    "报告页按网页弹窗复现：自动沿用刚核查的附表取数，不用重选",
-    "自动识别结构类型、建设地点、代建单位、规模、编审依据",
-    "报告号、落款日期、建设时间、作业日期、审减原因均可改，缺项按网页规则提示"
-  ]
+  "version": "3.9.8",
+  "build": "398",
+  "asset": "ACC-3.9.8-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.9.8-native/ACC-3.9.8-unsigned.ipa",
+  "size": 4808678,
+  "sha256": "d7c12ba8b3db46af39da728e53cd7c4b35438b0305a83959a8812c9f831a3610",
+  "notes": "一键生成报告改为从服务器已保存的、结论为「通过」的历史附表核查记录取数，不再要求在手机上重新选文件；选记录后自动按附表元件解析要素并生成竣工结算审核报告。"
 }
