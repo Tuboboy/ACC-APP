@@ -1,9 +1,9 @@
 {
-  "version": "3.5.1",
-  "build": "351",
-  "asset": "ACC-3.5.1-native-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.5.1-native/ACC-3.5.1-native-unsigned.ipa",
-  "size": 4335503,
-  "sha256": "fe1bd91ca3090e9d4c6d969c7d1c5ae9a216ac4f9ae6bb95f3e3e95269cbb469",
-  "notes": "用户管理移入全局设置；管理员默认开放不再二次验证；移除重复回收站入口；补齐改名/改编号/四项权限/有效期/锁定/重置/删除。"
+  "version": "3.6.0",
+  "build": "360",
+  "asset": "ACC-3.6.0-native-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.6.0-native/ACC-3.6.0-native-unsigned.ipa",
+  "size": 4337724,
+  "sha256": "3e443a08ea388b6fb1e88ce9cd745a2e081fd872af6d706c6bc269fff9b4842d",
+  "notes": "全局设置四项（会话策略/站点名称/模板与水印/回收站）改为直连管理接口；用户管理位于全局设置下。"
 }
