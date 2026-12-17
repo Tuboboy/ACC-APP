@@ -1,9 +1,9 @@
 {
-  "version": "3.7.7",
-  "build": 377,
-  "asset": "ACC-3.7.7-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.7.7-native/ACC-3.7.7-unsigned.ipa",
-  "size": 4575389,
-  "sha256": "88b1585f3c56f9b27bbd797e192ae0a7b27861388e9351812a74e759d01d9d54",
-  "notes": "关于字位对齐"
+  "version": "3.7.8",
+  "build": 378,
+  "asset": "ACC-3.7.8-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.7.8-native/ACC-3.7.8-unsigned.ipa",
+  "size": 4574557,
+  "sha256": "90f11c18549ecf97dd72fb39dbc4a72b6329cc530c917af4a240d5da0a75a41c",
+  "notes": "关于字位修正"
 }
