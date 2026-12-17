@@ -1,9 +1,9 @@
 {
-  "version": "3.8.1",
-  "build": 381,
-  "asset": "ACC-3.8.1-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.8.1-native/ACC-3.8.1-unsigned.ipa",
-  "size": 4574850,
-  "sha256": "2da5d2ebf737bea766c57615d4b1dce6d1520ed34637043db2caae36788fe045",
-  "notes": "连接诊断线路命名"
+  "version": "3.8.2",
+  "build": 382,
+  "asset": "ACC-3.8.2-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.8.2-native/ACC-3.8.2-unsigned.ipa",
+  "size": 4573154,
+  "sha256": "565b9e772dfe097333a0ccd747e4d1f062f00b979a7dbed606194400d9cd7569",
+  "notes": "诊断隐藏域名，联通紧随电信"
 }
