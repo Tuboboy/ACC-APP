@@ -1,9 +1,9 @@
 {
-  "version": "3.7.0",
-  "build": 370,
-  "asset": "ACC-3.7.0-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.7.0-native/ACC-3.7.0-unsigned.ipa",
-  "size": 4456794,
-  "sha256": "ca7743c567089672e5616f49e227eba4d152082770c62b7c879a4f6840ab26ae",
-  "notes": "关于页恢复独立布局"
+  "version": "3.7.1",
+  "build": 371,
+  "asset": "ACC-3.7.1-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.7.1-native/ACC-3.7.1-unsigned.ipa",
+  "size": 4458838,
+  "sha256": "c01ce274d023336e57b0fefdd240fdda662b3d077b1277fd3663869639f6be32",
+  "notes": "改密/改名回设置页，退出登录置底"
 }
