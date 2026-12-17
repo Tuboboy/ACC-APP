@@ -1,9 +1,9 @@
 {
-  "version": "3.6.0",
-  "build": "360",
-  "asset": "ACC-3.6.0-native-unsigned.ipa",
+  "version": "3.6.1",
+  "build": 361,
+  "asset": "ACC-3.6.1-native-unsigned.ipa",
   "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.6.0-native/ACC-3.6.0-native-unsigned.ipa",
-  "size": 4337724,
-  "sha256": "3e443a08ea388b6fb1e88ce9cd745a2e081fd872af6d706c6bc269fff9b4842d",
-  "notes": "全局设置四项（会话策略/站点名称/模板与水印/回收站）改为直连管理接口；用户管理位于全局设置下。"
+  "size": 4380765,
+  "sha256": "2ac51872c043f2819fd899918baf233745bffc733e62bbca16f3ef57f955b0c3",
+  "notes": "公告管理、文件管理原生化"
 }
