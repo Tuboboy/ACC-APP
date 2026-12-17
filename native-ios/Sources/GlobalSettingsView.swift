@@ -37,40 +37,26 @@ struct GlobalSettingsView: View {
             }
 
             Section {
-                NavigationLink {
+                SheetLink(title: "账号与安全", symbol: "person.badge.key") {
                     AccountSecurityView(store: store)
-                } label: {
-                    Label("账号与安全", systemImage: "person.badge.key")
                 }
-                NavigationLink {
+                SheetLink(title: "用户管理", symbol: "person.2.badge.gearshape") {
                     AdminCenterView()
-                } label: {
-                    Label("用户管理", systemImage: "person.2.badge.gearshape")
                 }
-                NavigationLink {
+                SheetLink(title: "公告管理", symbol: "megaphone") {
                     NoticeAdminView()
-                } label: {
-                    Label("公告管理", systemImage: "megaphone")
                 }
-                NavigationLink {
+                SheetLink(title: "文件管理", symbol: "folder") {
                     FilesAdminView()
-                } label: {
-                    Label("文件管理", systemImage: "folder")
                 }
-                NavigationLink {
+                SheetLink(title: "站点名称", symbol: "globe") {
                     SiteInfoView(store: store)
-                } label: {
-                    Label("站点名称", systemImage: "globe")
                 }
-                NavigationLink {
+                SheetLink(title: "记录模板与水印", symbol: "doc.badge.gearshape") {
                     TemplateWatermarkView(store: store)
-                } label: {
-                    Label("记录模板与水印", systemImage: "doc.badge.gearshape")
                 }
-                NavigationLink {
+                SheetLink(title: "回收站", symbol: "trash") {
                     TrashView(store: store)
-                } label: {
-                    Label("回收站", systemImage: "trash")
                 }
             } header: {
                 Text("管理")

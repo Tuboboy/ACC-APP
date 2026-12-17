@@ -37,16 +37,12 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    NavigationLink {
+                    SheetLink(title: "修改密码", symbol: "key") {
                         AccountPasswordView()
-                    } label: {
-                        Label("修改密码", systemImage: "key")
                     }
                     if !isAdmin {
-                        NavigationLink {
+                        SheetLink(title: "修改用户名", symbol: "person.text.rectangle") {
                             AccountNameView()
-                        } label: {
-                            Label("修改用户名", systemImage: "person.text.rectangle")
                         }
                     }
                 } header: {
@@ -55,10 +51,8 @@ struct SettingsView: View {
 
                 if isAdmin {
                     Section {
-                        NavigationLink {
+                        SheetLink(title: "全局设置", symbol: "slider.horizontal.3") {
                             GlobalSettingsView()
-                        } label: {
-                            Label("全局设置", systemImage: "slider.horizontal.3")
                         }
                         row("全局设置（网页版）", "safari", "公告文本、账号增删、访问记录、图标上传") { app.openPanel("btnNotice") }
                         row("网页版（完整功能）", "rectangle.on.rectangle", "原生界面暂未覆盖的表单，从这里进网页完成") {
@@ -70,17 +64,17 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    NavigationLink { DiagnosticsView() } label: {
-                        Label("连接诊断", systemImage: "antenna.radiowaves.left.and.right")
+                    SheetLink(title: "连接诊断", symbol: "antenna.radiowaves.left.and.right") {
+                        DiagnosticsView()
                     }
-                    NavigationLink { ChangelogView() } label: {
-                        Label("更新日志", systemImage: "clock.arrow.circlepath")
+                    SheetLink(title: "更新日志", symbol: "clock.arrow.circlepath") {
+                        ChangelogView()
                     }
-                    NavigationLink { OpLogView() } label: {
-                        Label("操作日志", systemImage: "list.bullet.clipboard")
+                    SheetLink(title: "操作日志", symbol: "list.bullet.clipboard") {
+                        OpLogView()
                     }
-                    NavigationLink { BoardView() } label: {
-                        Label("留言板", systemImage: "text.bubble")
+                    SheetLink(title: "留言板", symbol: "text.bubble") {
+                        BoardView()
                     }
                 } header: {
                     Text("诊断与记录")
@@ -92,9 +86,12 @@ struct SettingsView: View {
                         Task { await updates.check() }
                     } label: {
                         HStack(spacing: 12) {
-                            Label("检查更新", systemImage: "arrow.triangle.2.circlepath")
-                                .foregroundStyle(.primary)
-                            Spacer()
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .font(.system(size: 17))
+                                .frame(width: 24, alignment: .center)
+                                .foregroundStyle(Color.accentColor)
+                            Text("检查更新").foregroundStyle(.primary)
+                            Spacer(minLength: 8)
                             if updates.checking {
                                 ProgressView().scaleEffect(0.7)
                             } else {
@@ -111,9 +108,12 @@ struct SettingsView: View {
                         showContact = true
                     } label: {
                         HStack(spacing: 12) {
-                            Label("联系作者", systemImage: "person.crop.circle.badge.questionmark")
-                                .foregroundStyle(.primary)
-                            Spacer()
+                            Image(systemName: "person.crop.circle.badge.questionmark")
+                                .font(.system(size: 17))
+                                .frame(width: 24, alignment: .center)
+                                .foregroundStyle(Color.accentColor)
+                            Text("联系作者").foregroundStyle(.primary)
+                            Spacer(minLength: 8)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(.tertiary)
@@ -126,9 +126,12 @@ struct SettingsView: View {
                         showAbout = true
                     } label: {
                         HStack(spacing: 12) {
-                            Label("关于", systemImage: "info.circle")
-                                .foregroundStyle(.primary)
-                            Spacer()
+                            Image(systemName: "info.circle")
+                                .font(.system(size: 17))
+                                .frame(width: 24, alignment: .center)
+                                .foregroundStyle(Color.accentColor)
+                            Text("关\u{2009}于").foregroundStyle(.primary)
+                            Spacer(minLength: 8)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(.tertiary)
