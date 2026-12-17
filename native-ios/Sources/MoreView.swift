@@ -85,7 +85,11 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
 
-                    AboutInline()
+                    NavigationLink {
+                        AboutView()
+                    } label: {
+                        Label("关于", systemImage: "info.circle")
+                    }
                 } header: {
                     Text("关于与更新")
                 }
