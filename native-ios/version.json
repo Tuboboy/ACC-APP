@@ -1,13 +1,13 @@
 {
-  "version": "3.9.5",
-  "build": "395",
-  "asset": "ACC-3.9.5-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.9.5-native/ACC-3.9.5-unsigned.ipa",
-  "size": 4751566,
-  "sha256": "9f1404d296820fb46547f46aa5842245d4720ab7071da4b351ba509ed1b3090e",
+  "version": "3.9.7",
+  "build": "397",
+  "asset": "ACC-3.9.7-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.9.7-native/ACC-3.9.7-unsigned.ipa",
+  "size": 4777585,
+  "sha256": "537692b2521040bd9b7a6601d6da3a29e38264a9ab5cb70690d61ed3853d31c7",
   "notes": [
-    "一键生成报告改为竣工结算审核报告：封面、十七节正文、附件清单、签章页",
-    "报告金额/项目清单/单位/规模全部从附表取数，与网页同一口径",
-    "支持直接用刚才核查的那份附表，不必重复选文件"
+    "报告页按网页弹窗复现：自动沿用刚核查的附表取数，不用重选",
+    "自动识别结构类型、建设地点、代建单位、规模、编审依据",
+    "报告号、落款日期、建设时间、作业日期、审减原因均可改，缺项按网页规则提示"
   ]
 }
