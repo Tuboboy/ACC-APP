@@ -7,6 +7,7 @@ struct SettingsView: View {
     @ObservedObject private var updates = UpdateCenter.shared
     @State private var confirmLogout = false
     @State private var showContact = false
+    @State private var showAbout = false
 
     /// 只有管理员才看到全局设置与管理入口
     private var isAdmin: Bool { app.role == "admin" }
@@ -91,11 +92,8 @@ struct SettingsView: View {
                         Task { await updates.check() }
                     } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "arrow.triangle.2.circlepath")
-                                .font(.system(size: 16))
-                                .frame(width: 24)
-                                .foregroundStyle(Color.accentColor)
-                            Text("检查更新").foregroundStyle(.primary)
+                            Label("检查更新", systemImage: "arrow.triangle.2.circlepath")
+                                .foregroundStyle(.primary)
                             Spacer()
                             if updates.checking {
                                 ProgressView().scaleEffect(0.7)
@@ -113,11 +111,8 @@ struct SettingsView: View {
                         showContact = true
                     } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "person.crop.circle.badge.questionmark")
-                                .font(.system(size: 16))
-                                .frame(width: 24)
-                                .foregroundStyle(Color.accentColor)
-                            Text("联系作者").foregroundStyle(.primary)
+                            Label("联系作者", systemImage: "person.crop.circle.badge.questionmark")
+                                .foregroundStyle(.primary)
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 12, weight: .semibold))
@@ -126,11 +121,20 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
 
-                    NavigationLink {
-                        AboutView()
+                    Button {
+                        Haptics.light()
+                        showAbout = true
                     } label: {
-                        Label("关于", systemImage: "info.circle")
+                        HStack(spacing: 12) {
+                            Label("关于", systemImage: "info.circle")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(.tertiary)
+                        }
                     }
+                    .buttonStyle(.plain)
                 } header: {
                     Text("关于与更新")
                 }
@@ -156,6 +160,9 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showContact) {
                 ContactAuthorSheet()
+            }
+            .sheet(isPresented: $showAbout) {
+                NavigationStack { AboutView() }
             }
             .confirmationDialog("退出后需要重新登录，确定退出？", isPresented: $confirmLogout, titleVisibility: .visible) {
                 Button("退出登录", role: .destructive) {

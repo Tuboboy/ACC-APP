@@ -5,6 +5,7 @@ struct AboutView: View {
     @EnvironmentObject private var app: AppModel
     @ObservedObject private var updates = UpdateCenter.shared
     @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
 
     private var appIcon: UIImage? {
         UIImage(named: "AppIcon60x60") ?? UIImage(named: "LaunchMark") ?? UIImage(named: "AppIcon")
@@ -113,6 +114,11 @@ struct AboutView: View {
         }
         .navigationTitle("关于")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("关闭") { dismiss() }
+            }
+        }
         .toolbar(.visible, for: .tabBar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear.frame(height: 18)
