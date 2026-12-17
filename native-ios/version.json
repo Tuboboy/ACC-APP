@@ -1,9 +1,9 @@
 {
-  "version": "3.5.0",
-  "build": "350",
-  "asset": "ACC-3.5.0-native-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.5.0-native/ACC-3.5.0-native-unsigned.ipa",
-  "size": 4332847,
-  "sha256": "f2413866cb74714cfc5c75396f4c17a031fc4053e29ad0d597b5492693345d3d",
-  "notes": "新增原生管理员中心：管理口令验证（Keychain）、用户管理（新增/删除/重置密码/权限/锁定）、回收站（文件与账号）。"
+  "version": "3.5.1",
+  "build": "351",
+  "asset": "ACC-3.5.1-native-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.5.1-native/ACC-3.5.1-native-unsigned.ipa",
+  "size": 4335503,
+  "sha256": "fe1bd91ca3090e9d4c6d969c7d1c5ae9a216ac4f9ae6bb95f3e3e95269cbb469",
+  "notes": "用户管理移入全局设置；管理员默认开放不再二次验证；移除重复回收站入口；补齐改名/改编号/四项权限/有效期/锁定/重置/删除。"
 }
