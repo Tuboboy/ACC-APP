@@ -2,7 +2,7 @@
   "version": "3.6.1",
   "build": 361,
   "asset": "ACC-3.6.1-native-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.6.0-native/ACC-3.6.0-native-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.6.1-native/ACC-3.6.1-native-unsigned.ipa",
   "size": 4380765,
   "sha256": "2ac51872c043f2819fd899918baf233745bffc733e62bbca16f3ef57f955b0c3",
   "notes": "公告管理、文件管理原生化"
