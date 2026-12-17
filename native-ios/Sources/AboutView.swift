@@ -93,17 +93,6 @@ struct AboutView: View {
             }
 
             Section {
-                HStack {
-                    Text("当前账号")
-                    Spacer()
-                    Text(app.sessionName.isEmpty ? "—" : app.sessionName)
-                        .foregroundStyle(.secondary)
-                }
-            } header: {
-                Text("连接")
-            }
-
-            Section {
                 VStack(spacing: 6) {
                     Text("Version \(updates.currentVersion)（\(updates.currentBuild)）")
                         .font(.system(size: 12, design: .monospaced))
