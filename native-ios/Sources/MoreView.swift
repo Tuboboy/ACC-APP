@@ -45,6 +45,20 @@ struct SettingsView: View {
                     Text("站点管理")
                 }
 
+                if app.role == "admin" {
+                    Section {
+                        NavigationLink {
+                            AdminCenterView()
+                        } label: {
+                            Label("管理员", systemImage: "person.badge.key")
+                        }
+                    } header: {
+                        Text("管理员")
+                    } footer: {
+                        Text("用户管理、回收站等原生管理入口（需再次验证管理口令）")
+                    }
+                }
+
                 Section {
                     row("连接诊断", "antenna.radiowaves.left.and.right", "检测服务器与接口连通性") { app.openPanel("btnDiagTop") }
                     row("更新日志", "clock.arrow.circlepath", nil) { app.openPanel("btnChgLog") }
