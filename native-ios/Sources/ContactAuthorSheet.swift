@@ -13,7 +13,11 @@ struct ContactAuthorSheet: View {
     private let wechat = "Worker8848"
 
     private var qrURL: URL? {
-        URL(string: app.base + "/api/qr/file?k=" + tab + "&t=" + String(Int(Date().timeIntervalSince1970 / 60)))
+        let base: String = app.base
+        let k: String = tab
+        let stamp: Int = Int(Date().timeIntervalSince1970 / 60)
+        let text: String = base + "/api/qr/file?k=" + k + "&t=" + String(stamp)
+        return URL(string: text)
     }
 
     var body: some View {
