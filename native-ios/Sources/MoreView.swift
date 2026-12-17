@@ -152,7 +152,9 @@ struct SettingsView: View {
                         Haptics.light()
                         confirmLogout = true
                     } label: {
-                        Label("退出登录", systemImage: "rectangle.portrait.and.arrow.right")
+                        Text("退出登录")
+                            .font(.system(size: 17))
+                            .frame(maxWidth: .infinity, alignment: .center)
                     }
                 }
             }
