@@ -1,9 +1,12 @@
 {
-  "version": "3.8.5",
-  "build": 385,
-  "asset": "ACC-3.8.5-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.8.5-native/ACC-3.8.5-unsigned.ipa",
-  "size": 4590643,
-  "sha256": "9c7f0f657aab58bf21621f889da8ba27336d998d0b2c1c4691706bb146d49eb4",
-  "notes": "诊断显示 IPv4/IPv6 支持"
+  "version": "3.9.1",
+  "build": "391",
+  "asset": "ACC-3.9.1-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.9.1-native/ACC-3.9.1-unsigned.ipa",
+  "size": 4666946,
+  "sha256": "0df3f2867d9ffd1bee99c7ecc1d8d1818d1ad762e4c76cbd6c7bc6a1f3000567",
+  "notes": [
+    "附表核查「送审金额一致性」原生化：直接读附表送审合计，与线上金额逐项比对",
+    "附表核查「一键生成报告」原生化：自研 docx 写入，按所选记录生成 Word 报告"
+  ]
 }
