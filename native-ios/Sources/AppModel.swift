@@ -209,7 +209,7 @@ final class AppModel: ObservableObject {
            let ms = await AppModel.ping(v6Host, timeout: 2.5) {
             return (v6Host, ms)
         }
-        await withTaskGroup(of: (String, Int?).self) { group in
+        return await withTaskGroup(of: (String, Int?).self) { group in
             for host in hosts {
                 group.addTask { (host, await AppModel.ping(host, timeout: 3.5)) }
             }
