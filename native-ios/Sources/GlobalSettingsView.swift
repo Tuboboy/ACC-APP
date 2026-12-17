@@ -26,6 +26,11 @@ struct GlobalSettingsView: View {
                     Label("账号与安全", systemImage: "person.badge.key")
                 }
                 NavigationLink {
+                    AdminCenterView()
+                } label: {
+                    Label("用户管理", systemImage: "person.2.badge.gearshape")
+                }
+                NavigationLink {
                     SiteInfoView(store: store)
                 } label: {
                     Label("站点名称", systemImage: "globe")
