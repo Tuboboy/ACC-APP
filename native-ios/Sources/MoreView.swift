@@ -69,10 +69,18 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    row("连接诊断", "antenna.radiowaves.left.and.right", "检测服务器与接口连通性") { app.openPanel("btnDiagTop") }
-                    row("更新日志", "clock.arrow.circlepath", nil) { app.openPanel("btnChgLog") }
-                    row("操作日志", "list.bullet.clipboard", nil) { app.openPanel("btnOpLog") }
-                    row("留言板", "text.bubble", nil) { app.openPanel("btnBoard") }
+                    NavigationLink { DiagnosticsView() } label: {
+                        Label("连接诊断", systemImage: "antenna.radiowaves.left.and.right")
+                    }
+                    NavigationLink { ChangelogView() } label: {
+                        Label("更新日志", systemImage: "clock.arrow.circlepath")
+                    }
+                    NavigationLink { OpLogView() } label: {
+                        Label("操作日志", systemImage: "list.bullet.clipboard")
+                    }
+                    NavigationLink { BoardView() } label: {
+                        Label("留言板", systemImage: "text.bubble")
+                    }
                 } header: {
                     Text("诊断与记录")
                 }
