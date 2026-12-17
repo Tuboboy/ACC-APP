@@ -1,9 +1,9 @@
 {
-  "version": "3.3.2",
-  "build": "332",
-  "asset": "ACC-3.3.2-native-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.3.2-native/ACC-3.3.2-native-unsigned.ipa",
-  "size": 4003733,
-  "sha256": "1f3e6f14cb92ccb9973dba76ff8cad0828cf7a6ed90fb476c6704470c620c08c",
-  "notes": "修复附表核查选文件后无反应：权限判定改为三态（未登录不再误判为无权限）；选中文件先拷进沙盒再读；引擎未就绪时自动拉起页面并显示进度；补充读取失败原因与忙时提示。调试构建新增模拟器用的 -uiDebug 入口与 XCUITest 复现用例。"
+  "version": "3.4.0",
+  "build": "340",
+  "asset": "ACC-3.4.0-native-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.4.0-native/ACC-3.4.0-native-unsigned.ipa",
+  "size": 4215088,
+  "sha256": "3bbe511896e2e35fb728c2e6a8eb18cd287cb089d5dc7939d10d19d6562c38c4",
+  "notes": "附表核查判定引擎原生化（自研 ZIP/XLSX 解析 + 9 组判定规则，本机判定不再依赖网页引擎）；新增原生 docx 读取；选文件后无反应的网页链路已移除；新增 240 秒核查超时看门狗。报告核对原生取数与比对规则移植进行中。"
 }
