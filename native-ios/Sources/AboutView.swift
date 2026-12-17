@@ -119,3 +119,106 @@ struct AboutView: View {
         }
     }
 }
+
+// MARK: - 直接嵌在「设置」页里的关于信息（不再单独开页）
+
+struct AboutInline: View {
+    @ObservedObject private var updates = UpdateCenter.shared
+    @Environment(\.openURL) private var openURL
+
+    private var appIcon: UIImage? {
+        UIImage(named: "AppIcon60x60") ?? UIImage(named: "LaunchMark") ?? UIImage(named: "AppIcon")
+    }
+
+    var body: some View {
+        Group {
+            Section {
+                HStack(spacing: 12) {
+                    Group {
+                        if let img = appIcon {
+                            Image(uiImage: img).resizable().scaledToFit()
+                        } else {
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(Color.accentColor)
+                                .overlay(Text("查").font(.system(size: 18, weight: .bold)).foregroundStyle(.white))
+                        }
+                    }
+                    .frame(width: 48, height: 48)
+                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("爱查查").font(.system(size: 16, weight: .semibold))
+                        Text("配网结算审核的随身核查工具")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                        Text("Version \(updates.currentVersion)（\(updates.currentBuild)）")
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .padding(.vertical, 4)
+            } header: {
+                Text("关于")
+            }
+
+            Section {
+                Button {
+                    Haptics.light()
+                    openURL(UpdateCenter.repoURL)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "chevron.left.forwardslash.chevron.right")
+                            .font(.system(size: 15))
+                            .frame(width: 24)
+                            .foregroundStyle(Color.accentColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("GitHub 仓库").foregroundStyle(.primary)
+                            Text(UpdateCenter.repoLabel)
+                                .font(.system(size: 11, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    Haptics.light()
+                    if let u = URL(string: "https://gh-proxy.com/" + UpdateCenter.repoURL.absoluteString) {
+                        openURL(u)
+                    }
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "speedometer")
+                            .font(.system(size: 15))
+                            .frame(width: 24)
+                            .foregroundStyle(Color.accentColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("镜像访问（国内加速）").foregroundStyle(.primary)
+                            Text("gh-proxy.com").font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .buttonStyle(.plain)
+            } header: {
+                Text("开源")
+            }
+
+            Section {
+                Text("Developed by TB")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.tertiary)
+                Text("© 2026 TB.ALL rights reserved")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.tertiary)
+            }
+        }
+    }
+}

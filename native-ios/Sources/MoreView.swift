@@ -5,7 +5,6 @@ struct SettingsView: View {
     @EnvironmentObject private var app: AppModel
     @ObservedObject private var web = WebController.shared
     @ObservedObject private var updates = UpdateCenter.shared
-    @State private var confirmLogout = false
 
     /// 只有管理员才看到全局设置与管理入口
     private var isAdmin: Bool { app.role == "admin" }
@@ -66,21 +65,6 @@ struct SettingsView: View {
                 Section {
                     Button {
                         Haptics.light()
-                        web.reload()
-                    } label: {
-                        Label("刷新当前页面", systemImage: "arrow.clockwise")
-                    }
-                    Button(role: .destructive) {
-                        Haptics.light()
-                        confirmLogout = true
-                    } label: {
-                        Label("退出登录", systemImage: "rectangle.portrait.and.arrow.right")
-                    }
-                }
-
-                Section {
-                    Button {
-                        Haptics.light()
                         Task { await updates.check() }
                     } label: {
                         HStack(spacing: 12) {
@@ -101,11 +85,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
 
-                    NavigationLink {
-                        AboutView()
-                    } label: {
-                        Label("关于", systemImage: "info.circle")
-                    }
+                    AboutInline()
                 } header: {
                     Text("关于与更新")
                 }
@@ -120,13 +100,6 @@ struct SettingsView: View {
             // 悬浮玻璃栏自身还有外边距，补一点尾部留白让最后一排完整露出来
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: 18)
-            }
-            .confirmationDialog("退出后需要重新登录，确定退出？", isPresented: $confirmLogout, titleVisibility: .visible) {
-                Button("退出登录", role: .destructive) {
-                    Haptics.medium()
-                    app.logout()
-                }
-                Button("取消", role: .cancel) {}
             }
         }
     }

@@ -53,10 +53,8 @@ final class WebController: NSObject, ObservableObject {
 
         webView.addObserver(self, forKeyPath: #keyPath(WKWebView.estimatedProgress), options: [.new], context: nil)
 
-        let rc = UIRefreshControl()
-        rc.tintColor = .secondaryLabel
-        rc.addTarget(self, action: #selector(onRefresh), for: .valueChanged)
-        webView.scrollView.refreshControl = rc
+        webView.scrollView.refreshControl = nil
+        webView.scrollView.bounces = false
     }
 
     deinit {
@@ -68,18 +66,6 @@ final class WebController: NSObject, ObservableObject {
         guard keyPath == #keyPath(WKWebView.estimatedProgress) else { return }
         let p = webView.estimatedProgress
         DispatchQueue.main.async { self.progress = p }
-    }
-
-    @objc private func onRefresh() {
-        Haptics.light()
-        if webView.url == nil, let b = currentBase {
-            load(base: b)
-        } else {
-            webView.reload()
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
-            self?.webView.scrollView.refreshControl?.endRefreshing()
-        }
     }
 
     func load(base: String) {
