@@ -1,9 +1,9 @@
 {
-  "version": "3.4.1",
-  "build": "341",
-  "asset": "ACC-3.4.1-native-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.4.1-native/ACC-3.4.1-native-unsigned.ipa",
-  "size": 4222632,
-  "sha256": "92fa9eb4604c62cb871765f1a480072b4945c7a656733bfd4748b9886b415cea",
-  "notes": "修附表核查选文件点打开无反应：改用 UIDocumentPicker(asCopy)+delegate 回调，页面顶部显示「已选 N 个文件」诊断行；核查中再次选择会明确提示；解析失败带出具体原因。"
+  "version": "3.5.0",
+  "build": "350",
+  "asset": "ACC-3.5.0-native-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.5.0-native/ACC-3.5.0-native-unsigned.ipa",
+  "size": 4332847,
+  "sha256": "f2413866cb74714cfc5c75396f4c17a031fc4053e29ad0d597b5492693345d3d",
+  "notes": "新增原生管理员中心：管理口令验证（Keychain）、用户管理（新增/删除/重置密码/权限/锁定）、回收站（文件与账号）。"
 }
