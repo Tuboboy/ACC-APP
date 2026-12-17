@@ -1,9 +1,9 @@
 {
-  "version": "3.7.4",
-  "build": 374,
-  "asset": "ACC-3.7.4-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.7.4-native/ACC-3.7.4-unsigned.ipa",
-  "size": 4562342,
-  "sha256": "ef2c98cc5fefa0886ab0973516b51857aeb84b4ba937996b9c861487adf41721",
-  "notes": "设置项对齐，关于改弹窗"
+  "version": "3.7.5",
+  "build": 375,
+  "asset": "ACC-3.7.5-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.7.5-native/ACC-3.7.5-unsigned.ipa",
+  "size": 4572471,
+  "sha256": "868725d6df607c94ec8ae8dd444d3d4d8af9ec4f863d1ce7d327ab767148b308",
+  "notes": "设置视觉统一，二级页卡片弹出"
 }
