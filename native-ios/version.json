@@ -1,9 +1,9 @@
 {
-  "version": "3.10.1",
-  "build": "3101",
-  "asset": "ACC-3.10.1-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.10.1-native/ACC-3.10.1-unsigned.ipa",
-  "size": 4866864,
-  "sha256": "9616eb7da823fc336984fe01b3c0bb868b5ca894279607ba4ceb2f66ecaada97",
-  "notes": "核查记录新增选择模式：全选/取消全选、批量删除并同步服务器、批量打包下载服务器附表原件为 ZIP；单条左滑删除按钮固定为红色。"
+  "version": "3.10.2",
+  "build": "3102",
+  "asset": "ACC-3.10.2-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.10.2-native/ACC-3.10.2-unsigned.ipa",
+  "size": 4877751,
+  "sha256": "6236a8f5ae097d78e25431daabe4766be041cf5442e87b3a0739be30c337f652",
+  "notes": "附表核查的二级页面（核查记录、送审金额一致性、一键生成报告）改为卡片式弹出，可下拉或点关闭退出；核查记录页把「选择」移到右上角、取消刷新按钮，刷新改用下拉。"
 }
