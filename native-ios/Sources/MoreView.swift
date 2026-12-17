@@ -14,6 +14,9 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section {
+                    NavigationLink {
+                        AccountSelfView()
+                    } label: {
                     HStack(spacing: 12) {
                         ZStack {
                             Circle()
@@ -32,6 +35,7 @@ struct SettingsView: View {
                         }
                     }
                     .padding(.vertical, 2)
+                    }
                 }
 
                 if isAdmin {
@@ -47,23 +51,6 @@ struct SettingsView: View {
                         }
                     } header: {
                         Text("站点管理")
-                    }
-                } else {
-                    Section {
-                        NavigationLink {
-                            AccountSelfView(focus: .password)
-                        } label: {
-                            Label("修改密码", systemImage: "key")
-                        }
-                        NavigationLink {
-                            AccountSelfView(focus: .name)
-                        } label: {
-                            Label("修改用户名", systemImage: "person.text.rectangle")
-                        }
-                    } header: {
-                        Text("账号")
-                    } footer: {
-                        Text("普通账号只开放账号自助；管理相关功能仅管理员可见。")
                     }
                 }
 
