@@ -102,38 +102,6 @@ final class SettingsStore: ObservableObject {
         (d[k] as? String) ?? dv
     }
 
-    private func get(_ path: String, _ done: @escaping ([String: Any]) -> Void) {
-        WebController.shared.request(path) { [weak self] status, body in
-            guard let self = self else { return }
-            if status == 200, let d = body as? [String: Any] {
-                done(d)
-            } else if status == 401 {
-                self.error = "需要管理员权限"
-            } else {
-                self.error = "读取失败（\(status)）"
-            }
-        }
-    }
-
-    private func post(_ path: String, _ body: [String: Any], _ done: @escaping ([String: Any]) -> Void) {
-        busy = true
-        error = nil
-        WebController.shared.request(path, method: "POST", body: body) { [weak self] status, res in
-            guard let self = self else { return }
-            self.busy = false
-            if status == 200, let d = res as? [String: Any] {
-                done(d)
-            } else if status == 401 {
-                self.error = "需要管理员权限，或原密码不正确"
-            } else if status == 400 {
-                let e = (res as? [String: Any])?["error"] as? String ?? "参数不合法"
-                self.error = e == "pwd rule" ? "新密码不符合规则" : e
-            } else {
-                let e = (res as? [String: Any])?["error"] as? String
-                self.error = e ?? "保存失败（\(status)）"
-            }
-        }
-    }
 
     // MARK: - 会话策略
 
