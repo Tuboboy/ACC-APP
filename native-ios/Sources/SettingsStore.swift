@@ -94,14 +94,6 @@ final class SettingsStore: ObservableObject {
         return (e as? LocalizedError)?.errorDescription ?? "\(e)"
     }
 
-    private func num(_ d: [String: Any], _ k: String, _ dv: Int = 0) -> Int {
-        (d[k] as? NSNumber)?.intValue ?? dv
-    }
-
-    private func str(_ d: [String: Any], _ k: String, _ dv: String = "") -> String {
-        (d[k] as? String) ?? dv
-    }
-
 
     // MARK: - 会话策略
 
