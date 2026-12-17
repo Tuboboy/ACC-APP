@@ -1,9 +1,9 @@
 {
-  "version": "3.6.9",
-  "build": 369,
-  "asset": "ACC-3.6.9-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.6.9-native/ACC-3.6.9-unsigned.ipa",
-  "size": 4456559,
-  "sha256": "e8f0d88f9325ce20c2196c17b75be84d6009e11a66f32533c0b5b048be970d82",
-  "notes": "设置页整合：关于内联、退出移入账号"
+  "version": "3.7.0",
+  "build": 370,
+  "asset": "ACC-3.7.0-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.7.0-native/ACC-3.7.0-unsigned.ipa",
+  "size": 4456794,
+  "sha256": "ca7743c567089672e5616f49e227eba4d152082770c62b7c879a4f6840ab26ae",
+  "notes": "关于页恢复独立布局"
 }
