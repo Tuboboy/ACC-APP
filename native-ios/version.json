@@ -1,9 +1,9 @@
 {
-  "version": "3.6.5",
-  "build": 365,
-  "asset": "ACC-3.6.5-native-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.6.5-native/ACC-3.6.5-native-unsigned.ipa",
-  "size": 4449703,
-  "sha256": "90a518c894bfc9c7f9f7496fcd04aba50b78a634f1d74b74ec42a2986d6b4723",
-  "notes": "全局设置仅管理员；普通用户仅改密/改名"
+  "version": "3.6.6",
+  "build": 366,
+  "asset": "ACC-3.6.6-native-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.6.6-native/ACC-3.6.6-native-unsigned.ipa",
+  "size": 4449314,
+  "sha256": "93a3fad96881910a7bc44c7ffb273e3ffe6b31a869a708f958db8a86bf47cbc9",
+  "notes": "隐藏站点地址"
 }
