@@ -15,12 +15,14 @@ struct ACCNativeApp: App {
                     RootView()
                         .onAppear {
                             if app.phase == .probing { app.start() }
+                            PkgStore.shared.autoCleanIfNeeded()
                         }
                 }
                 #else
                 RootView()
                     .onAppear {
                         if app.phase == .probing { app.start() }
+                        PkgStore.shared.autoCleanIfNeeded()
                     }
                 #endif
             }

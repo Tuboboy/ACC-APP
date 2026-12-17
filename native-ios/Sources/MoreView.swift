@@ -103,6 +103,10 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
 
+                    SheetLink(title: "历史安装包", symbol: "shippingbox") {
+                        LocalPackagesView()
+                    }
+
                     Button {
                         Haptics.light()
                         showContact = true
