@@ -1,9 +1,9 @@
 {
-  "version": "3.6.1",
-  "build": 361,
-  "asset": "ACC-3.6.1-native-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.6.1-native/ACC-3.6.1-native-unsigned.ipa",
-  "size": 4380765,
-  "sha256": "2ac51872c043f2819fd899918baf233745bffc733e62bbca16f3ef57f955b0c3",
-  "notes": "公告管理、文件管理原生化"
+  "version": "3.6.2",
+  "build": 362,
+  "asset": "ACC-3.6.2-native-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.6.2-native/ACC-3.6.2-native-unsigned.ipa",
+  "size": 4420265,
+  "sha256": "1c470ab6864326bde516731eba55edf0a7ccd9fab049fb9a728a742fb68f3358",
+  "notes": "登录原生滑块拼图验证"
 }
