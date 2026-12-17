@@ -1,9 +1,9 @@
 {
-  "version": "3.9.9",
-  "build": "399",
-  "asset": "ACC-3.9.9-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.9.9-native/ACC-3.9.9-unsigned.ipa",
-  "size": 4814846,
-  "sha256": "69fa8dc4237c13ddb68aea304a2082d11a779cb66e8defba987a42b4b4d85399",
-  "notes": "报告页关键要素逐行加小标题（建设单位/代建单位/概算投资/建设地点/结构类型/附表规模/编审依据）；必填项没填时点名提示；报告号序号不足三位自动补 0。"
+  "version": "3.10.0",
+  "build": "3100",
+  "asset": "ACC-3.10.0-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.10.0-native/ACC-3.10.0-unsigned.ipa",
+  "size": 4836243,
+  "sha256": "340b6952f85ab0b3cb8d01bef58e81fe11b5d67e74ec3ee0bdc05fbcd44169d5",
+  "notes": "核查记录支持左滑删除 / 长按删除，删除时本地与服务器同步；新增左滑导出服务器附表原件；报告页必填提示移到生成按钮上方并实时提示还缺哪些项。"
 }
