@@ -143,22 +143,34 @@ struct TabsHost: View {
 
     var body: some View {
         if #available(iOS 26.0, *) {
-            TabView(selection: $app.tab) {
-                Tab("附表核查", systemImage: "square.stack.3d.up.fill", value: 0) {
-                    ChkView()
-                }
-                Tab("报告核对", systemImage: "doc.text.magnifyingglass", value: 1) {
-                    CmpView()
-                }
-                Tab("设置", systemImage: "gearshape.fill", value: 2) {
-                    SettingsView()
-                }
-            }
-            // 不让 Tab 栏随滚动收起/展开：栏的高度一变，列表的安全区跟着变，
-            // 从二级页返回时列表会被重新夹紧（表现为内容整体上滑、最后一排被栏盖住）
-            .tabBarMinimizeBehavior(.never)
+            nativeTabs
         } else {
             legacyTabs
+        }
+    }
+
+    @ViewBuilder
+    private var nativeTabs: some View {
+        #if compiler(>=6.2)
+        // 不让 Tab 栏随滚动收起/展开：栏的高度一变，列表的安全区跟着变，
+        // 从二级页返回时列表会被重新夹紧（表现为内容整体上滑、最后一排被栏盖住）
+        systemTabs.tabBarMinimizeBehavior(.never)
+        #else
+        systemTabs
+        #endif
+    }
+
+    private var systemTabs: some View {
+        TabView(selection: $app.tab) {
+            Tab("附表核查", systemImage: "square.stack.3d.up.fill", value: 0) {
+                ChkView()
+            }
+            Tab("报告核对", systemImage: "doc.text.magnifyingglass", value: 1) {
+                CmpView()
+            }
+            Tab("设置", systemImage: "gearshape.fill", value: 2) {
+                SettingsView()
+            }
         }
     }
 
