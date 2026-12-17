@@ -1,9 +1,9 @@
 {
-  "version": "3.8.0",
-  "build": 380,
-  "asset": "ACC-3.8.0-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.8.0-native/ACC-3.8.0-unsigned.ipa",
-  "size": 4572407,
-  "sha256": "64e4514e6a8c0cc9e110952c8fb4728e335cbfa3654aceaa01fd104f61b249ba",
-  "notes": "退出按钮居中"
+  "version": "3.8.1",
+  "build": 381,
+  "asset": "ACC-3.8.1-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.8.1-native/ACC-3.8.1-unsigned.ipa",
+  "size": 4574850,
+  "sha256": "2da5d2ebf737bea766c57615d4b1dce6d1520ed34637043db2caae36788fe045",
+  "notes": "连接诊断线路命名"
 }
