@@ -1,9 +1,9 @@
 {
-  "version": "3.7.2",
-  "build": 372,
-  "asset": "ACC-3.7.2-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.7.2-native/ACC-3.7.2-unsigned.ipa",
-  "size": 4490247,
-  "sha256": "b722ad53e0cecfb7cbbfd25b8b7bf820f6fb9f1a5745f4ca4620371b3e25a627",
-  "notes": "新增联系作者（QQ/微信与二维码）"
+  "version": "3.7.3",
+  "build": 373,
+  "asset": "ACC-3.7.3-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.7.3-native/ACC-3.7.3-unsigned.ipa",
+  "size": 4559285,
+  "sha256": "5bc70cec1677af2c3d08c1200e5ad674cf8d1860aa825a4b7d6380bad9c947e8",
+  "notes": "诊断与记录四项原生化"
 }
