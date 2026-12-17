@@ -31,6 +31,16 @@ struct GlobalSettingsView: View {
                     Label("用户管理", systemImage: "person.2.badge.gearshape")
                 }
                 NavigationLink {
+                    NoticeAdminView()
+                } label: {
+                    Label("公告管理", systemImage: "megaphone")
+                }
+                NavigationLink {
+                    FilesAdminView()
+                } label: {
+                    Label("文件管理", systemImage: "folder")
+                }
+                NavigationLink {
                     SiteInfoView(store: store)
                 } label: {
                     Label("站点名称", systemImage: "globe")
