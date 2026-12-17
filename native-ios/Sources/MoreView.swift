@@ -6,6 +6,7 @@ struct SettingsView: View {
     @ObservedObject private var web = WebController.shared
     @ObservedObject private var updates = UpdateCenter.shared
     @State private var confirmLogout = false
+    @State private var showContact = false
 
     /// 只有管理员才看到全局设置与管理入口
     private var isAdmin: Bool { app.role == "admin" }
@@ -99,6 +100,24 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
 
+                    Button {
+                        Haptics.light()
+                        showContact = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "person.crop.circle.badge.questionmark")
+                                .font(.system(size: 16))
+                                .frame(width: 24)
+                                .foregroundStyle(Color.accentColor)
+                            Text("联系作者").foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+
                     NavigationLink {
                         AboutView()
                     } label: {
@@ -126,6 +145,9 @@ struct SettingsView: View {
             // 悬浮玻璃栏自身还有外边距，补一点尾部留白让最后一排完整露出来
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: 18)
+            }
+            .sheet(isPresented: $showContact) {
+                ContactAuthorSheet()
             }
             .confirmationDialog("退出后需要重新登录，确定退出？", isPresented: $confirmLogout, titleVisibility: .visible) {
                 Button("退出登录", role: .destructive) {
