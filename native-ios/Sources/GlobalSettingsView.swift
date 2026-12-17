@@ -7,6 +7,23 @@ struct GlobalSettingsView: View {
     @StateObject private var store = SettingsStore()
 
     var body: some View {
+        Group {
+            if app.role == "admin" { content } else { denied }
+        }
+    }
+
+    private var denied: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "lock").font(.system(size: 28)).foregroundStyle(.secondary)
+            Text("全局设置仅管理员可用").font(.system(size: 15, weight: .medium))
+            Text("普通账号可在设置里修改密码和用户名").font(.system(size: 12)).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle("全局设置")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var content: some View {
         List {
             Section {
                 Picker("主题", selection: Binding(get: { app.theme }, set: { app.setTheme($0) })) {

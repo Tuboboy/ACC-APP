@@ -7,6 +7,9 @@ struct SettingsView: View {
     @ObservedObject private var updates = UpdateCenter.shared
     @State private var confirmLogout = false
 
+    /// 只有管理员才看到全局设置与管理入口
+    private var isAdmin: Bool { app.role == "admin" }
+
     var body: some View {
         NavigationStack {
             List {
@@ -31,18 +34,37 @@ struct SettingsView: View {
                     .padding(.vertical, 2)
                 }
 
-                Section {
-                    NavigationLink {
-                        GlobalSettingsView()
-                    } label: {
-                        Label("全局设置", systemImage: "slider.horizontal.3")
+                if isAdmin {
+                    Section {
+                        NavigationLink {
+                            GlobalSettingsView()
+                        } label: {
+                            Label("全局设置", systemImage: "slider.horizontal.3")
+                        }
+                        row("全局设置（网页版）", "safari", "公告文本、账号增删、访问记录、图标上传") { app.openPanel("btnNotice") }
+                        row("网页版（完整功能）", "rectangle.on.rectangle", "原生界面暂未覆盖的表单，从这里进网页完成") {
+                            app.webMode = true
+                        }
+                    } header: {
+                        Text("站点管理")
                     }
-                    row("全局设置（网页版）", "safari", "公告文本、账号增删、访问记录、图标上传") { app.openPanel("btnNotice") }
-                    row("网页版（完整功能）", "rectangle.on.rectangle", "原生界面暂未覆盖的表单，从这里进网页完成") {
-                        app.webMode = true
+                } else {
+                    Section {
+                        NavigationLink {
+                            AccountSelfView(focus: .password)
+                        } label: {
+                            Label("修改密码", systemImage: "key")
+                        }
+                        NavigationLink {
+                            AccountSelfView(focus: .name)
+                        } label: {
+                            Label("修改用户名", systemImage: "person.text.rectangle")
+                        }
+                    } header: {
+                        Text("账号")
+                    } footer: {
+                        Text("普通账号只开放账号自助；管理相关功能仅管理员可见。")
                     }
-                } header: {
-                    Text("站点管理")
                 }
 
                 Section {
