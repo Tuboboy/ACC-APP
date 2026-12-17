@@ -1,9 +1,9 @@
 {
-  "version": "3.8.4",
-  "build": 384,
-  "asset": "ACC-3.8.4-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.8.4-native/ACC-3.8.4-unsigned.ipa",
-  "size": 4586132,
-  "sha256": "592c97d1fda741ac129e0b0b89fb4bb35dec15f4345077138bfd3d82adb0ad8a",
-  "notes": "登录页 IPv6 标识"
+  "version": "3.8.5",
+  "build": 385,
+  "asset": "ACC-3.8.5-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.8.5-native/ACC-3.8.5-unsigned.ipa",
+  "size": 4590643,
+  "sha256": "9c7f0f657aab58bf21621f889da8ba27336d998d0b2c1c4691706bb146d49eb4",
+  "notes": "诊断显示 IPv4/IPv6 支持"
 }
