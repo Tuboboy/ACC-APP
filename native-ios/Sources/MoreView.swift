@@ -131,8 +131,8 @@ struct SettingsView: View {
                                 .frame(width: 24, alignment: .center)
                                 .foregroundStyle(Color.accentColor)
                             HStack(spacing: 0) {
-                                Text("联系").hidden()
                                 Text("关")
+                                Text("联系").hidden()
                                 Text("于")
                             }
                             .foregroundStyle(.primary)
