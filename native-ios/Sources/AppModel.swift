@@ -11,7 +11,7 @@ final class AppModel: ObservableObject {
     static let v6Host = "https://acc.v6.240513.xyz:8"
 
     /// 线路顺序：有 IPv6 时把 IPv6 线路排在最前
-    static var hosts: [String] {
+    nonisolated static var hosts: [String] {
         if NetworkMonitor.shared.hasIPv6 { return [v6Host, v4Host, anyHost] }
         return [v4Host, anyHost, v6Host]
     }
