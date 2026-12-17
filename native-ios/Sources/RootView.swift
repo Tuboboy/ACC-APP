@@ -149,6 +149,7 @@ struct TabsHost: View {
         }
     }
 
+    @available(iOS 26.0, *)
     @ViewBuilder
     private var nativeTabs: some View {
         #if compiler(>=6.2)
@@ -160,6 +161,7 @@ struct TabsHost: View {
         #endif
     }
 
+    @available(iOS 26.0, *)
     private var systemTabs: some View {
         TabView(selection: $app.tab) {
             Tab("附表核查", systemImage: "square.stack.3d.up.fill", value: 0) {
