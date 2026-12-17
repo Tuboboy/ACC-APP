@@ -204,12 +204,26 @@ final class UpdateCenter: ObservableObject {
         static let muted = "acc.update.muted"
         static let skip = "acc.update.skipVersion"
         static let lastCheck = "acc.update.lastCheck"
+        static let seen = "acc.update.seenVersion"
     }
 
     private init() {
         let d = UserDefaults.standard
         muted = d.bool(forKey: K.muted)
         skippedVersion = d.string(forKey: K.skip) ?? ""
+
+        // 版本升级后重置「跳过此版本 / 不再提示」：新版本一定有新东西要提示
+        let cur = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let seen = d.string(forKey: K.seen) ?? ""
+        if !cur.isEmpty && seen != cur {
+            if !seen.isEmpty {                       // 是升级，不是首次安装
+                muted = false
+                skippedVersion = ""
+                d.set(false, forKey: K.muted)
+                d.removeObject(forKey: K.skip)
+            }
+            d.set(cur, forKey: K.seen)
+        }
     }
 
     // MARK: 当前版本
@@ -277,7 +291,8 @@ final class UpdateCenter: ObservableObject {
     private func applyResult(_ rel: AppRelease, silent: Bool) {
         if UpdateCenter.isNewer(rel.version, than: currentVersion) {
             message = "发现新版本 v\(rel.version)"
-            guard !muted, rel.version != skippedVersion else { return }
+            // 只有在「自动检查」时才尊重跳过/静音；用户手动点检查更新必须给出弹窗
+            if silent, muted || rel.version == skippedVersion { return }
             // 弹窗稍微延迟一点，避免和页面首屏动画打架
             let delay = silent ? 0.45 : 0
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
