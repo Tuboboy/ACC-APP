@@ -5,6 +5,7 @@ struct SettingsView: View {
     @EnvironmentObject private var app: AppModel
     @ObservedObject private var web = WebController.shared
     @ObservedObject private var updates = UpdateCenter.shared
+    @State private var confirmLogout = false
 
     /// 只有管理员才看到全局设置与管理入口
     private var isAdmin: Bool { app.role == "admin" }
@@ -13,9 +14,6 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section {
-                    NavigationLink {
-                        AccountSelfView()
-                    } label: {
                     HStack(spacing: 12) {
                         ZStack {
                             Circle()
@@ -35,6 +33,23 @@ struct SettingsView: View {
                     }
                     .padding(.vertical, 2)
                     }
+                }
+
+                Section {
+                    NavigationLink {
+                        AccountPasswordView()
+                    } label: {
+                        Label("修改密码", systemImage: "key")
+                    }
+                    if !isAdmin {
+                        NavigationLink {
+                            AccountNameView()
+                        } label: {
+                            Label("修改用户名", systemImage: "person.text.rectangle")
+                        }
+                    }
+                } header: {
+                    Text("账号")
                 }
 
                 if isAdmin {
@@ -94,6 +109,14 @@ struct SettingsView: View {
                     Text("关于与更新")
                 }
 
+                Section {
+                    Button(role: .destructive) {
+                        Haptics.light()
+                        confirmLogout = true
+                    } label: {
+                        Label("退出登录", systemImage: "rectangle.portrait.and.arrow.right")
+                    }
+                }
             }
             .navigationTitle("设置")
             // 用 inline 标题：large 标题在从二级页返回时会重新展开，
@@ -104,6 +127,13 @@ struct SettingsView: View {
             // 悬浮玻璃栏自身还有外边距，补一点尾部留白让最后一排完整露出来
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: 18)
+            }
+            .confirmationDialog("退出后需要重新登录，确定退出？", isPresented: $confirmLogout, titleVisibility: .visible) {
+                Button("退出登录", role: .destructive) {
+                    Haptics.medium()
+                    app.logout()
+                }
+                Button("取消", role: .cancel) {}
             }
         }
     }
