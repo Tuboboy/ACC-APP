@@ -1,14 +1,13 @@
 {
-  "version": "3.9.3",
-  "build": "393",
-  "asset": "ACC-3.9.3-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.9.3-native/ACC-3.9.3-unsigned.ipa",
-  "size": 4712015,
-  "sha256": "1f91e49c9de03a8527825c503a00b55b9b280affe75f4ed8d2a3af791096d97b",
+  "version": "3.9.5",
+  "build": "395",
+  "asset": "ACC-3.9.5-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.9.5-native/ACC-3.9.5-unsigned.ipa",
+  "size": 4751566,
+  "sha256": "9f1404d296820fb46547f46aa5842245d4720ab7071da4b351ba509ed1b3090e",
   "notes": [
-    "附表核查工具入口改为原生页面（不再切网页）",
-    "送审金额一致性按网页口径重写：审计费表合计优先、多文件冲突、未识别行提示",
-    "一键生成报告支持历史核查记录，问题清单从记录读取",
-    "原生核查结果写回核查记录；修导出拿到错记录的问题"
+    "一键生成报告改为竣工结算审核报告：封面、十七节正文、附件清单、签章页",
+    "报告金额/项目清单/单位/规模全部从附表取数，与网页同一口径",
+    "支持直接用刚才核查的那份附表，不必重复选文件"
   ]
 }
