@@ -1,9 +1,9 @@
 {
-  "version": "3.7.5",
-  "build": 375,
-  "asset": "ACC-3.7.5-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.7.5-native/ACC-3.7.5-unsigned.ipa",
-  "size": 4572471,
-  "sha256": "868725d6df607c94ec8ae8dd444d3d4d8af9ec4f863d1ce7d327ab767148b308",
-  "notes": "设置视觉统一，二级页卡片弹出"
+  "version": "3.7.6",
+  "build": 376,
+  "asset": "ACC-3.7.6-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.7.6-native/ACC-3.7.6-unsigned.ipa",
+  "size": 4572859,
+  "sha256": "af03e1bf7d4c2a727890e1b17cba6613b1afc9ac60ff8e2d6802fd1a03ca7ebf",
+  "notes": "关于字距微调"
 }
