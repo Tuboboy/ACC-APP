@@ -1,9 +1,9 @@
 {
-  "version": "3.8.2",
-  "build": 382,
-  "asset": "ACC-3.8.2-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.8.2-native/ACC-3.8.2-unsigned.ipa",
-  "size": 4573154,
-  "sha256": "565b9e772dfe097333a0ccd747e4d1f062f00b979a7dbed606194400d9cd7569",
-  "notes": "诊断隐藏域名，联通紧随电信"
+  "version": "3.8.3",
+  "build": 383,
+  "asset": "ACC-3.8.3-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.8.3-native/ACC-3.8.3-unsigned.ipa",
+  "size": 4581218,
+  "sha256": "6d6e7ff52b56ff74a7ba0a8f37d6a4232d9f3ed9a38d2f8a8eee015692286475",
+  "notes": "IPv6 标识与优先接入"
 }
