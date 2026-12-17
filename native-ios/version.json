@@ -1,9 +1,9 @@
 {
-  "version": "3.10.0",
-  "build": "3100",
-  "asset": "ACC-3.10.0-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.10.0-native/ACC-3.10.0-unsigned.ipa",
-  "size": 4836243,
-  "sha256": "340b6952f85ab0b3cb8d01bef58e81fe11b5d67e74ec3ee0bdc05fbcd44169d5",
-  "notes": "核查记录支持左滑删除 / 长按删除，删除时本地与服务器同步；新增左滑导出服务器附表原件；报告页必填提示移到生成按钮上方并实时提示还缺哪些项。"
+  "version": "3.10.1",
+  "build": "3101",
+  "asset": "ACC-3.10.1-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.10.1-native/ACC-3.10.1-unsigned.ipa",
+  "size": 4866864,
+  "sha256": "9616eb7da823fc336984fe01b3c0bb868b5ca894279607ba4ceb2f66ecaada97",
+  "notes": "核查记录新增选择模式：全选/取消全选、批量删除并同步服务器、批量打包下载服务器附表原件为 ZIP；单条左滑删除按钮固定为红色。"
 }
