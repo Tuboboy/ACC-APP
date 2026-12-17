@@ -6,11 +6,15 @@ import Combine
 final class AppModel: ObservableObject {
 
     /// 线路优先级：v4 优先，其余只作为自动兜底（界面上不提供手动选择）
-    static let hosts: [String] = [
-        "https://acc.v4.240513.xyz:6",
-        "https://acc.240513.xyz",
-        "https://acc.v6.240513.xyz:8"
-    ]
+    static let v4Host = "https://acc.v4.240513.xyz:6"
+    static let anyHost = "https://acc.240513.xyz"
+    static let v6Host = "https://acc.v6.240513.xyz:8"
+
+    /// 线路顺序：有 IPv6 时把 IPv6 线路排在最前
+    static var hosts: [String] {
+        if NetworkMonitor.shared.hasIPv6 { return [v6Host, v4Host, anyHost] }
+        return [v4Host, anyHost, v6Host]
+    }
 
     enum Phase: Equatable {
         case probing     // 探线路
@@ -169,7 +173,12 @@ final class AppModel: ObservableObject {
             return
         }
         let defaults = UserDefaults.standard
-        if let cached = defaults.string(forKey: "acc.base"),
+        var cachedOK = false
+        if let c = defaults.string(forKey: "acc.base") {
+            cachedOK = !(net.hasIPv6 && c == Self.v4Host)
+        }
+        if cachedOK,
+           let cached = defaults.string(forKey: "acc.base"),
            Self.hosts.contains(cached),
            Date().timeIntervalSince1970 - defaults.double(forKey: "acc.baseAt") < 1800,
            let ms = await Self.ping(cached, timeout: 1.6) {
@@ -195,6 +204,11 @@ final class AppModel: ObservableObject {
 
     /// 并发探测，第一条通了立刻返回，不等其他线路
     nonisolated static func race() async -> (String, Int)? {
+        // 有 IPv6 就先单独试 IPv6 线路，通了就直接用，避免被 IPv4 抢先
+        if NetworkMonitor.shared.hasIPv6,
+           let ms = await AppModel.ping(v6Host, timeout: 2.5) {
+            return (v6Host, ms)
+        }
         await withTaskGroup(of: (String, Int?).self) { group in
             for host in hosts {
                 group.addTask { (host, await AppModel.ping(host, timeout: 3.5)) }

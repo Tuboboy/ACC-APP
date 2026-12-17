@@ -310,6 +310,7 @@ struct FailView: View {
 struct SplashView: View {
     var caption: String? = nil
     var compact: Bool = false
+    @ObservedObject private var net = NetworkMonitor.shared
 
     private let blue = Color(red: 0.12, green: 0.37, blue: 0.85)
 
@@ -363,6 +364,20 @@ struct SplashView: View {
                 }
             }
             .padding(.horizontal, 24)
+        }
+        .overlay(alignment: .bottom) {
+            HStack(spacing: 6) {
+                Image(systemName: "network")
+                    .font(.system(size: 11, weight: .semibold))
+                Text("IPv6")
+                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+            }
+            .foregroundStyle(net.hasIPv6 ? blue : Color(red: 0.62, green: 0.66, blue: 0.72))
+            .padding(.horizontal, 12)
+            .frame(height: 26)
+            .background(Color.white.opacity(0.75), in: Capsule())
+            .overlay(Capsule().strokeBorder(Color(red: 0.86, green: 0.90, blue: 0.98), lineWidth: 0.8))
+            .padding(.bottom, 34)
         }
     }
 }
