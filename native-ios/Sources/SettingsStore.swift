@@ -50,6 +50,58 @@ final class SettingsStore: ObservableObject {
         (d[k] as? String) ?? dv
     }
 
+    /// 直连管理接口（不再经网页 fetch）；管理凭据取当前登录态
+    private func get(_ path: String, _ done: @escaping ([String: Any]) -> Void) {
+        Task { @MainActor in
+            do {
+                let d = try await AdminAPI.call(path)
+                done(d)
+            } catch {
+                self.error = SettingsStore.reason(error)
+            }
+        }
+    }
+
+    private func post(_ path: String, _ body: [String: Any], _ done: @escaping ([String: Any]) -> Void) {
+        busy = true
+        error = nil
+        var payload = body
+        if let who = AdminAPI.current {
+            payload["admName"] = who.name
+            payload["admPwd"] = who.pwd
+        }
+        Task { @MainActor in
+            do {
+                let d = try await AdminAPI.call(path, method: "POST", body: payload)
+                self.busy = false
+                done(d)
+            } catch {
+                self.busy = false
+                self.error = SettingsStore.reason(error)
+            }
+        }
+    }
+
+    static func reason(_ e: Error) -> String {
+        if case AdminAPI.Failure.http(let code, _)? = e as? AdminAPI.Failure {
+            switch code {
+            case 401: return "需要管理员权限，或登录口令不正确"
+            case 409: return "该账号已存在"
+            case 400: return "参数不合法"
+            default: return "服务器返回 HTTP \(code)"
+            }
+        }
+        return (e as? LocalizedError)?.errorDescription ?? "\(e)"
+    }
+
+    private func num(_ d: [String: Any], _ k: String, _ dv: Int = 0) -> Int {
+        (d[k] as? NSNumber)?.intValue ?? dv
+    }
+
+    private func str(_ d: [String: Any], _ k: String, _ dv: String = "") -> String {
+        (d[k] as? String) ?? dv
+    }
+
     private func get(_ path: String, _ done: @escaping ([String: Any]) -> Void) {
         WebController.shared.request(path) { [weak self] status, body in
             guard let self = self else { return }
