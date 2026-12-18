@@ -132,3 +132,13 @@ bash scripts/build-ios.sh --cloud    # 强制云编译
   必须在普通终端跑，受限沙箱里 Xcode 会卡住不产出。
 - 云：触发 `.github/workflows/ios-native.yml`（macos-15 runner），轮询到完成后自动下载产物并按 `project.yml` 版本改名。
 - 两条路都会核对包内 `CFBundleShortVersionString` 必须等于 `project.yml` 的 `MARKETING_VERSION`，不一致直接报错，不发包。
+
+## 三方预览组件（MIT）
+
+Office 预览走 WKWebView + 自定义 scheme（`accdoc://doc/...`），资源放在 `Resources/web/`，随包发布：
+
+- `docx-preview.min.js` 0.3.5 — Word 分页渲染（A4 分页、页眉页脚、页边距、表格框线），MIT
+- `jszip.min.js` 3.10.1 — docx-preview 依赖的 ZIP 解析，MIT
+- `xlsx.min.js` 0.18.5（SheetJS）— Excel 单元格/合并/列宽/数字格式，Apache-2.0
+
+渲染在 `Sources/OfficePageView.swift`：`docx` 用 `docx.renderAsync(..., {breakPages:true})` 后按页面宽度 `transform: scale()` 整页缩放（不用 `zoom`，避免 iOS 自动放大文字）；`xlsx` 用 SheetJS 自己拼表格 + 工作表页签。旧的 `DocxHTML.swift` / `XlsxHTML.swift` 保留作离线兜底代码，不再参与预览。
