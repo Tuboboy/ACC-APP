@@ -89,6 +89,23 @@ struct AboutView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                NavigationLink {
+                    LicensesView()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "doc.text")
+                            .font(.system(size: 15))
+                            .frame(width: 20)
+                            .foregroundStyle(Color.accentColor)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("开源许可").foregroundStyle(.primary)
+                            Text("docx-preview · JSZip · SheetJS")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                    }
+                }
             } header: {
                 Text("开源")
             }
@@ -213,6 +230,23 @@ struct AboutInline: View {
                     }
                 }
                 .buttonStyle(.plain)
+                NavigationLink {
+                    LicensesView()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "doc.text")
+                            .font(.system(size: 15))
+                            .frame(width: 24)
+                            .foregroundStyle(Color.accentColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("开源许可").foregroundStyle(.primary)
+                            Text("docx-preview · JSZip · SheetJS")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                    }
+                }
             } header: {
                 Text("开源")
             }
