@@ -1,9 +1,9 @@
 {
-  "version": "3.11.0",
-  "build": "3110",
+  "version": "3.11.1",
+  "build": "3111",
   "asset": "ACC-3.10.3-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.11.0-native/ACC-3.11.0-unsigned.ipa",
-  "size": 4976595,
-  "sha256": "efe71c7b918a8bc9d52965fafd4977bfad28e2fbee4723ecf2ed96a5a48c0000",
-  "notes": "1. Word / Excel 预览按文档真实排版渲染（字体、字号、行距、首行缩进、对齐、表格边框与合并列），支持双指放大。\n2. 预览页自带「关闭」按钮，不会再关不掉。\n3. 保存成功提示改为浮窗。"
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.11.1-native/ACC-3.11.1-unsigned.ipa",
+  "size": 4983151,
+  "sha256": "d8d3e3c162fe789316e529fbeeb42edbfa76a53e6fa027cf52be29c949f4c9ce",
+  "notes": "1. Word 预览表格重做：列宽按文档里的 tblGrid / 单元格宽度还原，不再平均分列；单元格内边距、边框按文档设置走，未设边框的表格不再乱画线。\n2. 窄列（序号、结论）按内容留足宽度，不再把「序号」「通过」挤成竖排。\n3. 上一版：预览页自带关闭按钮；保存成功改浮窗提示。"
 }
