@@ -1,9 +1,9 @@
 {
-  "version": "3.12.0",
-  "build": "3120",
-  "asset": "ACC-3.12.0-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.12.0-native/ACC-3.12.0-unsigned.ipa",
-  "size": 5363531,
-  "sha256": "29a76ca2550d9183f2be5ff03977909f6df623c2c9de6d84dc21132de94131e3",
-  "notes": "1. Word 预览换成 docx-preview 按 A4 分页渲染，页边距、表格框线、列宽、字号跟电脑端一致，整页按屏宽缩放，可双指放大。\n2. Excel 预览换成 SheetJS，还原列宽、合并单元格、数字格式，多工作表可直接切换。\n3. 预览标题下方显示「共 N 页」。"
+  "version": "3.13.0",
+  "build": "3130",
+  "asset": "ACC-3.13.0-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.0-native/ACC-3.13.0-unsigned.ipa",
+  "size": 5408008,
+  "sha256": "b270ab40c7ad13884342627c857ece530a80e09eb3442100ebdbc21b14021421",
+  "notes": "1. 一键生成报告：附件1~9 不再是 9 行标题，改为按附表原件出真实表格——施工/设计/监理汇总对比表、建设工程造价确认表、甲供/乙供物资明细表、规模情况表、审计费计算表（都带表头、合计行、千分位两位小数）。\n2. 附件自动分页：明细类表格自动切横向页，重要事项承诺书回竖版、每份单独一页。\n3. Word 预览：横竖页混排时按最宽一页缩放，横向页不再被裁掉。\n4. 报告文号括号改为〔〕，iOS 上不再显示成点号。"
 }
