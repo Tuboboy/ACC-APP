@@ -86,8 +86,7 @@ extension WebBox: WKNavigationDelegate {
         // 站外链接一律交给系统浏览器，避免把内核困在第三方页面
         if navigationAction.navigationType == .linkActivated,
            navigationAction.targetFrame == nil,
-           let host = u.host ?? "",
-           !host.contains("240513") {
+           !(u.host ?? "").contains("240513") {
             NSWorkspace.shared.open(u)
             decisionHandler(.cancel)
             return
