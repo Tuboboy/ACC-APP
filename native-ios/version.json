@@ -1,10 +1,10 @@
 {
-  "version": "3.13.1",
-  "build": 3131,
-  "asset": "ACC-3.13.1-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.1-native/ACC-3.13.1-unsigned.ipa",
-  "size": 5417080,
-  "sha256": "0c5cfaac1a96edbc62118486c60e5a582a59170ae0d3951b2bdf18a711e12887",
-  "notes": "Word 预览：自研 A4 分页（表格跨页拆行、续页重复表头）+ 表格框线兜底；导出的 docx 每个单元格补四边框线",
-  "releaseId": 487334685
+  "version": "3.13.2",
+  "build": 3132,
+  "asset": "ACC-3.13.2-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.2-native/ACC-3.13.2-unsigned.ipa",
+  "size": 5419489,
+  "sha256": "f2650e6a968dbb340214cfe87cf337a809861030f8d06587caba01c62debee96",
+  "notes": "1. 大文件（5MB 以上）Word 预览不再白屏：拆表只复制当前页需要的行，2187 行表格排版耗时降到原来的 1/5。\n2. 分页改成逐节异步处理，底部显示「正在排版 N 页…」，不再整页卡死。\n3. 修正缩放坐标系，分页不再出现一页塞两倍行、内容溢出的情况。\n4. 分页过程出错自动退回不分页原样显示；25 秒没出页会先切系统渲染，保证一定有内容。",
+  "releaseId": 487367234
 }
