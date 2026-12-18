@@ -81,8 +81,8 @@ final class AppModel: ObservableObject {
 
     /// 供「设置」页脚显示
     var versionText: String {
-        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.0.0"
-        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "300"
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return v + "（" + b + "）"
     }
 

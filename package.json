@@ -1,6 +1,6 @@
 {
   "name": "acc-ios",
-  "version": "1.9.158",
+  "version": "1.0.0-beta",
   "private": true,
   "description": "ACC核查 iOS 壳工程（Capacitor）",
   "scripts": {

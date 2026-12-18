@@ -1,10 +1,10 @@
 {
-  "version": "3.13.13",
-  "build": "3143",
-  "asset": "ACC-3.13.13-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.13-native/ACC-3.13.13-unsigned.ipa",
-  "size": 5532827,
-  "sha256": "9caa83949ef6fd8fabe86f9cfb4124c46f3d907eb69a0f00ee8418caa2ff1823",
-  "notes": "导出问题清单、附表原件、核对结论与核查记录统一按附表项目名命名（项目名等N个项目）",
-  "releaseId": 487519736
+  "version": "1.0.0-beta",
+  "build": "1",
+  "asset": "",
+  "url": "",
+  "size": 0,
+  "sha256": "",
+  "notes": "首个 1.0.0 beta 基线版本",
+  "releaseId": 0
 }

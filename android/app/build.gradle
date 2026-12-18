@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "cn.acc.aisj"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 158
-        versionName "1.9.158"
+        versionCode 1
+        versionName "1.0.0-beta"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

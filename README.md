@@ -1,145 +1,133 @@
-> **当前线上 App 是原生壳**：`native-ios/`（纯 SwiftUI + WKWebView，无 Capacitor），
-> 名称「爱查查」，Bundle ID `com.acc.tb`。本机一键出包：`bash scripts/build-ios-local.sh`，
-> 细节见 [`native-ios/README.md`](native-ios/README.md)。下面 Capacitor 版内容仅作历史参考。
+# 爱查查（ACC 核查）客户端
 
-# ACC核查 · iPhone / iPad / Android App（Capacitor 壳工程）
+面向物资 / 结算核查场景的多端客户端：原生外壳承载线上站点业务，启动时对多条线路并发竞速选路，
+核查规则、数据与导出以站点为准；站点发版后 App 内即时生效，无需重新打包。
 
-App 本体是一个原生外壳（Capacitor 9 + WKWebView），启动后先探活三条线路，**谁最快的能通就用谁**：
+> 当前基线版本：**1.0.0 beta**（各端 Marketing Version / versionName = `1.0.0`，build / versionCode = `1`）。
+> 版本号自 `1.0.0` 起，后续按单一位递进（build 号 1、2、3……）。
+
+## 一、平台清单
+
+| 端 | 工程目录 | 技术栈 | Bundle ID / applicationId | 显示名 | 最低系统 | 版本 |
+| --- | --- | --- | --- | --- | --- | --- |
+| iPhone / iPad | `native-ios/` | SwiftUI + WKWebView（原生，无 Capacitor） | `com.acc.tb` | 爱查查 | iOS 16.0 | 1.0.0 (1) |
+| Mac | `native-mac/` | SwiftUI + WKWebView（原生） | `com.acc.mac` | 爱查查 | macOS 13.0 | 1.0.0 (1) |
+| Android | `android/` | Capacitor 9 壳 + WebView | `cn.acc.aisj` | ACC核查 | Android 7.0（minSdk 24，compileSdk 37） | 1.0.0-beta |
+| Windows | （待建设） | —— | —— | —— | —— | —— |
+
+- `ios/` 为早期 Capacitor iOS 壳工程，仅作历史保留；当前 iOS 线上以 `native-ios/` 为准。
+- `www/index.html` 是线上站点不可达时的本地兜底启动选路页。
+
+## 二、线路与服务端
+
+启动后并发探测以下三条线路，第一条可达即进入，不通再切换；UI 不暴露线路选择：
 
 | 线路 | 地址 |
 | --- | --- |
 | 主站 | https://acc.240513.xyz |
-| 备用 1 | https://acc.v4.240513.xyz:6 |
-| 备用 2 | https://acc.v6.240513.xyz:8 |
+| 备用 1（电信 / v4） | https://acc.v4.240513.xyz:6 |
+| 备用 2（联通 / v6） | https://acc.v6.240513.xyz:8 |
 
-登录、数据、接口与网页端完全一致；网页端每次发版，App 里立刻生效，**不需要重新打包**。
+登录、数据、接口与网页端保持一致；服务端版本、连接诊断与网络标识在「设置 / 关于」中查看。
 
-探活规则：启动页并发请求三条约 3.5 秒（`fetch` no-cors，只看能不能拿到响应，不看状态码；
-服务端没起、DNS 挂、证书挂都会判失败），第一条通的立刻进入，不等其他线路；选中的线路记进
-`localStorage`，30 分钟内再打开先试它（1.5 秒内不通再重新并发探活）。三条全不通时，启动页会列出
-三个地址让用户手动点，也可以点「重新尝试自动选择」。
+## 三、目录结构
 
-| 项 | 值 |
-| --- | --- |
-| Bundle ID / applicationId | `cn.acc.aisj` |
-| 显示名称 | ACC核查 |
-| 版本 | 1.9.158（iOS `MARKETING_VERSION` = build 158；Android `versionName` = versionCode 158） |
-| 支持机型 | iPhone + iPad（iOS 16.0 起）；Android 手机（Android 7.0 起，minSdk 24，近四年在售机型全覆盖） |
-| 图标 | 蓝色渐变「审」字（1024×1024，`Assets.xcassets/AppIcon.appiconset`） |
-| 启动图 | 深色底 + 图标（`Splash.imageset`） |
+```
+acc-repo/
+├── native-ios/            # iOS 原生壳（SwiftUI + WKWebView）
+│   ├── project.yml        # XcodeGen 工程描述（本机与 CI 共用）
+│   ├── version.json       # 发版信息（版本、构建号、产物、校验值）
+│   ├── Sources/            # 原生界面、WebView、JS 桥接、业务逻辑与报告生成
+│   └── Resources/          # 图标、启动图等资源
+├── native-mac/            # macOS 原生壳（复用 iOS 业务引擎与模型）
+│   ├── project.yml
+│   ├── Sources/
+│   └── Resources/
+├── android/               # Android Capacitor 9 壳工程
+├── ios/                   # 早期 Capacitor iOS 壳（历史保留）
+├── www/                   # 本地兜底启动选路页
+├── resources/             # 图标原图
+├── scripts/               # 各端一键构建、仓库同步、产物校验、启动页测试
+├── .github/workflows/      # 云构建工作流（iOS 原生 / iOS 壳 / macOS / Android）
+├── package.json / package-lock.json   # Capacitor 壳依赖与版本锁定
+└── THIRD_PARTY_NOTICES.md # 第三方开源组件来源与许可证归属
+```
 
-## 一、出安装包（三条命令之内）
+## 四、本地构建
+
+### iOS（需 macOS + Xcode + XcodeGen）
 
 ```bash
-cd ACC-iOS
-bash scripts/build-ipa.sh                          # 不签名 → build/ACC核查-unsigned.ipa
-TEAM_ID=你的团队ID bash scripts/build-ipa.sh        # 用开发者账号签名 → build/ACC核查.ipa
+bash scripts/build-ios-local.sh            # 不签名出包，产物在 build/
+bash scripts/build-ios-local.sh 1.0.0 1    # 临时指定版本号与 build 号
 ```
 
-前置条件只有两个：
+流程：`xcodegen generate` → `xcodebuild archive`（`CODE_SIGNING_ALLOWED=NO`）→ 打 `Payload/` 成 zip →
+校验 zip 完整性、Info.plist 显示名 / Bundle ID / 版本，并输出大小与 SHA-256。
+未签名 ipa 需经 AltStore / Sideloadly / LCSign 等自签后安装到真机。
 
-1. **装 Xcode**（App Store 搜 Xcode，装完打开一次，同意协议并安装附加组件），然后
-   `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`。
-2. Node ≥ 24（工程内 `.tools/node-v24.11.1-darwin-arm64/bin` 已带一份，可直接用）。
-
-不签名的 ipa 用 **AltStore / AltServer**（本机已装）、爱思助手、Sideloadly 侧载到 iPhone，
-AltStore 会用你的 Apple ID 重新签名；免费 Apple ID 签的 App 7 天到期，需要重签一次。
-
-## 二、目录结构
-
-```
-ACC-iOS/
-├── capacitor.config.json        # appId / 显示名 / 线上地址 / 状态栏与键盘策略
-├── package.json                 # Capacitor 9 + Filesystem / Share / StatusBar / Keyboard / App
-├── www/index.html               # 本地兜底页（只有线上打不开时才会出现，带「重新连接」）
-├── ios/App/App.xcodeproj        # Xcode 工程（SPM 方式依赖 Capacitor）
-├── ios/App/App/Info.plist       # 已加文件共享、相机/相册用途说明、中文开发语言
-├── ios/App/App/Assets.xcassets  # 图标与启动图
-├── android/                     # Android 工程（applicationId cn.acc.aisj，minSdk 26）
-├── scripts/build-ipa.sh         # 一键编译出 ipa（需 Xcode）
-├── scripts/build-apk.sh         # 一键编译出 apk（需 JDK 21 + Android SDK）
-├── scripts/ExportOptions.plist   # 签名导出配置（development）
-├── .github/workflows/           # 云构建：ios-ipa.yml（macos-15）／android-apk.yml（ubuntu）
-└── resources/icon.png           # 图标原图（1536×1536）
-```
-
-## 三、为 App 专门做的三处改动
-
-1. **导出改走原生保存**（站点 v1.9.157 / v1.9.158 已上线）：App 里的 WebView 没有下载管理器，
-   原来点「导出记录 / 下载文件」没有反应。现在 `assets/app-16.js` 末尾一段桥接，检测到运行在
-   App 内（`Capacitor.isNativePlatform()`）时接管所有导出（Word / Excel / 压缩包 / 服务端直链附件）：
-   - **iOS**：写进 **「文件」App › 我的 iPhone › ACC核查**，弹窗提示路径，可直接用 WPS 打开或转发；
-   - **Android**：写进应用缓存后**直接拉起系统分享面板**，可「保存到文件」或直接发微信／钉钉。
-   网页端行为完全不变。
-2. **全屏运行**：`ios.contentInset = never`，配合深色状态栏，不出现 Safari 地址栏和上下留白。
-3. **文件与相册权限**：`UIFileSharingEnabled` / `LSSupportsOpeningDocumentsInPlace` 打开，
-   导出的文件在「文件」App 里可见可管理；附表上传需要的相机、相册用途说明已写好，
-   App Store 审核不会因为缺文案被拒。
-
-## 四、安卓 APK
-
-安卓和 iOS 共用同一套壳代码、同一份 `www/` 启动选路页、同一份站点，**不需要改任何业务代码**。
+### Mac（需 macOS + Xcode + XcodeGen）
 
 ```bash
-bash scripts/build-apk.sh          # 出 build/ACC核查-debug.apk（debug 自带签名，可直接装）
+bash scripts/build-mac-local.sh            # Release 编译 → ad-hoc 签名 → 打 dmg
 ```
 
-本机出 apk 的前置条件（两条，比 iOS 宽松——不需要证书）：
+### Android（需 JDK 21 + Android SDK + Node 24+，Gradle 可由 wrapper 提供）
 
-1. **JDK 21**（`brew install --cask temurin@21`，或直接装 Android Studio 自带）；
-2. **Android SDK**（装 Android Studio 打开一次即可，默认在 `~/Library/Android/sdk`）。
+```bash
+# Windows 入口
+scripts\build-apk.cmd
+# 或 PowerShell
+pwsh -File scripts\build-apk.ps1
+# macOS / Linux
+bash scripts/build-apk.sh
+```
 
-两个都装不上的话，直接用 **GitHub Actions** 云构建（`.github/workflows/android-apk.yml`）：
-Actions → Build Android APK → Run workflow，几分钟后在 Artifacts 里下 `ACC-android-apk`
-（里面是 `app-debug.apk`）。runner 自带 JDK + Android SDK，本机什么都不用装。
+产物为 debug 包（自带调试签名，可直接安装）；出正式包需配置 release keystore 与签名。
 
-装到手机：`adb install -r build/ACC核查-debug.apk`，或把 apk 传到手机点开安装
-（需允许「安装未知来源应用」）。
+### 前置条件速查
 
-几点差异：
-
-- **导出位置**：Android 11+ 不允许别的 App 读别人写的 Documents，所以导出改为「生成后拉起分享」，
-  要长期保存就在分享面板里选「保存到文件」（落到手机的 Download / 文件管理）。
-- **返回键**：Capacitor 默认把物理返回键映射成 WebView 后退，页面内前进后退正常；
-  退到启动页再按一次才会退出 App。
-- **正式分发**：debug apk 谁都能装但会在桌面显示「调试」，要出正式包得生成 keystore
-  （`keytool -genkey -v -keystore acc.jks -keyalg RSA -keysize 2048 -validity 36500 -alias acc`），
-  在 `android/app/build.gradle` 里配 `signingConfigs.release`，再 `./gradlew assembleRelease`。
-- **上架**：要出 `.aab`（`./gradlew bundleRelease`），国内应用商店还需要软著 + 备案。
-
-
-## 六、云构建与下载（不需要 Xcode / JDK）
-
-仓库：<https://github.com/Tuboboy/ACC-app>
-发布页：<https://github.com/Tuboboy/ACC-app/releases>
-
-- 两个工作流：`Build iOS IPA`（macos-15）、`Build Android APK`（ubuntu-latest）
-- 触发：Actions 页面点 Run workflow，或往 `main` 推送改动自动跑
-- 产物：Actions → 对应 run → Artifacts 下载；正式版本会挂到 Releases
-
-已发布的安装包（v1.9.158）：
-
-| 文件 | 说明 |
+| 端 | 必需工具 |
 | --- | --- |
-| `ACC-1.9.158-android-debug.apk` | 5.0MB，可直接安装 |
-| `ACC-1.9.158-ios-unsigned.ipa` | 1.4MB，未签名，需 AltStore / Sideloadly 自签侧载 |
+| iOS / Mac | Xcode（含对应平台 SDK）、XcodeGen；本机无证书时按不签名 / ad-hoc 出包 |
+| Android | JDK 21、Android SDK（platform 37、build-tools 36/37）、Node 24+、Gradle 9 |
 
-> 注意：GitHub 上另有一个 `Tuboboy/ACC` 仓库，它是 SHA-256 对象格式（新建时选的），
-> GitHub Actions 的 checkout 无法拉取这种仓库的提交，所以构建统一放在 `ACC-app`（SHA-1）。
+## 五、云构建
 
-## 五、常见问题
+`.github/workflows/` 下保留以下工作流，便于在无本地工具链时由 Runner 出包：
 
-- **打开是白屏**：先确认三个地址在手机浏览器都能打开；再连数据线用 Safari
-  「开发 › 设备 › 检查元素」看 WKWebView 报错（`webContentsDebuggingEnabled` 已开）。
-- **上传附表点不动**：iOS 的 `<input type="file">` 首次会弹「照片 / 拍照 / 选取文件」，
-  必须点一次授权；如果只弹一次就消失，检查 `Info.plist` 里的用途说明是否被改过。
-- **导出的文件在哪**：iPhone「文件」App → 浏览 → 我的 iPhone → ACC核查；
-  Android 是在导出后弹出的分享面板里选「保存到文件」。
-- **换了线路要重新登录**：登录态和本地设置按域名隔离，主站换到 v4/v6 等于换了站点，
-  需要重登一次；长期用建议把人常用的那条线路做主站。
-- **想改成 App Store 上架**：把 `scripts/ExportOptions.plist` 的 `method` 改成 `app-store`，
-  换成付费开发者账号签名；注意 App Store 审核对「纯网站壳」有 4.2 条款限制，
-  更适合内部分发（TestFlight / 侧载）。
-- **增减线路**：改 `www/index.html` 顶部的 `HOSTS` 数组，同时把新域名加进
-  `capacitor.config.json` 的 `allowNavigation`（不加会被当成外部链接丢给 Safari），
-  然后 `npx cap sync ios` 重新打包。
+| 工作流 | Runner | 产物 |
+| --- | --- | --- |
+| `ios-native.yml` | macos-15 | 未签名 iOS 原生 ipa（artifact） |
+| `ios-ipa.yml` | macos-15 | 早期 Capacitor iOS 壳 ipa（历史保留） |
+| `macos.yml` | macos-15 | macOS app（zip / dmg） |
+| `android-apk.yml` | ubuntu-latest | debug APK（artifact） |
+
+本地与云端共用同一套 `project.yml` / Gradle 配置与 `scripts/` 构建脚本；编译产物与中间产物不入库。
+
+## 六、代码开源范围与许可证
+
+### 自有代码（专有，All Rights Reserved）
+
+App 的原生界面、WebView / JS 桥接、壳工程、构建脚本与业务规则、报告生成逻辑，
+版权归作者（TB）所有，**全部权利保留**。公开仓库分发壳工程、桥接、构建脚本与配置；
+业务逻辑以编译后的安装包形式发布，源码不随公开仓库开放。
+
+### 第三方开源组件
+
+本项目使用的第三方开源组件、来源与许可证见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+这些组件均按其原始许可协议使用，未修改协议文本；系统框架（SwiftUI、WebKit、QuickLook 等）随 Apple SDK 提供，
+遵循 Apple SDK 协议，不另行列出。
+
+### 许可证要点
+
+- 自研客户端代码采用专有许可证：未获书面授权，不得复制、修改、分发或商用。
+- 第三方组件保留各自版权与许可证；分发安装包时须随附归属声明。
+- 现有第三方依赖均为 MIT / Apache-2.0 / ISC / 0BSD 类宽松许可证，无 GPL / AGPL 的 copyleft 传染要求。
+
+## 七、版本号约定
+
+- 基线版本：`1.0.0 beta`（Marketing Version `1.0.0`，build / versionCode `1`）。
+- 后续更新按单一位递进：build / versionCode 依次为 `2、3、4……`；需要独立的次版本 / 修订号时，
+  在发版说明中单独标注，不再沿用历史的多段长版本号。
+- 发版信息以各端工程配置与 `native-ios/version.json` 为准；产物文件名、校验值在发布时回填。
