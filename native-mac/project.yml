@@ -23,6 +23,11 @@ targets:
     platform: macOS
     sources:
       - path: Sources
+      - path: ../native-ios/Sources/ChkEngine
+      - path: ../native-ios/Sources/ChkModel.swift
+      - path: ../native-ios/Sources/ChkNativeRunner.swift
+      - path: ../native-ios/Sources/DocxWrite.swift
+      - path: ../native-ios/Sources/ReportDoc.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.acc.mac

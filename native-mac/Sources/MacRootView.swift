@@ -2,11 +2,12 @@ import SwiftUI
 import AppKit
 
 enum MacTab: String, CaseIterable, Identifiable {
-    case web, diag, pkgs, about
+    case chk, web, diag, pkgs, about
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .chk: return "附表核查"
         case .web: return "爱查查（网页版）"
         case .diag: return "连接诊断"
         case .pkgs: return "历史安装包"
@@ -16,6 +17,7 @@ enum MacTab: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
+        case .chk: return "doc.text.magnifyingglass"
         case .web: return "checkmark.seal"
         case .diag: return "antenna.radiowaves.left.and.right"
         case .pkgs: return "shippingbox"
@@ -34,6 +36,8 @@ struct MacRootView: View {
         NavigationSplitView {
             List(selection: $tab) {
                 Section("工作") {
+                    Label(MacTab.chk.title, systemImage: MacTab.chk.symbol)
+                        .tag(MacTab.chk)
                     Label(MacTab.web.title, systemImage: MacTab.web.symbol)
                         .tag(MacTab.web)
                     Label(MacTab.diag.title, systemImage: MacTab.diag.symbol)
@@ -49,7 +53,9 @@ struct MacRootView: View {
             .listStyle(.sidebar)
             .frame(minWidth: 208)
         } detail: {
-            switch tab ?? .web {
+            switch tab ?? .chk {
+            case .chk:
+                MacChkPane()
             case .web:
                 WebPane(net: net, web: web)
             case .diag:
@@ -109,6 +115,7 @@ struct MacRootView: View {
             }
         }
         .onAppear {
+            WebController.shared.boot()
             if lineId.isEmpty {
                 lineId = net.lines.first(where: { $0.url == net.base })?.id ?? "v4"
             }
