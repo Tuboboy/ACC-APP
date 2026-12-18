@@ -22,7 +22,7 @@ echo "== 1/4 生成工程（xcodegen）"
 cd "$MAC"
 "$XG" generate
 
-echo "== 2/4 编译 Release（v$VER）"
+echo "== 2/4 编译 Release（v${VER}）"
 xcodebuild -project ACCMac.xcodeproj -scheme ACCMac -configuration Release \
   -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build \
   | tail -3
@@ -39,8 +39,8 @@ mkdir -p "$OUT"
 STAGE="$(mktemp -d)"
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-DMG="$OUT/ACC-Mac-$VER.dmg"
+DMG="$OUT/ACC-Mac-${VER}.dmg"
 hdiutil create -volname "爱查查" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$STAGE"
 
-echo "完成：$DMG（$(du -h "$DMG" | cut -f1)）"
+echo "完成：${DMG}（$(du -h "${DMG}" | cut -f1)）"
