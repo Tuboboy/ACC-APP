@@ -103,8 +103,8 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
 
-                    SheetLink(title: "历史安装包", symbol: "shippingbox") {
-                        LocalPackagesView()
+                    SheetLink(title: "文件管理", symbol: "folder") {
+                        FilesView()
                     }
 
                     Button {

@@ -5,6 +5,7 @@ struct RootView: View {
     @EnvironmentObject private var app: AppModel
     @ObservedObject private var web = WebController.shared
     @ObservedObject private var updates = UpdateCenter.shared
+    @ObservedObject private var preview = PreviewHub.shared
 
     /// 附表核查与报告核对已原生化：网页只在「网页版」模式下显示，平时只当引擎用（保持加载）
     private var showsWeb: Bool {
@@ -67,6 +68,10 @@ struct RootView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .zIndex(9)
             }
+        }
+        .sheet(item: $preview.item) { it in
+            QuickLookView(url: it.url)
+                .ignoresSafeArea()
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .preferredColorScheme(app.theme == "dark" ? .dark : (app.theme == "light" ? .light : nil))
