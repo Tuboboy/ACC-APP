@@ -1,0 +1,67 @@
+name: Build macOS App
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'native-mac/**'
+      - '.github/workflows/macos.yml'
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 选择最新 Xcode
+        run: |
+          NEWEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$NEWEST" ]; then sudo xcode-select -s "$NEWEST"; fi
+          xcodebuild -version
+          sw_vers
+
+      - name: 安装 XcodeGen
+        run: |
+          brew install xcodegen
+          xcodegen --version
+
+      - name: 生成工程
+        working-directory: native-mac
+        run: |
+          xcodegen generate --spec project.yml
+          ls -la
+
+      - name: 编译（不签名，通用二进制）
+        working-directory: native-mac
+        run: |
+          set -o pipefail
+          xcodebuild -project ACCMac.xcodeproj -scheme ACCMac -configuration Release \
+            -derivedDataPath build \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee xcodebuild.log | tail -80
+
+      - name: 打包 zip / dmg
+        working-directory: native-mac
+        run: |
+          APP=build/Build/Products/Release/ACCMac.app
+          test -d "$APP" || { echo "没有产物"; cat xcodebuild.log | grep -E "error:" | head -30; exit 1; }
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 爱查查" "$APP/Contents/Info.plist" || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName 爱查查" "$APP/Contents/Info.plist" || true
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "ACC-Mac-$VERSION.zip"
+          rm -rf dmgroot && mkdir dmgroot
+          cp -R "$APP" dmgroot/
+          ln -s /Applications dmgroot/Applications
+          hdiutil create -volname "爱查查" -srcfolder dmgroot -ov -format UDZO "ACC-Mac-$VERSION.dmg"
+          ls -lh ACC-Mac-*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ACC-mac
+          path: |
+            native-mac/ACC-Mac-*.zip
+            native-mac/ACC-Mac-*.dmg
