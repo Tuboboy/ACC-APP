@@ -1,9 +1,9 @@
 {
-  "version": "3.11.1",
-  "build": "3111",
+  "version": "3.11.2",
+  "build": "3112",
   "asset": "ACC-3.10.3-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.11.1-native/ACC-3.11.1-unsigned.ipa",
-  "size": 4983151,
-  "sha256": "d8d3e3c162fe789316e529fbeeb42edbfa76a53e6fa027cf52be29c949f4c9ce",
-  "notes": "1. Word 预览表格重做：列宽按文档里的 tblGrid / 单元格宽度还原，不再平均分列；单元格内边距、边框按文档设置走，未设边框的表格不再乱画线。\n2. 窄列（序号、结论）按内容留足宽度，不再把「序号」「通过」挤成竖排。\n3. 上一版：预览页自带关闭按钮；保存成功改浮窗提示。"
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.11.2-native/ACC-3.11.2-unsigned.ipa",
+  "size": 4984182,
+  "sha256": "a8e7465307ad03a5693abb29fb0a3ee8fcf60c1d47111ae2a033f2afc801c006",
+  "notes": "1. Word 预览表格框线恢复：文档没写边框的表格按浅灰细线画，写了就按文档的颜色/粗细；单元格上写的边框也能读到。\n2. 设置里「留言板」按 4 字格对齐（留=第1字位、板=第4字位、言在中间）。"
 }

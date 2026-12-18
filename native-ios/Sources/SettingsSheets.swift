@@ -22,6 +22,8 @@ struct SheetHost<Content: View>: View {
 struct SheetLink<Content: View>: View {
     let title: String
     let symbol: String
+    /// 额外字距：3 字标题在 4 字格里对齐用（如「留言板」）
+    var tracking: CGFloat = 0
     @ViewBuilder var content: () -> Content
     @State private var show = false
 
@@ -32,6 +34,7 @@ struct SheetLink<Content: View>: View {
                 .frame(width: 24, alignment: .center)
                 .foregroundStyle(Color.accentColor)
             Text(title)
+                .kerning(tracking)
                 .foregroundStyle(.primary)
             Spacer(minLength: 8)
             Image(systemName: "chevron.right")

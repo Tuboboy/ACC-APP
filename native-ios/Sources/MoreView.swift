@@ -73,7 +73,7 @@ struct SettingsView: View {
                     SheetLink(title: "操作日志", symbol: "list.bullet.clipboard") {
                         OpLogView()
                     }
-                    SheetLink(title: "留言板", symbol: "text.bubble") {
+                    SheetLink(title: "留言板", symbol: "text.bubble", tracking: 8.5) {
                         BoardView()
                     }
                 } header: {
