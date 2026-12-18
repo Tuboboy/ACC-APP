@@ -1,9 +1,9 @@
 {
-  "version": "3.11.2",
-  "build": "3112",
-  "asset": "ACC-3.10.3-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.11.2-native/ACC-3.11.2-unsigned.ipa",
-  "size": 4984182,
-  "sha256": "a8e7465307ad03a5693abb29fb0a3ee8fcf60c1d47111ae2a033f2afc801c006",
-  "notes": "1. Word 预览表格框线恢复：文档没写边框的表格按浅灰细线画，写了就按文档的颜色/粗细；单元格上写的边框也能读到。\n2. 设置里「留言板」按 4 字格对齐（留=第1字位、板=第4字位、言在中间）。"
+  "version": "3.12.0",
+  "build": "3120",
+  "asset": "ACC-3.12.0-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.12.0-native/ACC-3.12.0-unsigned.ipa",
+  "size": 5363531,
+  "sha256": "29a76ca2550d9183f2be5ff03977909f6df623c2c9de6d84dc21132de94131e3",
+  "notes": "1. Word 预览换成 docx-preview 按 A4 分页渲染，页边距、表格框线、列宽、字号跟电脑端一致，整页按屏宽缩放，可双指放大。\n2. Excel 预览换成 SheetJS，还原列宽、合并单元格、数字格式，多工作表可直接切换。\n3. 预览标题下方显示「共 N 页」。"
 }
