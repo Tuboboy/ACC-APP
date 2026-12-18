@@ -17,3 +17,46 @@ out/
 
 # Xcode 现场解析出的 SPM 依赖状态（每人本地不同，不入库）
 ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
+
+# 闭源业务源码（私有，不入库；仅本地合并打包使用，公开仓仅保留壳/桥接/脚本/配置）
+native-ios/Sources/ChkView.swift
+native-ios/Sources/ChkModel.swift
+native-ios/Sources/ChkToolsNative.swift
+native-ios/Sources/ChkNativeRunner.swift
+native-ios/Sources/CmpView.swift
+native-ios/Sources/ChkEngine/DocxReader.swift
+native-ios/Sources/ChkEngine/ChkSpec.swift
+native-ios/Sources/ChkEngine/ChkChecks2.swift
+native-ios/Sources/ChkEngine/ChkChecks.swift
+native-ios/Sources/ChkEngine/XLSX.swift
+native-ios/Sources/ChkEngine/Zip.swift
+native-ios/Sources/ChkEngine/Inflate.swift
+native-ios/Sources/ChkEngine/ChkEngine.swift
+native-ios/Sources/ChkEngine/RepData.swift
+native-ios/Sources/ReportModel.swift
+native-ios/Sources/ReportAnnex.swift
+native-ios/Sources/ReportDoc.swift
+native-ios/Sources/DocxHTML.swift
+native-ios/Sources/DocxWrite.swift
+native-ios/Sources/XlsxHTML.swift
+native-ios/Sources/OfficePageView.swift
+native-ios/Sources/OfficePreview.swift
+native-ios/Sources/FilesView.swift
+native-ios/Sources/FileStore.swift
+native-ios/Sources/ImportCenter.swift
+native-ios/Sources/ZipReader.swift
+native-ios/Sources/XMLTree.swift
+native-ios/Sources/AdminCenter.swift
+native-ios/Sources/AdminModules.swift
+native-ios/Sources/AdminAPI.swift
+native-ios/Sources/AdminTools.swift
+native-ios/Sources/LocalPackages.swift
+native-ios/Sources/LoginInfo.swift
+native-ios/Sources/LoginView.swift
+native-ios/Sources/CaptchaView.swift
+native-ios/Sources/AccountSelfView.swift
+native-ios/Sources/DebugHarness.swift
+native-mac/Sources/MacChkView.swift
+native-mac/Sources/MacCmpView.swift
+native-mac/Sources/MacTools.swift
+native-mac/Sources/MacSupport.swift
