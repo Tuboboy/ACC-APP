@@ -1,65 +1,56 @@
 #!/bin/bash
-# 本机（Mac）一键出未签名 ipa，不需要开发者证书、不需要云构建
-#
-#   bash scripts/build-ios-local.sh                 # 版本号读 native-ios/project.yml
-#   bash scripts/build-ios-local.sh 3.2.0 320       # 指定版本与 build 号
-#   bash scripts/build-ios-local.sh 3.2.0 320 "更新说明"   # 顺带写进 version.json
-#
-# 产物：out/ACC-<版本>-native-unsigned.ipa + .sha256；同时刷新 native-ios/version.json（App 内检查更新用）
+# 在 Mac 本机编译 iOS 原生包（不签名 ipa），等价于 .github/workflows/ios-native.yml
+# 用法：bash scripts/build-ios-local.sh            # 产物在 build/
+# 注意：Xcode 需要访问 ~/Library/Developer 与系统 SDK，若用沙箱 shell 执行会卡住，需在普通终端/提权下跑。
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROJ="$ROOT/native-ios"
-OUT="$ROOT/out"
-BUILD="$PROJ/build"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+IOS="$ROOT/native-ios"
+OUT="$ROOT/build"
+mkdir -p "$OUT"
 
-VERSION="${1:-$(awk -F'"' '/MARKETING_VERSION/{print $2; exit}' "$PROJ/project.yml")}"
-BUILDNO="${2:-$(awk -F'"' '/CURRENT_PROJECT_VERSION/{print $2; exit}' "$PROJ/project.yml")}"
-NOTES="${3:-}"
-IPA="$OUT/ACC-${VERSION}-native-unsigned.ipa"
-
-# 1. 找 XcodeGen：优先 PATH，其次工程内 .tools，最后 /tmp/xgen
+# 1) xcodegen
 XG="$(command -v xcodegen || true)"
-[ -z "$XG" ] && [ -x "$ROOT/.tools/xcodegen/bin/xcodegen" ] && XG="$ROOT/.tools/xcodegen/bin/xcodegen"
-[ -z "$XG" ] && [ -x /tmp/xgen/xcodegen/bin/xcodegen ] && XG=/tmp/xgen/xcodegen/bin/xcodegen
 if [ -z "$XG" ]; then
-  echo "找不到 xcodegen。安装方式（任选其一）："
+  for c in /opt/homebrew/bin/xcodegen /usr/local/bin/xcodegen "$HOME/.local/bin/xcodegen"; do
+    [ -x "$c" ] && XG="$c" && break
+  done
+fi
+if [ -z "$XG" ] && [ -x "/tmp/xg/xcodegen/bin/xcodegen" ]; then XG="/tmp/xg/xcodegen/bin/xcodegen"; fi
+if [ -z "$XG" ]; then
+  echo "没找到 xcodegen。装法二选一："
   echo "  brew install xcodegen"
-  echo "  或下载 release 后解压到 $ROOT/.tools/xcodegen/bin/xcodegen"
+  echo "  或下载 https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip 解压后用 bin/xcodegen"
   exit 1
 fi
-xattr -dr com.apple.quarantine "$(dirname "$(dirname "$XG")")" 2>/dev/null || true
+echo "xcodegen: $XG"
 
-echo "==> XcodeGen: $("$XG" --version 2>/dev/null || echo unknown)"
-echo "==> 版本: $VERSION ($BUILDNO)"
+# 2) 生成工程
+cd "$IOS"
+"$XG" generate --spec project.yml
 
-cd "$PROJ"
-/usr/bin/sed -i '' -E "s/^([[:space:]]*MARKETING_VERSION:).*/\1 \"$VERSION\"/" project.yml
-/usr/bin/sed -i '' -E "s/^([[:space:]]*CURRENT_PROJECT_VERSION:).*/\1 \"$BUILDNO\"/" project.yml
-grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" project.yml | sed "s/^/    /"
-
-echo "==> 生成 Xcode 工程"
-"$XG" generate --spec project.yml >/dev/null
-
-echo "==> 编译归档（未签名）"
-mkdir -p "$BUILD"
-rm -rf "$BUILD/ACC.xcarchive" "$BUILD/DerivedData"
-xcodebuild -project ACCNative.xcodeproj -scheme ACCNative \
-  -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-  -archivePath "$BUILD/ACC.xcarchive" -derivedDataPath "$BUILD/DerivedData" \
+# 3) 编译归档（不签名）
+VER=$(grep -m1 'MARKETING_VERSION' project.yml | sed 's/.*"\(.*\)".*/\1/')
+BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION' project.yml | sed 's/.*"\(.*\)".*/\1/')
+echo "版本：$VER ($BUILD)"
+rm -rf "$OUT/ACC.xcarchive" "$OUT/Payload"
+xcodebuild -project ACCNative.xcodeproj \
+  -scheme ACCNative -configuration Release \
+  -sdk iphoneos -destination 'generic/platform=iOS' \
+  -archivePath "$OUT/ACC.xcarchive" \
+  -derivedDataPath "$OUT/dd" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-  archive > "$BUILD/xcodebuild.log" 2>&1 || { tail -40 "$BUILD/xcodebuild.log"; exit 1; }
+  archive | tail -3
 
-APP="$BUILD/ACC.xcarchive/Products/Applications/ACCNative.app"
-[ -d "$APP" ] || { echo "归档里没有 .app：$APP"; exit 1; }
-grep -q 'ARCHIVE SUCCEEDED' "$BUILD/xcodebuild.log" && echo "    ARCHIVE SUCCEEDED"
+# 4) 打包 ipa
+APP=$(find "$OUT/ACC.xcarchive/Products/Applications" -maxdepth 1 -name '*.app' | head -1)
+[ -n "$APP" ] || { echo "没找到 .app"; exit 1; }
+PKG_VER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
+PKG_BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")
+echo "包内版本：$PKG_VER ($PKG_BUILD)"
+[ "$PKG_VER" = "$VER" ] || { echo "包内版本和 project.yml 不一致，别发包"; exit 1; }
 
-echo "==> 打包 ipa"
-rm -rf "$BUILD/pkg" && mkdir -p "$BUILD/pkg/Payload" "$OUT"
-cp -R "$APP" "$BUILD/pkg/Payload/"
-( cd "$BUILD/pkg" && zip -qry "$IPA" Payload )
-
-echo "==> 校验"
-python3 "$ROOT/scripts/ipa-verify.py" "$IPA" "$PROJ/version.json" "$NOTES"
-
-echo "==> 完成：$IPA"
+mkdir -p "$OUT/Payload" && cp -R "$APP" "$OUT/Payload/"
+cd "$OUT" && zip -qry "ACC-$VER-unsigned.ipa" Payload
+cp "ACC-$VER-unsigned.ipa" "ACC-$VER-trollstore.tipa"
+ls -lh "$OUT/ACC-$VER-unsigned.ipa" "$OUT/ACC-$VER-trollstore.tipa"

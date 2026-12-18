@@ -1,9 +1,9 @@
 {
-  "version": "3.10.4",
-  "build": "3104",
+  "version": "3.10.5",
+  "build": "3105",
   "asset": "ACC-3.10.3-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.10.4-native/ACC-3.10.4-unsigned.ipa",
-  "size": 4967423,
-  "sha256": "8ce8151fd6b760b8ca0b17b19cbe08d6954b4416619ce8e075e3947a5121a7d2",
-  "notes": "1. 问题清单 Word / 报告 Word 自动存到 App 分类目录，点开即可在 App 内预览。\n2. 设置新增「文件管理」：问题清单 / 报告 / 安装包分类管理，支持预览、另存为、删除、清空；历史安装包与定时清理并入其中。"
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.10.5-native/ACC-3.10.5-unsigned.ipa",
+  "size": 4887021,
+  "sha256": "68286d3b8d4f30cb7bcc74fa2088570e4e69e31a1c3a6b892dee06afa05fc224",
+  "notes": "1. 「文件管理」提为独立 Tab（附表核查 / 报告核对 / 文件管理 / 设置）。\n2. 问题清单、报告自动存到 App 分类目录，可在 App 内预览、另存为、删除、清空；安装包与定时清理一并放在文件管理。"
 }
