@@ -1,9 +1,9 @@
 {
-  "version": "3.10.5",
-  "build": "3105",
+  "version": "3.11.0",
+  "build": "3110",
   "asset": "ACC-3.10.3-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.10.5-native/ACC-3.10.5-unsigned.ipa",
-  "size": 4887021,
-  "sha256": "68286d3b8d4f30cb7bcc74fa2088570e4e69e31a1c3a6b892dee06afa05fc224",
-  "notes": "1. 「文件管理」提为独立 Tab（附表核查 / 报告核对 / 文件管理 / 设置）。\n2. 问题清单、报告自动存到 App 分类目录，可在 App 内预览、另存为、删除、清空；安装包与定时清理一并放在文件管理。"
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.11.0-native/ACC-3.11.0-unsigned.ipa",
+  "size": 4976595,
+  "sha256": "efe71c7b918a8bc9d52965fafd4977bfad28e2fbee4723ecf2ed96a5a48c0000",
+  "notes": "1. Word / Excel 预览按文档真实排版渲染（字体、字号、行距、首行缩进、对齐、表格边框与合并列），支持双指放大。\n2. 预览页自带「关闭」按钮，不会再关不掉。\n3. 保存成功提示改为浮窗。"
 }
