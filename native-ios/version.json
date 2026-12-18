@@ -1,10 +1,10 @@
 {
-  "version": "3.13.9",
-  "build": 3139,
-  "asset": "ACC-3.13.9-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.9-native/ACC-3.13.9-unsigned.ipa",
-  "size": 5489643,
-  "sha256": "34626cfc88b5b8a27964902f07da251661529de57546ffe7154e57edea76b78d",
-  "notes": "3.13.9：报告核对载入提示、导出结果存文件管理「报告核对结果」，分类标签不再截断。",
-  "releaseId": 487455230
+  "version": "3.13.10",
+  "build": "3140",
+  "asset": "ACC-3.13.10-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.10-native/ACC-3.13.10-unsigned.ipa",
+  "size": 5520963,
+  "sha256": "a45d14bcfd3e9a856fe7cc5a307120e98d7fc9abf9bfbbccc367186f1ff7479e",
+  "notes": "文件管理合并「核查结果」并新增「附表」；附表核查可从文件管理选表；报告核对支持仅通过的核查历史选表",
+  "releaseId": 487462167
 }
