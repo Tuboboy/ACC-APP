@@ -175,7 +175,10 @@ struct TabsHost: View {
             Tab("报告核对", systemImage: "doc.text.magnifyingglass", value: 1) {
                 CmpView()
             }
-            Tab("设置", systemImage: "gearshape.fill", value: 2) {
+            Tab("文件管理", systemImage: "folder.fill", value: 2) {
+                NavigationStack { FilesView() }
+            }
+            Tab("设置", systemImage: "gearshape.fill", value: 3) {
                 SettingsView()
             }
         }
@@ -194,6 +197,11 @@ struct TabsHost: View {
                     .transition(.opacity)
             }
             if app.tab == 2 {
+                NavigationStack { FilesView() }
+                    .padding(.bottom, MainTabBar.height)
+                    .transition(.opacity)
+            }
+            if app.tab == 3 {
                 SettingsView()
                     .padding(.bottom, MainTabBar.height)
                     .transition(.opacity)
@@ -217,7 +225,8 @@ struct MainTabBar: View {
         HStack(spacing: 2) {
             item(0, "附表核查", "square.stack.3d.up.fill")
             item(1, "报告核对", "doc.text.magnifyingglass")
-            item(2, "设置", "gearshape.fill")
+            item(2, "文件管理", "folder.fill")
+            item(3, "设置", "gearshape.fill")
         }
         .padding(.horizontal, 8)
         .frame(maxWidth: .infinity)

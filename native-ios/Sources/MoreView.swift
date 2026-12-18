@@ -103,9 +103,6 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
 
-                    SheetLink(title: "文件管理", symbol: "folder") {
-                        FilesView()
-                    }
 
                     Button {
                         Haptics.light()
