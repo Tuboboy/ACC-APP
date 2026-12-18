@@ -1,10 +1,10 @@
 {
-  "version": "3.13.11",
-  "build": "3141",
-  "asset": "ACC-3.13.11-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.11-native/ACC-3.13.11-unsigned.ipa",
-  "size": 5524088,
-  "sha256": "6fe6d54ff8904d61c08784545c4b079dd515e578454f9408f8d8c8b15b60b1f4",
-  "notes": "Word 预览显示页眉页脚；支持页眉里的文字/图片水印",
-  "releaseId": 487470880
+  "version": "3.13.12",
+  "build": "3142",
+  "asset": "ACC-3.13.12-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.12-native/ACC-3.13.12-unsigned.ipa",
+  "size": 5529459,
+  "sha256": "c160fc7a9383f3e241d5486720c70eac120d21310cc4ed7ca31877f6dffb050c",
+  "notes": "文件管理·核查结果：来源备注改为时间后的小标签，长文件名不再挤掉备注",
+  "releaseId": 487481236
 }
