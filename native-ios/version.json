@@ -1,9 +1,9 @@
 {
-  "version": "3.10.2",
-  "build": "3102",
-  "asset": "ACC-3.10.2-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.10.2-native/ACC-3.10.2-unsigned.ipa",
-  "size": 4877751,
-  "sha256": "6236a8f5ae097d78e25431daabe4766be041cf5442e87b3a0739be30c337f652",
-  "notes": "附表核查的二级页面（核查记录、送审金额一致性、一键生成报告）改为卡片式弹出，可下拉或点关闭退出；核查记录页把「选择」移到右上角、取消刷新按钮，刷新改用下拉。"
+  "version": "3.10.3",
+  "build": "3103",
+  "asset": "ACC-3.10.3-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.10.3-native/ACC-3.10.3-unsigned.ipa",
+  "size": 4919660,
+  "sha256": "f2a188adbba7d3558555a4a05abe597e89a5e2d214b688280854f81d479d9c3a",
+  "notes": "报告页把「还缺什么」提示移到生成按钮正上方，点生成时红色报错就地覆盖该提示；设置里新增「历史安装包」，可查看本地 ipa、单条删除/分享、全部清理，并支持定时清理（保留 3/7/15/30 天）。"
 }
