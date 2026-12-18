@@ -1,9 +1,10 @@
 {
-  "version": "3.13.0",
-  "build": "3130",
+  "version": "3.13.1",
+  "build": 3131,
   "asset": "ACC-3.13.0-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.0-native/ACC-3.13.0-unsigned.ipa",
-  "size": 5408008,
-  "sha256": "b270ab40c7ad13884342627c857ece530a80e09eb3442100ebdbc21b14021421",
-  "notes": "1. 一键生成报告：附件1~9 不再是 9 行标题，改为按附表原件出真实表格——施工/设计/监理汇总对比表、建设工程造价确认表、甲供/乙供物资明细表、规模情况表、审计费计算表（都带表头、合计行、千分位两位小数）。\n2. 附件自动分页：明细类表格自动切横向页，重要事项承诺书回竖版、每份单独一页。\n3. Word 预览：横竖页混排时按最宽一页缩放，横向页不再被裁掉。\n4. 报告文号括号改为〔〕，iOS 上不再显示成点号。"
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.1-native/ACC-3.13.1-unsigned.ipa",
+  "size": 5417080,
+  "sha256": "0c5cfaac1a96edbc62118486c60e5a582a59170ae0d3951b2bdf18a711e12887",
+  "notes": "Word 预览：自研 A4 分页（表格跨页拆行、续页重复表头）+ 表格框线兜底；导出的 docx 每个单元格补四边框线",
+  "releaseId": 487334685
 }
