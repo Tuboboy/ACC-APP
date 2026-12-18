@@ -69,9 +69,11 @@ struct RootView: View {
                     .zIndex(9)
             }
         }
-        .sheet(item: $preview.item) { it in
-            QuickLookView(url: it.url)
-                .ignoresSafeArea()
+        .overlay(alignment: .bottom) {
+            ToastLayer(bottom: app.phase == .ready && !app.webMode ? 118 : 34)
+        }
+        .fullScreenCover(item: $preview.item) { it in
+            PreviewScreen(item: it)
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .preferredColorScheme(app.theme == "dark" ? .dark : (app.theme == "light" ? .light : nil))
