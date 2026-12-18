@@ -1,10 +1,10 @@
 {
-  "version": "3.13.5",
-  "build": 3135,
-  "asset": "ACC-3.13.5-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.5-native/ACC-3.13.5-unsigned.ipa",
-  "size": 5461750,
-  "sha256": "3507b762e50d0dc08cbe0fba1e8afd1c12dcfafac648368ff17fc30051cb5570",
-  "notes": "3.13.5：核查记录详情改由核查记录弹层内自弹，修复取消导出后返回主界面才弹出判定结果页。",
-  "releaseId": 487389664
+  "version": "3.13.6",
+  "build": 3136,
+  "asset": "ACC-3.13.6-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.6-native/ACC-3.13.6-unsigned.ipa",
+  "size": 5481824,
+  "sha256": "334b7e7648c22dadeda086cc8b21b41e63626c803fbc59bd37ba974bb8465dd7",
+  "notes": "3.13.6：报告核对选文件改为 App 内文件列表优先，修复进入文件管理器点不中文件。",
+  "releaseId": 487429450
 }
