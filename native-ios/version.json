@@ -1,10 +1,10 @@
 {
-  "version": "3.13.6",
-  "build": 3136,
-  "asset": "ACC-3.13.6-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.6-native/ACC-3.13.6-unsigned.ipa",
-  "size": 5481824,
-  "sha256": "334b7e7648c22dadeda086cc8b21b41e63626c803fbc59bd37ba974bb8465dd7",
-  "notes": "3.13.6：报告核对选文件改为 App 内文件列表优先，修复进入文件管理器点不中文件。",
-  "releaseId": 487429450
+  "version": "3.13.7",
+  "build": 3137,
+  "asset": "ACC-3.13.7-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.7-native/ACC-3.13.7-unsigned.ipa",
+  "size": 5487791,
+  "sha256": "8a6e62d75cfcc21bac8b969416170a78d3f20d3f23161bb1b4465646aad5f444",
+  "notes": "3.13.7：修复报告核对里文件选择器点文件没反应（改用 UIKit 选择器 + asCopy）。",
+  "releaseId": 487435196
 }
