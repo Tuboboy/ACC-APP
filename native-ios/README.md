@@ -117,3 +117,18 @@ native-ios/
 - 登录页断网时状态点立刻变红，显示「网络未连接，请检查飞行模式」，服务端版本同步为「未连接」。
 - 退出登录回到登录页不再误显示「未连接」，状态统一由 `/api/ping` 驱动。
 - 启用本机编译：`scripts/build-ios-local.sh` 一键出未签名 ipa。
+
+## 出包策略（默认约定）
+
+**优先本机编译，Mac 不在线才走云编译。**
+
+```bash
+bash scripts/build-ios.sh            # 自动：macOS + Xcode → 本地；否则 → GitHub Actions
+bash scripts/build-ios.sh --local    # 强制本地
+bash scripts/build-ios.sh --cloud    # 强制云编译
+```
+
+- 本地：`scripts/build-ios-local.sh`（xcodegen → xcodebuild archive → 打包 ipa），几十秒出包，产物在 `build/`。
+  必须在普通终端跑，受限沙箱里 Xcode 会卡住不产出。
+- 云：触发 `.github/workflows/ios-native.yml`（macos-15 runner），轮询到完成后自动下载产物并按 `project.yml` 版本改名。
+- 两条路都会核对包内 `CFBundleShortVersionString` 必须等于 `project.yml` 的 `MARKETING_VERSION`，不一致直接报错，不发包。
