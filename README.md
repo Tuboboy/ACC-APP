@@ -13,7 +13,7 @@
 | iPhone / iPad | `native-ios/` | SwiftUI + WKWebView（原生，无 Capacitor） | `com.acc.tb` | 爱查查 | iOS 16.0 | 1.0.0 (1) |
 | Mac | `native-mac/` | SwiftUI + WKWebView（原生） | `com.acc.mac` | 爱查查 | macOS 13.0 | 1.0.0 (1) |
 | Android | `android/` | Capacitor 9 壳 + WebView | `cn.acc.aisj` | ACC核查 | Android 7.0（minSdk 24，compileSdk 37） | 1.0.0-beta |
-| Windows | （待建设） | —— | —— | —— | —— | —— |
+| Windows | `desktop-electron/` | Electron 壳 + Chromium WebView | `com.acc.desktop` | ACC核查 | Windows 10/11（x64） | 1.0.0-beta |
 
 - `ios/` 为早期 Capacitor iOS 壳工程，仅作历史保留；当前 iOS 线上以 `native-ios/` 为准。
 - `www/index.html` 是线上站点不可达时的本地兜底启动选路页。

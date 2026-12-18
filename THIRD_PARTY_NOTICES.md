@@ -57,7 +57,19 @@ MIT 许可证要点：版权与许可声明须随副本保留；按“现状”�
 
 构建期依赖不构成对最终安装包的再分发义务；如另行分发 CLI 或工具链源码，需保留其许可证与归属声明。
 
-## 四、Apple 系统框架
+## 四、Electron 运行时（Windows 桌面壳 · MIT）
+
+来源：OpenJS Foundation — <https://github.com/electron/electron>，官网 <https://electronjs.org>
+许可证：MIT License（Copyright © Electron contributors；内含 Chromium 与 Node.js，分别遵循其各自许可证）
+
+| 组件 | 用途 |
+| --- | --- |
+| `electron` | Windows 桌面壳运行时、窗口与 Chromium 渲染基座 |
+| `electron-builder` | 打包 NSIS 安装包与便携 exe（构建期工具） |
+
+Electron MIT 要点：版权与许可声明须随副本保留；按“现状”提供，不提供担保。Chromium 采用 BSD 类宽松许可证，Node.js 采用 MIT 许可证，其归属声明随运行时分发。
+
+## 五、Apple 系统框架
 
 iOS / macOS 客户端使用的系统框架（SwiftUI、WebKit、WKWebView、QuickLook、Foundation、Network 等）
 随 Apple SDK 提供，遵循 Apple SDK License Agreement，不在本文件单独列示。
