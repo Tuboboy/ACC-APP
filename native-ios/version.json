@@ -1,10 +1,10 @@
 {
-  "version": "3.13.3",
-  "build": 3133,
-  "asset": "ACC-3.13.3-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.3-native/ACC-3.13.3-unsigned.ipa",
-  "size": 5450028,
-  "sha256": "b982cab124f415c139c859f680baa79b488618c2debe5b3c278a310c95d3a9a7",
-  "notes": "设置-关于新增「开源许可」页：列出 App 内使用的 docx-preview、JSZip、pako、SheetJS Community Edition，含各自版本、许可类型、版权归属、用途说明、项目主页与许可证全文，便于合规查阅。",
-  "releaseId": 487371081
+  "version": "3.13.4",
+  "build": 3134,
+  "asset": "ACC-3.13.4-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.4-native/ACC-3.13.4-unsigned.ipa",
+  "size": 5451240,
+  "sha256": "b6f5c15873f0b0360032ed5ade46b450be7f8b1b2fa3a5432b240c4d193fe8d4",
+  "notes": "1. 修掉「在核查记录里点导出、退回主界面后莫名弹出问题清单预览」：导出成功后只提示已存到文件管理，不再自动打开预览。\n2. 核查记录与本次结果的导出菜单里，「导出 Excel」改成「导出原件」，导出服务器上保存的上传附表原件。",
+  "releaseId": 487386913
 }
