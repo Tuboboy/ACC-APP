@@ -28,6 +28,9 @@ targets:
       - path: ../native-ios/Sources/ChkNativeRunner.swift
       - path: ../native-ios/Sources/DocxWrite.swift
       - path: ../native-ios/Sources/ReportDoc.swift
+      - path: ../native-ios/Sources/ReportAnnex.swift
+      - path: ../native-ios/Sources/FileStore.swift
+      - path: ../native-ios/Sources/Toast.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.acc.mac

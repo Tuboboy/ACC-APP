@@ -1,10 +1,10 @@
 {
-  "version": "3.13.12",
-  "build": "3142",
-  "asset": "ACC-3.13.12-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.12-native/ACC-3.13.12-unsigned.ipa",
-  "size": 5529459,
-  "sha256": "c160fc7a9383f3e241d5486720c70eac120d21310cc4ed7ca31877f6dffb050c",
-  "notes": "文件管理·核查结果：来源备注改为时间后的小标签，长文件名不再挤掉备注",
-  "releaseId": 487481236
+  "version": "3.13.13",
+  "build": "3143",
+  "asset": "ACC-3.13.13-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.13-native/ACC-3.13.13-unsigned.ipa",
+  "size": 5532827,
+  "sha256": "9caa83949ef6fd8fabe86f9cfb4124c46f3d907eb69a0f00ee8418caa2ff1823",
+  "notes": "导出问题清单、附表原件、核对结论与核查记录统一按附表项目名命名（项目名等N个项目）",
+  "releaseId": 487519736
 }
