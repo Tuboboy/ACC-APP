@@ -1,10 +1,10 @@
 {
-  "version": "3.13.7",
-  "build": 3137,
-  "asset": "ACC-3.13.7-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.7-native/ACC-3.13.7-unsigned.ipa",
-  "size": 5487791,
-  "sha256": "8a6e62d75cfcc21bac8b969416170a78d3f20d3f23161bb1b4465646aad5f444",
-  "notes": "3.13.7：修复报告核对里文件选择器点文件没反应（改用 UIKit 选择器 + asCopy）。",
-  "releaseId": 487435196
+  "version": "3.13.8",
+  "build": 3138,
+  "asset": "ACC-3.13.8-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.8-native/ACC-3.13.8-unsigned.ipa",
+  "size": 5487905,
+  "sha256": "b2461e7af95f66ab93dbfa54fb3a8effbf64d8abec658bbd0ca2e167c6ac580a",
+  "notes": "3.13.8：报告核对载入提示更准确；导出结果直存文件管理的「报告核对结果」。",
+  "releaseId": 487454208
 }
