@@ -9,8 +9,8 @@ settings:
   base:
     SWIFT_VERSION: "5.9"
     MACOSX_DEPLOYMENT_TARGET: "13.0"
-    MARKETING_VERSION: "1.1.0"
-    CURRENT_PROJECT_VERSION: "110"
+    MARKETING_VERSION: "1.2.0"
+    CURRENT_PROJECT_VERSION: "120"
     CODE_SIGN_IDENTITY: ""
     CODE_SIGNING_REQUIRED: "NO"
     CODE_SIGNING_ALLOWED: "NO"
@@ -23,6 +23,7 @@ targets:
     platform: macOS
     sources:
       - path: Sources
+      - path: Resources
       - path: ../native-ios/Sources/ChkEngine
       - path: ../native-ios/Sources/ChkModel.swift
       - path: ../native-ios/Sources/ChkNativeRunner.swift
@@ -40,6 +41,7 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         INFOPLIST_KEY_NSHumanReadableCopyright: 爱查查 ACC核查
         SWIFT_EMIT_LOC_STRINGS: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ARCHS: "$(ARCHS_STANDARD)"
         ONLY_ACTIVE_ARCH: NO
     scheme:

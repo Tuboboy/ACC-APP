@@ -75,6 +75,10 @@ struct RootView: View {
         .fullScreenCover(item: $preview.item) { it in
             PreviewScreen(item: it)
         }
+        .onReceive(NotificationCenter.default.publisher(for: ImportCenter.doneNote)) { _ in
+            // 分享进来的文件已落盘，直接带到「文件管理」让用户看到
+            app.select(tab: 2)
+        }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .preferredColorScheme(app.theme == "dark" ? .dark : (app.theme == "light" ? .light : nil))
         .animation(.easeOut(duration: 0.2), value: app.phase)

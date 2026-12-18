@@ -20,6 +20,7 @@
 		4ABE3F2BBB1CE53EB8D583B0 /* ChkModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4890DE741C23C8B5B20FBAB8 /* ChkModel.swift */; };
 		689DE00B428E1B32EB6601D3 /* ChkNativeRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 598EB308623B901504160E5B /* ChkNativeRunner.swift */; };
 		6F6C764CCC86099EC0688CC2 /* ReportAnnex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 981539C9C6A0215A3A21FA73 /* ReportAnnex.swift */; };
+		74D55FBC20A4DCB2F1BF299A /* MacCmpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0EBF01CC102BCBEB8E2377 /* MacCmpView.swift */; };
 		A875BE873FE041811392A39F /* MacTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85D560FA7AF2A2F00B9C88BD /* MacTools.swift */; };
 		B13E1560F99304E9683D0CB3 /* RepData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 865EBA6904D99F6C4AFDE912 /* RepData.swift */; };
 		B9F5D0A4C05CB76BD777221F /* MacRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A130885E337FCD0BC25F4AE /* MacRootView.swift */; };
@@ -29,6 +30,7 @@
 		D51B7C996C576AC681EF0FFB /* Toast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F7F90F696957F47C93766B0 /* Toast.swift */; };
 		D6089F4774A0CCF37EC2B16A /* ChkEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E77C86B1DE755B4115FA2F /* ChkEngine.swift */; };
 		D740B6CDCE5129031C0FEE56 /* XLSX.swift in Sources */ = {isa = PBXBuildFile; fileRef = E724C3719ECCF2241029BC49 /* XLSX.swift */; };
+		EBA389C656012B58436EBD6C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 76322BB1C14EE536A37743E7 /* Assets.xcassets */; };
 		F28A425B3194E44C1AD8B57A /* ChkChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AC0694D1E7389CF0394D929 /* ChkChecks.swift */; };
 		F3B8045A33F7583C88393076 /* FileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 224AB3A827E4AB2933846D4C /* FileStore.swift */; };
 /* End PBXBuildFile section */
@@ -51,12 +53,14 @@
 		6577F40CBC0C6E163E8EC88A /* MacBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBridge.swift; sourceTree = "<group>"; };
 		69A1B2031BE6FF76370CB4EA /* Zip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Zip.swift; sourceTree = "<group>"; };
 		6AA58FC43A01B182A940900B /* ChkChecks2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChkChecks2.swift; sourceTree = "<group>"; };
+		76322BB1C14EE536A37743E7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		7DD5189427B495988B407D3E /* ChkSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChkSpec.swift; sourceTree = "<group>"; };
 		85D560FA7AF2A2F00B9C88BD /* MacTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTools.swift; sourceTree = "<group>"; };
 		865EBA6904D99F6C4AFDE912 /* RepData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepData.swift; sourceTree = "<group>"; };
 		981539C9C6A0215A3A21FA73 /* ReportAnnex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportAnnex.swift; sourceTree = "<group>"; };
 		C879CB08652AEB6C025444CB /* MacChkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacChkView.swift; sourceTree = "<group>"; };
 		D76DB6C3A945BC6485A4EDAC /* DocxReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocxReader.swift; sourceTree = "<group>"; };
+		DD0EBF01CC102BCBEB8E2377 /* MacCmpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacCmpView.swift; sourceTree = "<group>"; };
 		E724C3719ECCF2241029BC49 /* XLSX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XLSX.swift; sourceTree = "<group>"; };
 		F066AC3AEE3F5670763421F8 /* MacSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSupport.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -85,6 +89,7 @@
 				3C20D77FE94D3B0DE68028D3 /* ACCMacApp.swift */,
 				6577F40CBC0C6E163E8EC88A /* MacBridge.swift */,
 				C879CB08652AEB6C025444CB /* MacChkView.swift */,
+				DD0EBF01CC102BCBEB8E2377 /* MacCmpView.swift */,
 				300D1CC4FB2C40CEBC32C697 /* MacNet.swift */,
 				3A130885E337FCD0BC25F4AE /* MacRootView.swift */,
 				F066AC3AEE3F5670763421F8 /* MacSupport.swift */,
@@ -92,6 +97,14 @@
 				0D381DA008703924125296B2 /* MacWeb.swift */,
 			);
 			path = Sources;
+			sourceTree = "<group>";
+		};
+		3A6933EA2C23ED20E87FD9A2 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				76322BB1C14EE536A37743E7 /* Assets.xcassets */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		9D9BAA1087FA3021C9335560 /* Sources */ = {
@@ -129,6 +142,7 @@
 			isa = PBXGroup;
 			children = (
 				20283757E0659C5F1234AA28 /* acc-repo */,
+				3A6933EA2C23ED20E87FD9A2 /* Resources */,
 				344D6988687648012F5100D0 /* Sources */,
 				F54EFC15BC22C4CB450F0D24 /* Products */,
 			);
@@ -150,6 +164,7 @@
 			buildConfigurationList = 2A6F66B9B56ED115F7D9C69B /* Build configuration list for PBXNativeTarget "ACCMac" */;
 			buildPhases = (
 				D6413FD8499743FACFC3FAA3 /* Sources */,
+				52C6DD514FA8C5EFB52FBAA8 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -192,6 +207,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		52C6DD514FA8C5EFB52FBAA8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EBA389C656012B58436EBD6C /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		D6413FD8499743FACFC3FAA3 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -210,6 +236,7 @@
 				4672698C4BA715993277B9F6 /* Inflate.swift in Sources */,
 				158CFEF9EEEE842BE6A3103A /* MacBridge.swift in Sources */,
 				24560A4B020C1CC3FB982DBC /* MacChkView.swift in Sources */,
+				74D55FBC20A4DCB2F1BF299A /* MacCmpView.swift in Sources */,
 				1763D2C91F9AE1217A54651E /* MacNet.swift in Sources */,
 				B9F5D0A4C05CB76BD777221F /* MacRootView.swift in Sources */,
 				4523C9972EB0E283E77AB2BD /* MacSupport.swift in Sources */,
@@ -286,7 +313,7 @@
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 110;
+				CURRENT_PROJECT_VERSION = 120;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -307,7 +334,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -378,7 +405,7 @@
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 110;
+				CURRENT_PROJECT_VERSION = 120;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -393,7 +420,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

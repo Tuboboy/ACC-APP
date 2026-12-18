@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct ACCNativeApp: App {
     @StateObject private var app = AppModel()
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
         WindowGroup {
@@ -28,6 +29,24 @@ struct ACCNativeApp: App {
             }
             .environmentObject(app)
             .tint(Color(red: 0.12, green: 0.42, blue: 0.92))
+            .onOpenURL { url in
+                // 从别的 App「分享 → 爱查查」或「用爱查查打开」进来的文件
+                guard url.isFileURL else { return }
+                ImportCenter.shared.receive([url])
+            }
         }
+    }
+}
+
+/// 冷启动时系统通过 App 代理投递文档，交给 ImportCenter 统一收件
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ app: UIApplication,
+                     open url: URL,
+                     options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
+        guard url.isFileURL else { return false }
+        Task { @MainActor in
+            ImportCenter.shared.receive([url])
+        }
+        return true
     }
 }

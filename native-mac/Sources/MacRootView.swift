@@ -2,12 +2,13 @@ import SwiftUI
 import AppKit
 
 enum MacTab: String, CaseIterable, Identifiable {
-    case chk, web, diag, pkgs, about
+    case chk, cmp, web, diag, pkgs, about
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .chk: return "附表核查"
+        case .cmp: return "报告核对"
         case .web: return "爱查查（网页版）"
         case .diag: return "连接诊断"
         case .pkgs: return "历史安装包"
@@ -18,6 +19,7 @@ enum MacTab: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .chk: return "doc.text.magnifyingglass"
+        case .cmp: return "doc.text.badge.checkmark"
         case .web: return "checkmark.seal"
         case .diag: return "antenna.radiowaves.left.and.right"
         case .pkgs: return "shippingbox"
@@ -38,6 +40,8 @@ struct MacRootView: View {
                 Section("工作") {
                     Label(MacTab.chk.title, systemImage: MacTab.chk.symbol)
                         .tag(MacTab.chk)
+                    Label(MacTab.cmp.title, systemImage: MacTab.cmp.symbol)
+                        .tag(MacTab.cmp)
                     Label(MacTab.web.title, systemImage: MacTab.web.symbol)
                         .tag(MacTab.web)
                     Label(MacTab.diag.title, systemImage: MacTab.diag.symbol)
@@ -56,6 +60,8 @@ struct MacRootView: View {
             switch tab ?? .chk {
             case .chk:
                 MacChkPane()
+            case .cmp:
+                MacCmpPane()
             case .web:
                 WebPane(net: net, web: web)
             case .diag:
