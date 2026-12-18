@@ -1,10 +1,10 @@
 {
-  "version": "3.13.2",
-  "build": 3132,
-  "asset": "ACC-3.13.2-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.2-native/ACC-3.13.2-unsigned.ipa",
-  "size": 5419489,
-  "sha256": "f2650e6a968dbb340214cfe87cf337a809861030f8d06587caba01c62debee96",
-  "notes": "1. 大文件（5MB 以上）Word 预览不再白屏：拆表只复制当前页需要的行，2187 行表格排版耗时降到原来的 1/5。\n2. 分页改成逐节异步处理，底部显示「正在排版 N 页…」，不再整页卡死。\n3. 修正缩放坐标系，分页不再出现一页塞两倍行、内容溢出的情况。\n4. 分页过程出错自动退回不分页原样显示；25 秒没出页会先切系统渲染，保证一定有内容。",
-  "releaseId": 487367234
+  "version": "3.13.3",
+  "build": 3133,
+  "asset": "ACC-3.13.3-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v3.13.3-native/ACC-3.13.3-unsigned.ipa",
+  "size": 5450028,
+  "sha256": "b982cab124f415c139c859f680baa79b488618c2debe5b3c278a310c95d3a9a7",
+  "notes": "设置-关于新增「开源许可」页：列出 App 内使用的 docx-preview、JSZip、pako、SheetJS Community Edition，含各自版本、许可类型、版权归属、用途说明、项目主页与许可证全文，便于合规查阅。",
+  "releaseId": 487371081
 }
