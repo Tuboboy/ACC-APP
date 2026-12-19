@@ -472,6 +472,22 @@ final class WebController: NSObject, ObservableObject {
         }
     }
 
+    /// 取当前会话 id（/api/sess 同源请求，Cookie 由 WKWebView 自动带上）
+    func fetchSid(completion: @escaping (String) -> Void) {
+        let code = """
+        try {
+          const r = await fetch('/api/sess', { credentials: 'include', cache: 'no-store' });
+          const b = await r.json();
+          return (b && b.ok && b.sid) ? String(b.sid) : '';
+        } catch (e) { return ''; }
+        """
+        webView.callAsyncJavaScript(code, arguments: [:], in: nil, in: .page) { result in
+            var sid = ""
+            if case .success(let value) = result, let s = value as? String { sid = s }
+            DispatchQueue.main.async { completion(sid) }
+        }
+    }
+
     func logout(completion: @escaping () -> Void) {
         let code = """
         try { await fetch('/api/logout', { method: 'POST', credentials: 'include' }); } catch (e) {}

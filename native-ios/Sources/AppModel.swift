@@ -343,6 +343,10 @@ final class AppModel: ObservableObject {
             needForce = false
             loginBusy = false
             phase = .ready
+            // 站点 v1.9.20x 起部分接口要求登录态：主页一就绪就把会话 id 取下来给原生请求用
+            WebController.shared.fetchSid { s in
+                if !s.isEmpty { Endpoints.updateSid(s) }
+            }
             refreshPerms()
             // 主页一就绪就把管理员会话建起来：等用户点「用户管理」时状态早已就绪
             AdminSession.shared.configure(sessionName, password: sessionPwd)
@@ -387,6 +391,7 @@ final class AppModel: ObservableObject {
             switch status {
             case 200:
                 self.sessionName = (body["name"] as? String) ?? name
+                Endpoints.updateSid((body["sid"] as? String) ?? "")
                 self.sessionPwd = pwd
                 UserDefaults.standard.set(self.sessionName, forKey: "acc.account")
                 self.needForce = false
@@ -469,6 +474,9 @@ final class AppModel: ObservableObject {
                 if st == 200 {
                     self.sessionPwd = pwd
                     WebController.shared.loadPath("/home")
+                    WebController.shared.fetchSid { s in
+                        if !s.isEmpty { Endpoints.updateSid(s) }
+                    }
                 } else {
                     self.sessionName = ""
                     self.phase = .login
@@ -499,6 +507,7 @@ final class AppModel: ObservableObject {
             switch status {
             case 200:
                 self.sessionName = (body["name"] as? String) ?? name
+                Endpoints.updateSid((body["sid"] as? String) ?? "")
                 self.sessionPwd = password
                 self.applyLoginPerms(body)
                 UserDefaults.standard.set(self.sessionName, forKey: "acc.account")

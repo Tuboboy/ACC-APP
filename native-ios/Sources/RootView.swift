@@ -8,6 +8,7 @@ struct RootView: View {
     @ObservedObject private var preview = PreviewHub.shared
     #if DEBUG
     @State private var adminRepro = false
+    @State private var autoRepGen = false
     #endif
 
     /// 附表核查与报告核对已原生化：网页只在「网页版」模式下显示，平时只当引擎用（保持加载）
@@ -78,6 +79,19 @@ struct RootView: View {
         .sheet(isPresented: $adminRepro) {
             NavigationStack { AdminCenterView() }
                 .environmentObject(app)
+        }
+        .sheet(isPresented: $autoRepGen) {
+            NavigationStack { ReportGenView() }
+                .environmentObject(app)
+        }
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("-repAuto") else { return }
+            for _ in 0..<90 {
+                if app.phase == .ready { break }
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            autoRepGen = true
         }
         #endif
         .fullScreenCover(item: $preview.item) { it in
