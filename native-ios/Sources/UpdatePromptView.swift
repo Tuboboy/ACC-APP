@@ -101,7 +101,7 @@ struct UpdatePromptView: View {
                                 Haptics.medium()
                                 updates.shareDownloaded()
                             } label: {
-                                Text("分享 / 用签名工具安装")
+                                Text(release.isTrollPackage ? "分享 / 用 TrollStore 安装" : "分享 / 用签名工具安装")
                                     .font(.system(size: 15, weight: .semibold))
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 46)
@@ -109,7 +109,9 @@ struct UpdatePromptView: View {
                                     .foregroundStyle(.white)
                             }
                             .buttonStyle(.plain)
-                            Text("未签名 ipa 需要 LCSign / Sideloadly 签名后才能安装，签名时选「覆盖安装」即可保留登录状态。")
+                            Text(release.isTrollPackage
+                                 ? "tipa 用 TrollStore 打开安装；自签版证书需勾选 App Group（group.com.acc.tb），否则分享扩展不可用。"
+                                 : "未签名 ipa 需要 LCSign / Sideloadly 签名后才能安装，签名时选「覆盖安装」即可保留登录状态；证书需勾选 App Group（group.com.acc.tb），否则分享扩展不可用。")
                                 .font(.system(size: 11))
                                 .foregroundStyle(.tertiary)
                                 .multilineTextAlignment(.center)

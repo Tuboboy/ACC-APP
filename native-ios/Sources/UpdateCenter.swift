@@ -3,6 +3,20 @@ import CryptoKit
 import Foundation
 import SwiftUI
 
+// MARK: - 安装形态
+
+extension UpdateCenter {
+    /// 巨魔版没有 embedded.mobileprovision；自签 / 侧载签名一定带描述文件。
+    static var runningTrollStore: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-fakeTroll") { return true }
+        if ProcessInfo.processInfo.arguments.contains("-fakeSigned") { return false }
+        #endif
+        return !FileManager.default.fileExists(
+            atPath: Bundle.main.bundlePath + "/embedded.mobileprovision")
+    }
+}
+
 // MARK: - 远端版本信息
 
 struct AppRelease: Identifiable, Equatable {
@@ -51,6 +65,9 @@ struct AppRelease: Identifiable, Equatable {
             URL(string: d)
         ].compactMap { $0 }
     }
+
+    /// 当前这条更新指向巨魔包吗
+    var isTrollPackage: Bool { assetName.lowercased().hasSuffix(".tipa") }
 
     /// 下载落盘名：统一 `ACC-<版本>(build <构建号>)-ios-unsigned.ipa`
     var saveName: String {
@@ -319,7 +336,7 @@ final class UpdateCenter: ObservableObject {
 
     private func applyResult(_ rel: AppRelease, silent: Bool) {
         #if DEBUG
-        print("[update] local=\(currentVersion)(\(currentBuild)) remote=\(rel.version)(\(rel.build)) newer=\(isUpdateAvailable(rel))")
+        print("[update] local=\(currentVersion)(\(currentBuild)) remote=\(rel.version)(\(rel.build)) newer=\(isUpdateAvailable(rel)) troll=\(UpdateCenter.runningTrollStore) asset=\(rel.assetName)")
         #endif
         if isUpdateAvailable(rel) {
             message = "发现新版本 " + rel.displayVersion
@@ -353,6 +370,16 @@ final class UpdateCenter: ObservableObject {
             if let n = obj["build"] as? NSNumber { b = n.intValue }
             else if let t = obj["build"] as? String { b = Int(t) ?? 0 }
             else { b = 0 }
+            let tipa = obj["tipa"] as? [String: Any]
+            if UpdateCenter.runningTrollStore, let t = tipa {
+                return AppRelease(version: v,
+                                  build: b,
+                                  notes: (obj["notes"] as? String) ?? "",
+                                  assetName: (t["asset"] as? String) ?? "ACC-\(v)(build \(b))-ios-trollstore.tipa",
+                                  size: (t["size"] as? NSNumber)?.intValue ?? 0,
+                                  remoteURL: (t["url"] as? String) ?? "",
+                                  sha256: t["sha256"] as? String)
+            }
             let asset = (obj["asset"] as? String) ?? "ACC-\(v)(build \(b))-ios-unsigned.ipa"
             return AppRelease(version: v,
                               build: b,
@@ -367,8 +394,10 @@ final class UpdateCenter: ObservableObject {
             let parsed = UpdateCenter.parseTag(tag, name: obj["name"] as? String)
             let v = parsed.version
             let assets = obj["assets"] as? [[String: Any]] ?? []
-            guard let a = assets.first(where: { ($0["name"] as? String)?.hasSuffix(".ipa") == true }),
-                  let name = a["name"] as? String else { return nil }
+            let ipa = assets.first { ($0["name"] as? String)?.lowercased().hasSuffix(".ipa") == true }
+            let tipa = assets.first { ($0["name"] as? String)?.lowercased().hasSuffix(".tipa") == true }
+            let picked = UpdateCenter.runningTrollStore ? (tipa ?? ipa) : (ipa ?? tipa)
+            guard let a = picked, let name = a["name"] as? String else { return nil }
             return AppRelease(version: v,
                               build: parsed.build,
                               notes: (obj["body"] as? String) ?? "",

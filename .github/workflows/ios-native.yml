@@ -61,8 +61,15 @@ jobs:
           cd "$RUNNER_TEMP" && zip -qry "$NAME-unsigned.ipa" Payload
           # 巨魔版：写 App Group 权限
           LDID="$(bash "$GITHUB_WORKSPACE/scripts/fetch-ldid.sh")"
-          BIN="$RUNNER_TEMP/Payload/$(basename "$APP")/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
-          "$LDID" -S"$GITHUB_WORKSPACE/native-ios/ACC-TrollStore.entitlements" "$BIN"
+          PKG_APP="$RUNNER_TEMP/Payload/$(basename "$APP")"
+          BIN="$PKG_APP/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+          ENT="$GITHUB_WORKSPACE/native-ios/ACC-TrollStore.entitlements"
+          "$LDID" -S"$ENT" "$BIN"
+          for appex in "$PKG_APP"/PlugIns/*.appex; do
+            [ -d "$appex" ] || continue
+            exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$appex/Info.plist" 2>/dev/null || true)
+            [ -n "$exe" ] && "$LDID" -S"$ENT" "$appex/$exe"
+          done
           zip -qry "$NAME-trollstore.tipa" Payload
           ls -lh "$NAME-unsigned.ipa" "$NAME-trollstore.tipa"
 

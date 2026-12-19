@@ -10,7 +10,7 @@
 
 | 端 | 工程目录 | 技术栈 | Bundle ID / applicationId | 显示名 | 最低系统 | 版本 |
 | --- | --- | --- | --- | --- | --- | --- |
-| iPhone / iPad | `native-ios/` | SwiftUI + WKWebView（原生，无 Capacitor） | `com.acc.tb` | 爱查查 | iOS 16.0 | 1.0.0 (21) |
+| iPhone / iPad | `native-ios/` | SwiftUI + WKWebView（原生，无 Capacitor） | `com.acc.tb` | 爱查查 | iOS 16.0 | 1.0.0 (22) |
 | Mac | `native-mac/` | SwiftUI + WKWebView（原生） | `com.acc.mac` | 爱查查 | macOS 13.0 | 1.0.0 (1) |
 | Android | `android/` | Capacitor 9 壳 + WebView | `cn.acc.aisj` | ACC核查 | Android 7.0（minSdk 24，compileSdk 37） | 1.0.0-beta |
 | Windows | `desktop-electron/` | Electron 壳 + Chromium WebView | `com.acc.desktop` | ACC核查 | Windows 10/11（x64） | 1.0.0-beta |
@@ -198,4 +198,7 @@ App 的原生界面、WebView / JS 桥接、壳工程、构建脚本与业务规
 ### 9. 交付形态
 
 - XcodeGen 工程 + 一键脚本出包：未签名 IPA 与 TrollStore 用 `.tipa`，包内版本与显示名、Bundle ID 由脚本校验。
-- 最低 iOS 16.0，兼容 iPhone / iPad；发布记录见 GitHub Releases（标签 `v1.0.0-ios.21` 为当前 build 21，产物名 `ACC-1.0.0(build 21)-ios-unsigned.ipa` / `ACC-1.0.0(build 21)-ios-trollstore.tipa`；早期 `v1.0.0-native*` 标签仅作历史保留）。
+- 最低 iOS 16.0，兼容 iPhone / iPad；系统分享面板内置「爱查查」分享扩展（`com.acc.tb.share`），Word 进报告、Excel 进附表、其他文件与文字/链接进附表。
+- **安装权限**：分享扩展依赖 App Group `group.com.acc.tb`。巨魔版已写入该权限；自签 / 侧载时必须在描述文件里勾选 App Group，否则扩展不可用（安装也可能失败）。每次发布的说明里都会重复这条。
+- 检查更新会按安装形态选包：带 `embedded.mobileprovision` 的自签版下载 unsigned ipa；巨魔版下载 tipa。
+- 发布记录见 GitHub Releases（标签 `v1.0.0-ios.21` 为当前 build 21，产物名 `ACC-1.0.0(build 21)-ios-unsigned.ipa` / `ACC-1.0.0(build 21)-ios-trollstore.tipa`；早期 `v1.0.0-native*` 标签仅作历史保留）。

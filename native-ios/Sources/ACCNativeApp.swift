@@ -4,6 +4,7 @@ import SwiftUI
 struct ACCNativeApp: App {
     @StateObject private var app = AppModel()
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -17,6 +18,7 @@ struct ACCNativeApp: App {
                         .onAppear {
                             if app.phase == .probing { app.start() }
                             PkgStore.shared.autoCleanIfNeeded()
+                            SharedInbox.consume()
                         }
                 }
                 #else
@@ -24,11 +26,15 @@ struct ACCNativeApp: App {
                     .onAppear {
                         if app.phase == .probing { app.start() }
                         PkgStore.shared.autoCleanIfNeeded()
+                        SharedInbox.consume()
                     }
                 #endif
             }
             .environmentObject(app)
             .tint(Color(red: 0.12, green: 0.42, blue: 0.92))
+            .onChange(of: scenePhase) { phase in
+                if phase == .active { SharedInbox.consume() }
+            }
             .onOpenURL { url in
                 // 从别的 App「分享 → 爱查查」或「用爱查查打开」进来的文件
                 guard url.isFileURL else { return }

@@ -60,6 +60,12 @@ LDID="$(bash "$ROOT/scripts/fetch-ldid.sh")"
 PKG_APP="$OUT/Payload/$(basename "$APP")"
 BIN="$PKG_APP/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
 "$LDID" -S"$ENT" "$BIN"
+# 扩展（分享扩展等）单独可执行文件也要带同一份权限，否则扩展拿不到 App Group
+for appex in "$PKG_APP"/PlugIns/*.appex; do
+  [ -d "$appex" ] || continue
+  exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$appex/Info.plist" 2>/dev/null || true)
+  [ -n "$exe" ] && "$LDID" -S"$ENT" "$appex/$exe"
+done
 cd "$OUT" && zip -qry "$BASE-trollstore.tipa" Payload
 echo "  巨魔版 entitlements："
 "$LDID" -e "$BIN" | sed 's/^/    /'
