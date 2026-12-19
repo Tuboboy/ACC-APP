@@ -55,8 +55,8 @@ struct SettingsView: View {
                             GlobalSettingsView()
                         }
                         row("全局设置（网页版）", "safari", "公告文本、账号增删、访问记录、图标上传") { app.openPanel("btnNotice") }
-                        row("网页版（完整功能）", "rectangle.on.rectangle", "原生界面暂未覆盖的表单，从这里进网页完成") {
-                            app.webMode = true
+                        row("网页版（完整功能）", "rectangle.on.rectangle", "整页网页版：顶栏、模块导航、所有管理浮层都在") {
+                            app.openFullSite()
                         }
                     } header: {
                         Text("站点管理")
@@ -164,7 +164,9 @@ struct SettingsView: View {
             // 列表 contentInset 随之变化，页面整体下沉一截、最后一排被 Tab 栏盖住
             .navigationBarTitleDisplayMode(.inline)
             // 进出二级页时保持 Tab 栏常驻，避免它的高度变化把列表重新夹紧
-            .toolbar(.visible, for: .tabBar)
+            #if os(iOS)
+        .toolbar(.visible, for: .tabBar)
+        #endif
             // 悬浮玻璃栏自身还有外边距，补一点尾部留白让最后一排完整露出来
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: 18)
@@ -175,13 +177,22 @@ struct SettingsView: View {
             .sheet(isPresented: $showAbout) {
                 NavigationStack { AboutView() }
             }
-            .confirmationDialog("退出后需要重新登录，确定退出？", isPresented: $confirmLogout, titleVisibility: .visible) {
+            // 用 alert 而不用 confirmationDialog：后者挂在整张列表容器上时没有真实锚点，
+            // iOS 26 起系统会按容器上沿画成气泡，气泡会跑到屏幕上方的「修改密码」一带。
+            .alert("退出登录", isPresented: $confirmLogout) {
+                Button("取消", role: .cancel) {}
                 Button("退出登录", role: .destructive) {
                     Haptics.medium()
                     app.logout()
                 }
-                Button("取消", role: .cancel) {}
+            } message: {
+                Text("退出后需要重新登录，确定退出？")
             }
+            #if DEBUG
+            .onAppear {
+                if ProcessInfo.processInfo.arguments.contains("-logoutConfirm") { confirmLogout = true }
+            }
+            #endif
         }
     }
 

@@ -60,3 +60,14 @@ native-mac/Sources/MacChkView.swift
 native-mac/Sources/MacCmpView.swift
 native-mac/Sources/MacTools.swift
 native-mac/Sources/MacSupport.swift
+native-ios/Sources/AdminRecords.swift
+native-ios/Sources/RepArea.swift
+native-ios/Sources/RepPrefs.swift
+native-ios/Sources/RepWhySheet.swift
+native-ios/Sources/ReportPack.swift
+native-ios/Sources/ChkEngine/CmpCols.swift
+native-ios/Resources/area_db.json
+native-ios/Resources/tpl_meta.json
+native-ios/Resources/tpl_back.docx
+native-ios/Resources/tpl_recv.docx
+native-mac/legacy/

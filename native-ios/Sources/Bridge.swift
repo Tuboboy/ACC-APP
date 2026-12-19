@@ -65,8 +65,9 @@ enum Bridge {
 (function () {
   try {
     var css = [
-      '.topbar{display:none !important;}',
-      '.topbar-inner{display:none !important;}',
+      /* 原生 Tab 承担导航时藏掉站点顶栏；进入「网页版（完整功能）」后要还原 */
+      'html:not([data-acc-full="1"]) .topbar{display:none !important;}',
+      'html:not([data-acc-full="1"]) .topbar-inner{display:none !important;}',
       '.acc-hide{display:none !important;}',
       'html{-webkit-text-size-adjust:100%;}',
       'body{overscroll-behavior-y:contain;}',
@@ -91,6 +92,7 @@ enum Bridge {
   var ACC_CMP = ['cmpSec', 'repSec'];
   window.__accModule = function (which) {
     try {
+      window.__accLastModule = (which === 'cmp') ? 'cmp' : 'chk';
       var show = which === 'cmp' ? ACC_CMP : ACC_CHK;
       var hide = which === 'cmp' ? ACC_CHK : ACC_CMP;
       hide.forEach(function (id) {
@@ -130,6 +132,51 @@ enum Bridge {
       setTimeout(function () {
         if (target) { try { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }
       }, 160);
+      return true;
+    } catch (e) { return false; }
+  };
+
+  /* 网页版（完整功能）：
+     原生 Tab 模式下只显示当前模块，且站点顶栏被隐藏；整页模式下要把顶栏与全部模块还原，
+     让网页版和浏览器里一模一样（顶部有 附表核查 / 报告核对 / 生成报告，左侧有模块导航） */
+  var ACC_ALL = ACC_CHK.concat(ACC_CMP);
+  window.__accFullMode = function (on) {
+    try {
+      var html = document.documentElement;
+      if (on) {
+        html.setAttribute('data-acc-full', '1');
+        ACC_ALL.forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.classList.remove('acc-hide');
+        });
+        document.querySelectorAll('.acc-hide').forEach(function (el) { el.classList.remove('acc-hide'); });
+        try { if (window.__buildNav) window.__buildNav(); } catch (e) {}
+        return true;
+      }
+      html.removeAttribute('data-acc-full');
+      window.__accModule(window.__accLastModule || 'chk');
+      return true;
+    } catch (e) { return false; }
+  };
+
+  /* 关掉当前所有浮层（全局设置、公告、各类 mask）：从网页版退出再进来不该停在旧浮层上 */
+  window.__accCloseMasks = function () {
+    var n = 0;
+    try {
+      document.querySelectorAll('.mask').forEach(function (m) {
+        if (m.classList.contains('hide')) return;
+        m.classList.add('hide');
+        n++;
+      });
+    } catch (e) {}
+    return n;
+  };
+
+  window.__accEnterFull = function () {
+    try {
+      window.__accCloseMasks();
+      window.__accFullMode(true);
+      window.scrollTo(0, 0);
       return true;
     } catch (e) { return false; }
   };

@@ -345,9 +345,12 @@ struct LicensesView: View {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("爱查查（ACC 核查）").font(.system(size: 14, weight: .medium))
-                    Text("本 App 的界面、业务逻辑、报告生成与自研排版脚本（paginate.js）由作者自行开发，版权归 TB 所有，全部权利保留。")
+                    Text("本 App 的界面、业务逻辑、报告生成与自研排版脚本均由作者自行开发，版权归 TB 所有，全部权利保留。")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
+                        .lineSpacing(4)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.vertical, 2)
@@ -359,6 +362,9 @@ struct LicensesView: View {
                 Text("App 内使用的系统框架（SwiftUI、WebKit、QuickLook、ZIPFoundation 等）随 iOS 提供，遵循 Apple 的 SDK 协议，不在此单独列出。")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
+                    .lineSpacing(4)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             } header: {
                 Text("说明")

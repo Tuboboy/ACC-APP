@@ -32,7 +32,7 @@ struct AboutView: View {
 
                     Text("爱查查")
                         .font(.system(size: 19, weight: .semibold))
-                    Text("配网结算审核的随身核查工具")
+                    Text("电网结算审核的随身核查工具")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                 }
@@ -136,7 +136,9 @@ struct AboutView: View {
                 Button("关闭") { dismiss() }
             }
         }
+        #if os(iOS)
         .toolbar(.visible, for: .tabBar)
+        #endif
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear.frame(height: 18)
         }
@@ -171,7 +173,7 @@ struct AboutInline: View {
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text("爱查查").font(.system(size: 16, weight: .semibold))
-                        Text("配网结算审核的随身核查工具")
+                        Text("电网结算审核的随身核查工具")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                         Text("Version \(updates.currentVersion)（\(updates.currentBuild)）")

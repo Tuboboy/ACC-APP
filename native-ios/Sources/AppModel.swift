@@ -1,5 +1,10 @@
 import Foundation
 import Combine
+#if canImport(UIKit)
+#if canImport(UIKit)
+import UIKit
+#endif
+#endif
 
 /// 三条线路 + 启动探活 + 原生登录态
 @MainActor
@@ -40,6 +45,8 @@ final class AppModel: ObservableObject {
 
     @Published var account: String
     @Published var sessionName: String = ""
+    /// 本次登录成功的密码，只留在内存里：登录时没勾「记住密码」也能进用户管理等管理页面
+    var sessionPwd: String = ""
     @Published var role: String = ""
     @Published var loginMessage: String?
     @Published var loginBusy = false
@@ -47,11 +54,51 @@ final class AppModel: ObservableObject {
     @Published var needCaptcha = false
     private var pendingPwd = ""
 
+    // MARK: - 免登录（App 端不设登录有效期）
+    //
+    // 服务端会话是「15 分钟滑动过期 + 进程内存态」，网页端照旧按这个规则走。
+    // App 端要做到「只有主动退出登录或服务器重启才失效」，靠两件事：
+    // 1. 保活：登录态下定时请求 /api/sess，任何一次带有效会话的请求都会把滑动过期往后推；
+    // 2. 免登录：账号密码存 Keychain，重开 App / 会话真过期时静默重登一次，不弹登录页。
+    // 主动退出登录会把凭据清掉并关掉免登录，避免「刚退出又自动登回来」。
+
+    /// 免登录开关（默认开；主动退出登录后置为关，下次手动登录成功后再打开）
+    private(set) var autoLogin: Bool = UserDefaults.standard.object(forKey: "acc.autologin") as? Bool ?? true
+    /// 本次启动是否已经尝试过静默重登（避免在登录页反复重试）
+    private var autoTried = false
+    private var keepAlive: Task<Void, Never>?
+    private var renewBusy = false
+
     /// 主题：light / dark / auto（同时作用于原生界面与网页）
     @Published var theme: String = UserDefaults.standard.string(forKey: "acc.theme") ?? "light"
 
     /// 临时切到完整的网页版（原生还没覆盖到的表单，比如一键生成报告）
     @Published var webMode = false
+
+    /// 网页版（完整功能）模式：整页网页版，站点自己的顶栏与全部模块都显示
+    @Published var webFull = false
+
+    // MARK: 权限（与网页版 __canChk / __canCmp / __canRep / __canThree 同一套口径）
+    //
+    // 站点账号有四项权限：附表核查 chk、报告核对 cmp、生成报告 rep、生成配套附表 three；
+    // 管理员默认全开，普通/临时账号由管理员在「全局设置 · 用户管理」里勾选开通。
+    struct Perms: Equatable {
+        var chk = false
+        var cmp = false
+        var rep = false
+        var three = false
+        /// 是否已经从服务器读到过（没读到前先不做限制，避免闪一下锁）
+        var loaded = false
+
+        static let all = Perms(chk: true, cmp: true, rep: true, three: true, loaded: true)
+    }
+
+    @Published var perms = Perms()
+
+    var canChk: Bool { role == "admin" || perms.chk }
+    var canCmp: Bool { role == "admin" || perms.cmp }
+    var canRep: Bool { role == "admin" || perms.rep }
+    var canThree: Bool { role == "admin" || perms.three }
 
     private static let session: URLSession = {
         let cfg = URLSessionConfiguration.ephemeral
@@ -72,6 +119,51 @@ final class AppModel: ObservableObject {
             self?.apply(kind)
         }
         watchNetwork()
+        #if DEBUG
+        // 自测免登录链路：-autoLoginTest 预置一份「错密码」凭据，启动后应自动尝试登录、
+        // 被服务端 401 拒掉，并清掉凭据提示重新输入密码。Release 不含这段。
+        // 真账号自测：-cred 账号 密码，预置凭据并自动登录（仅调试构建）
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-cred"), args.count > i + 2 {
+            let u = args[i + 1]
+            let p = args[i + 2]
+            account = u
+            UserDefaults.standard.set(u, forKey: "acc.account")
+            UserDefaults.standard.set(u, forKey: "acc.rememberAccount")
+            UserDefaults.standard.set(true, forKey: "acc.autologin")
+            AccKeychain.set(p, for: "pwd")
+            autoLogin = true
+        }
+        // 复现「冷启动首次进用户管理被拦」：清掉管理凭据与账号记忆，只留钥匙串里的登录密码
+        if ProcessInfo.processInfo.arguments.contains("-clearAdminState") {
+            AdminAPI.forget()
+            UserDefaults.standard.removeObject(forKey: "acc.account")
+            UserDefaults.standard.removeObject(forKey: "acc.rememberAccount")
+            account = ""
+            autoLogin = false
+            print("[repro] cleared admin state; keyPwd=\(AccKeychain.get("pwd").isEmpty ? 0 : 1)")
+        }
+        if ProcessInfo.processInfo.arguments.contains("-autoLoginTest") {
+            let probe = "auto_test_account"
+            account = probe
+            UserDefaults.standard.set(probe, forKey: "acc.account")
+            UserDefaults.standard.set(probe, forKey: "acc.rememberAccount")
+            UserDefaults.standard.set(true, forKey: "acc.autologin")
+            AccKeychain.set("definitely-wrong-password", for: "pwd")
+            autoLogin = true
+        }
+        #endif
+        #if canImport(UIKit)
+        // 从后台切回前台：立刻探一次会话，过期就静默重登，用户看不到登录页
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.renewIfNeeded() }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.stopKeepAlive() }
+        }
+        #endif
     }
 
     var baseLabel: String {
@@ -251,22 +343,138 @@ final class AppModel: ObservableObject {
             needForce = false
             loginBusy = false
             phase = .ready
-            WebController.shared.fetchSession { [weak self] name, role in
-                guard let self = self else { return }
-                if let n = name, !n.isEmpty { self.sessionName = n }
-                if let r = role { self.role = r }
-            }
+            refreshPerms()
+            // 主页一就绪就把管理员会话建起来：等用户点「用户管理」时状态早已就绪
+            AdminSession.shared.configure(sessionName, password: sessionPwd)
             WebController.shared.applyTheme(theme)
             startMonitor()
+            startKeepAlive()
             UpdateCenter.shared.autoCheckAfterLogin()
+            #if DEBUG
+            runDebugWebFlowIfNeeded()
+            if ProcessInfo.processInfo.arguments.contains("-tab1") { tab = 1 }
+            if ProcessInfo.processInfo.arguments.contains("-tab2") { tab = 2 }
+            #endif
             if tab == 0 { WebController.shared.setModule("chk") }
             else if tab == 1 { WebController.shared.setModule("cmp") }
         case .login:
             loginBusy = false
             sessionName = ""
             phase = .login
+            stopKeepAlive()
+            tryAutoLogin()
         case .other:
             if phase == .loading { phase = .ready }
+        }
+    }
+
+    // MARK: - 免登录与保活
+
+    /// 登录页出现时：有存好的账号密码就静默登一次，成功直接进主页，不打扰用户
+    private func tryAutoLogin() {
+        guard autoLogin, !autoTried else { return }
+        let name = account.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        let pwd = AccKeychain.get("pwd")
+        guard !pwd.isEmpty else { return }
+        autoTried = true
+
+        loginBusy = true
+        loginMessage = nil
+        WebController.shared.login(name: name, pwd: pwd, force: false, cap: "") { [weak self] status, body in
+            guard let self = self else { return }
+            self.loginBusy = false
+            switch status {
+            case 200:
+                self.sessionName = (body["name"] as? String) ?? name
+                self.sessionPwd = pwd
+                UserDefaults.standard.set(self.sessionName, forKey: "acc.account")
+                self.needForce = false
+                FileStore.shared.setUser(name)
+                self.resetSessionModels()
+                // 重置会把管理员会话清空；登录成功后立刻按新账号重建，避免首次进「用户管理」被误判无权限
+                AdminSession.shared.configure(self.sessionName, password: pwd)
+                self.phase = .loading
+                WebController.shared.loadPath("/home")
+            case 409:
+                // 别处正在用同一账号：不抢，停在登录页让用户自己决定
+                self.loginMessage = "该账号已在其他设备登录，请手动登录"
+            case 428:
+                self.pendingPwd = pwd
+                self.loginMessage = "请完成下方滑块拼图验证"
+                self.needCaptcha = true
+            case 401:
+                // 密码已经改了：清掉旧密码，别再拿它反复试
+                AccKeychain.remove("pwd")
+                self.loginMessage = "登录已失效，请重新输入密码"
+            case 423:
+                self.loginMessage = "登录失败次数过多，请稍后再试"
+            case 403:
+                self.loginMessage = "该账号已被锁定或已到期，请联系管理员"
+            default:
+                // 网络问题不算过期：保留凭据，等网络恢复或下次启动再试
+                self.autoTried = false
+                self.loginMessage = self.net.online ? "自动登录失败，请手动登录" : nil
+            }
+        }
+    }
+
+    /// 登录态下每 4 分钟用 /api/sess 续一次滑动过期（15 分钟窗口，留足余量）
+    func startKeepAlive() {
+        stopKeepAlive()
+        keepAlive = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 240 * 1_000_000_000)
+                guard !Task.isCancelled else { return }
+                guard let self = self else { return }
+                await MainActor.run {
+                    guard self.phase == .ready else { return }
+                    self.renewIfNeeded()
+                }
+            }
+        }
+    }
+
+    func stopKeepAlive() {
+        keepAlive?.cancel()
+        keepAlive = nil
+    }
+
+    /// 探一次会话：有效就顺带续期；真过期（服务端返回未登录）就静默重登
+    func renewIfNeeded() {
+        guard phase == .ready, !renewBusy else { return }
+        renewBusy = true
+        WebController.shared.touchSession { [weak self] reach, ok in
+            guard let self = self else { return }
+            self.renewBusy = false
+            guard reach, !ok else { return }   // 断网 / 正在加载都不动，下次再说
+            // 会话确实没了（多半是闲置太久或服务器重启过）：用存好的凭据静默重登
+            guard self.autoLogin else {
+                self.phase = .login
+                WebController.shared.loadPath("/login")
+                return
+            }
+            self.autoTried = false
+            let name = self.account.trimmingCharacters(in: .whitespacesAndNewlines)
+            let pwd = AccKeychain.get("pwd")
+            guard !name.isEmpty, !pwd.isEmpty else {
+                self.sessionName = ""
+                self.phase = .login
+                WebController.shared.loadPath("/login")
+                return
+            }
+            self.autoTried = true
+            WebController.shared.login(name: name, pwd: pwd, force: false, cap: "") { [weak self] st, _ in
+                guard let self = self else { return }
+                if st == 200 {
+                    self.sessionPwd = pwd
+                    WebController.shared.loadPath("/home")
+                } else {
+                    self.sessionName = ""
+                    self.phase = .login
+                    WebController.shared.loadPath("/login")
+                }
+            }
         }
     }
 
@@ -291,8 +499,16 @@ final class AppModel: ObservableObject {
             switch status {
             case 200:
                 self.sessionName = (body["name"] as? String) ?? name
-                UserDefaults.standard.set(name, forKey: "acc.account")
+                self.sessionPwd = password
+                self.applyLoginPerms(body)
+                UserDefaults.standard.set(self.sessionName, forKey: "acc.account")
+                // 记住凭据：App 端登录长期有效，重开或会话过期都用它静默重登
+                self.rememberCredentials(name: name, pwd: password)
                 self.needForce = false
+                // 先按新账号切文件目录并重置上一用户的内存/缓存，再载入主页
+                FileStore.shared.setUser(name)
+                self.resetSessionModels()
+                AdminSession.shared.configure(self.sessionName, password: password)
                 self.phase = .loading
                 WebController.shared.loadPath("/home")
             case 409:
@@ -328,6 +544,26 @@ final class AppModel: ObservableObject {
         login(password: password, force: true)
     }
 
+    // MARK: - 凭据保存（免登录用）
+
+    /// 登录成功后记下账号密码，并打开免登录；密码只进 Keychain，不落 UserDefaults
+    private func rememberCredentials(name: String, pwd: String) {
+        guard !name.isEmpty, !pwd.isEmpty else { return }
+        AccKeychain.set(pwd, for: "pwd")
+        UserDefaults.standard.set(name, forKey: "acc.rememberAccount")
+        UserDefaults.standard.set(true, forKey: "acc.autologin")
+        autoLogin = true
+        autoTried = true
+    }
+
+    /// 主动退出登录：彻底关掉免登录，下次必须手动登录
+    private func forgetCredentials() {
+        AccKeychain.remove("pwd")
+        UserDefaults.standard.set(false, forKey: "acc.autologin")
+        UserDefaults.standard.removeObject(forKey: "acc.rememberAccount")
+        autoLogin = false
+    }
+
     /// 滑块验证通过后带 token 重试登录
     func submitCaptcha(_ token: String) {
         needCaptcha = false
@@ -346,7 +582,13 @@ final class AppModel: ObservableObject {
     }
 
     func logout() {
+        stopKeepAlive()
+        sessionPwd = ""
+        forgetCredentials()
+        AdminSession.shared.reset(clearCredential: true)
         WebController.shared.logout {
+            self.resetSessionModels()
+            FileStore.shared.setUser("")
             self.sessionName = ""
             self.tab = 0
             self.phase = .login
@@ -354,9 +596,122 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// 登录成功 / 退出登录时统一重置各会话模型，确保不残留上一个用户的信息
+    private func resetSessionModels() {
+        ChkModel.shared.resetForSession()
+        ReportModel.shared.resetForSession()
+        AdminSession.shared.reset()
+        AdminStore.shared.reset()
+        FilesStore.shared.reset()
+        NoticeStore.shared.reset()
+    }
+
+    // MARK: - 权限
+
+    /// 登录响应用的就是站点返回的 rep/chk/cmp/three
+    private func applyLoginPerms(_ body: [String: Any]) {
+        let admin = (role == "admin") || ((body["role"] as? String) == "admin")
+        func on(_ k: String) -> Bool { admin || ((body[k] as? Bool) ?? ((body[k] as? NSNumber)?.boolValue ?? false)) }
+        perms = Perms(chk: on("chk"), cmp: on("cmp"), rep: on("rep"), three: on("three"), loaded: true)
+    }
+
+    /// 向站点重新拉一次会话与权限（登录后、切 Tab、保活时都会刷）
+    func refreshPerms() {
+        WebController.shared.fetchSession { [weak self] d in
+            guard let self = self, let d = d else { return }
+            if let n = d["name"] as? String, !n.isEmpty {
+                self.sessionName = n
+                // 账号名是管理接口的必填项：拿到就落盘，冷启动第一帧也能判定身份
+                UserDefaults.standard.set(n, forKey: "acc.account")
+                // 顺手把管理员会话建好（本机没密码时什么都不做，入口页再兜底）
+                AdminSession.shared.configure(n, password: self.sessionPwd)
+            }
+            if let r = d["role"] as? String, !r.isEmpty { self.role = r }
+            func on(_ k: String) -> Bool { (d[k] as? Bool) ?? false }
+            self.perms = Perms(chk: on("chk"), cmp: on("cmp"), rep: on("rep"), three: on("three"), loaded: true)
+            #if DEBUG
+            // 权限界面自测：只开附表核查，其余三项锁定（-permTest）
+            if ProcessInfo.processInfo.arguments.contains("-permTest") {
+                self.role = "user"
+                self.perms = Perms(chk: true, cmp: false, rep: false, three: false, loaded: true)
+            }
+            #endif
+            if ProcessInfo.processInfo.arguments.contains("-uiDebug") {
+                print("[perm] role=\(self.role) chk=\(self.canChk) cmp=\(self.canCmp) rep=\(self.canRep) three=\(self.canThree)")
+            }
+        }
+    }
+
+    #if DEBUG
+    /// 自测「全局设置 → 返回 → 网页版（完整功能）」这条路径：-autoFull
+    private func runDebugWebFlowIfNeeded() {
+        guard ProcessInfo.processInfo.arguments.contains("-autoFull") else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            print("[full] open panel")
+            self.openPanel("btnNotice")
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) {
+            print("[full] close panel (exit web)")
+            self.closeWebMode()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8.0) {
+            print("[full] open full site")
+            self.openFullSite()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 11.0) {
+            let js = """
+            (function(){
+              var out = [];
+              ['chkSec','cmpSec','repSec','lnav'].forEach(function(id){
+                var e = document.getElementById(id);
+                out.push(id + ':' + (e ? (e.getClientRects().length > 0 ? 'vis' : 'hid') : 'none'));
+              });
+              out.push('topbar:' + (function(){ var b = document.querySelector('header.topbar'); return b && b.getClientRects().length > 0 ? 'vis' : 'hid'; })());
+              out.push('full:' + (document.documentElement.getAttribute('data-acc-full') || '-'));
+              return out.join(' ');
+            })()
+            """
+            WebController.shared.js(js) { r in print("[full] dom " + String(describing: r)) }
+            WebController.shared.js("(function(){ var e=document.getElementById('cmpSec'); if(e) e.scrollIntoView(); return true; })()")
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 14.0) {
+            print("[full] exit full")
+            self.closeWebMode()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 16.0) {
+            let js = """
+            (function(){
+              var out = [];
+              ['chkSec','cmpSec'].forEach(function(id){
+                var e = document.getElementById(id);
+                out.push(id + ':' + (e ? (e.getClientRects().length > 0 ? 'vis' : 'hid') : 'none'));
+              });
+              out.push('topbar:' + (function(){ var b = document.querySelector('header.topbar'); return b && b.getClientRects().length > 0 ? 'vis' : 'hid'; })());
+              out.push('full:' + (document.documentElement.getAttribute('data-acc-full') || '-'));
+              var m = 0; document.querySelectorAll('.mask').forEach(function(x){ if(!x.classList.contains('hide')) m++; });
+              out.push('masks:' + m);
+              return out.join(' ');
+            })()
+            """
+            WebController.shared.js(js) { r in print("[full] after-exit " + String(describing: r)) }
+        }
+    }
+    #endif
+
+    /// 统一的「没开通」提示
+    func deniedTip(_ module: String) {
+        ToastHub.shared.show("当前账号未开通「" + module + "」权限，请联系管理员开通")
+    }
+
     // MARK: - 导航
 
     func select(tab index: Int) {
+        if index == 0, !canChk { deniedTip("附表核查"); return }
+        if index == 1, !canCmp { deniedTip("报告核对"); return }
+        switchTab(index)
+    }
+
+    private func switchTab(_ index: Int) {
         tab = index
         switch index {
         case 0:
@@ -374,10 +729,27 @@ final class AppModel: ObservableObject {
     func openPanel(_ id: String) {
         // 只切到网页层，不动底部 Tab：关闭网页版后仍回到原来的页面（例如「设置」）
         webMode = true
+        webFull = false
+        // 之前可能刚用过「完整功能」，先恢复成单模块视图，浮层才不会被顶栏/全模块挤乱
+        WebController.shared.exitFullSite()
         WebController.shared.setModule("chk")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
             WebController.shared.click(id: id)
         }
+    }
+
+    /// 「设置 → 网页版（完整功能）」：整页网页版，站点自己的顶栏、模块导航、浮层都可用
+    func openFullSite() {
+        webMode = true
+        webFull = true
+        WebController.shared.enterFullSite()
+    }
+
+    /// 退出网页层（悬浮「退出网页版」按钮）
+    func closeWebMode() {
+        WebController.shared.exitFullSite()
+        webMode = false
+        webFull = false
     }
 
     // MARK: - 主题

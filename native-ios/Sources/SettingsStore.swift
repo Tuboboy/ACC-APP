@@ -62,7 +62,8 @@ final class SettingsStore: ObservableObject {
         }
     }
 
-    private func post(_ path: String, _ body: [String: Any], _ done: @escaping ([String: Any]) -> Void) {
+    /// 可以 await 的写请求：成功返回服务端字典，失败写入 error 并返回 nil
+    private func postAsync(_ path: String, _ body: [String: Any]) async -> [String: Any]? {
         busy = true
         error = nil
         var payload = body
@@ -70,15 +71,12 @@ final class SettingsStore: ObservableObject {
             payload["admName"] = who.name
             payload["admPwd"] = who.pwd
         }
-        Task { @MainActor in
-            do {
-                let d = try await AdminAPI.call(path, method: "POST", body: payload)
-                self.busy = false
-                done(d)
-            } catch {
-                self.busy = false
-                self.error = SettingsStore.reason(error)
-            }
+        defer { busy = false }
+        do {
+            return try await AdminAPI.call(path, method: "POST", body: payload)
+        } catch {
+            self.error = SettingsStore.reason(error)
+            return nil
         }
     }
 
@@ -108,13 +106,12 @@ final class SettingsStore: ObservableObject {
         }
     }
 
-    func saveSec() {
-        post("/api/seccfg", ["cfg": ["slide": slide ? 1 : 0,
-                                     "maxPerUser": maxPerUser,
-                                     "trashDays": trashDays,
-                                     "pwdMin": pwdMin]]) { _ in
-            self.toast = "已保存"
-        }
+    @discardableResult
+    func saveSec() async -> Bool {
+        await postAsync("/api/seccfg", ["cfg": ["slide": slide ? 1 : 0,
+                                                "maxPerUser": maxPerUser,
+                                                "trashDays": trashDays,
+                                                "pwdMin": pwdMin]]) != nil
     }
 
     // MARK: - 站点名称
@@ -129,12 +126,11 @@ final class SettingsStore: ObservableObject {
         }
     }
 
-    func saveSite() {
-        post("/api/site", ["site": ["home": ["name": homeName],
-                                    "login": ["name": loginName],
-                                    "tab": ["name": tabName]]]) { _ in
-            self.toast = "已保存，重新打开页面生效"
-        }
+    @discardableResult
+    func saveSite() async -> Bool {
+        await postAsync("/api/site", ["site": ["home": ["name": homeName],
+                                               "login": ["name": loginName],
+                                               "tab": ["name": tabName]]]) != nil
     }
 
     // MARK: - 模板与水印
@@ -159,37 +155,45 @@ final class SettingsStore: ObservableObject {
         }
     }
 
-    func saveWatermark() {
-        post("/api/tpl", ["action": "wm",
-                          "wm": ["on": wmOn,
-                                 "text": wmText,
-                                 "color": wmColor,
-                                 "size": wmSize,
-                                 "opacity": wmOpacity,
-                                 "angle": wmAngle]]) { _ in
-            self.toast = "水印已保存"
-        }
+    @discardableResult
+    func saveWatermark() async -> Bool {
+        await postAsync("/api/tpl", ["action": "wm",
+                                     "wm": ["on": wmOn,
+                                            "text": wmText,
+                                            "color": wmColor,
+                                            "size": wmSize,
+                                            "opacity": wmOpacity,
+                                            "angle": wmAngle]]) != nil
     }
 
-    func setDefault(_ kind: String, _ id: String) {
-        post("/api/tpl", ["action": "def", "kind": kind, "id": id]) { d in
-            self.applyTpl(d)
-            self.toast = "已设为默认模板"
+    @discardableResult
+    func setDefault(_ kind: String, _ id: String) async -> Bool {
+        guard let d = await postAsync("/api/tpl", ["action": "def", "kind": kind, "id": id]) else {
+            return false
         }
+        applyTpl(d)
+        toast = "已设为默认模板"
+        return true
     }
 
-    func deleteVersion(_ kind: String, _ id: String) {
-        post("/api/tpl", ["action": "del", "kind": kind, "id": id]) { d in
-            self.applyTpl(d)
-            self.toast = "已删除"
+    @discardableResult
+    func deleteVersion(_ kind: String, _ id: String) async -> Bool {
+        guard let d = await postAsync("/api/tpl", ["action": "del", "kind": kind, "id": id]) else {
+            return false
         }
+        applyTpl(d)
+        toast = "已删除"
+        return true
     }
 
-    func resetKind(_ kind: String) {
-        post("/api/tpl", ["action": "reset", "kind": kind]) { d in
-            self.applyTpl(d)
-            self.toast = "已恢复内置默认"
+    @discardableResult
+    func resetKind(_ kind: String) async -> Bool {
+        guard let d = await postAsync("/api/tpl", ["action": "reset", "kind": kind]) else {
+            return false
         }
+        applyTpl(d)
+        toast = "已恢复内置默认"
+        return true
     }
 
     private func applyTpl(_ d: [String: Any]) {
@@ -213,11 +217,14 @@ final class SettingsStore: ObservableObject {
         }
     }
 
-    func trashAction(_ action: String, kind: String, id: String, name: String) {
-        post("/api/trash", ["action": action, "kind": kind, "id": id]) { _ in
-            self.toast = action == "restore" ? "已恢复「\(name)」" : "已彻底删除「\(name)」"
-            self.loadTrash()
+    @discardableResult
+    func trashAction(_ action: String, kind: String, id: String, name: String) async -> Bool {
+        guard await postAsync("/api/trash", ["action": action, "kind": kind, "id": id]) != nil else {
+            return false
         }
+        toast = action == "restore" ? "已恢复「\(name)」" : "已彻底删除「\(name)」"
+        loadTrash()
+        return true
     }
 
     // MARK: - 展示辅助

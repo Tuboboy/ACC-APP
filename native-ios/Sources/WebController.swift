@@ -1,5 +1,9 @@
 import Foundation
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 import WebKit
 
 /// 承载站点的 WebView。整个 App 只创建一份，两个 Tab 共用，保证登录态与滚动位置不丢
@@ -23,7 +27,9 @@ final class WebController: NSObject, ObservableObject {
 
     override init() {
         let cfg = WKWebViewConfiguration()
+        #if os(iOS)
         cfg.allowsInlineMediaPlayback = true
+        #endif
         cfg.defaultWebpagePreferences.allowsContentJavaScript = true
         cfg.websiteDataStore = .default()
         cfg.applicationNameForUserAgent = "AiChaCha/3.0"
@@ -44,17 +50,20 @@ final class WebController: NSObject, ObservableObject {
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
+        #if os(iOS)
         webView.allowsLinkPreview = true
         webView.isOpaque = false
         webView.backgroundColor = .systemBackground
         webView.scrollView.backgroundColor = .systemBackground
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic
-        if #available(iOS 16.4, *) { webView.isInspectable = true }
-
-        webView.addObserver(self, forKeyPath: #keyPath(WKWebView.estimatedProgress), options: [.new], context: nil)
-
         webView.scrollView.refreshControl = nil
         webView.scrollView.bounces = false
+        #else
+        webView.setValue(false, forKey: "drawsBackground")
+        #endif
+        if #available(iOS 16.4, macOS 13.3, *) { webView.isInspectable = true }
+
+        webView.addObserver(self, forKeyPath: #keyPath(WKWebView.estimatedProgress), options: [.new], context: nil)
     }
 
     deinit {
@@ -129,6 +138,22 @@ final class WebController: NSObject, ObservableObject {
             completion?(false)
             return
         }
+        #if os(macOS)
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        panel.canCreateDirectories = true
+        panel.begin { resp in
+            guard resp == .OK, let dst = panel.url else { completion?(false); return }
+            do {
+                try? FileManager.default.removeItem(at: dst)
+                try FileManager.default.copyItem(at: url, to: dst)
+                NSWorkspace.shared.activateFileViewerSelecting([dst])
+                completion?(true)
+            } catch {
+                completion?(false)
+            }
+        }
+        #else
         guard let root = RootPresenter.topViewController else {
             completion?(false)
             return
@@ -140,6 +165,7 @@ final class WebController: NSObject, ObservableObject {
         }
         Haptics.medium()
         root.present(vc, animated: true) { completion?(true) }
+        #endif
     }
 
     func click(id: String) {
@@ -188,6 +214,31 @@ final class WebController: NSObject, ObservableObject {
     /// 切换模块：chk = 附表核查，cmp = 报告核对
     func setModule(_ which: String) {
         js("window.__accModule && window.__accModule('\(which)');")
+    }
+
+    // MARK: - 网页版（完整功能）
+
+    /// 进入完整功能：还原站点顶栏与全部模块，并关掉之前残留的浮层
+    func enterFullSite() {
+        runWhenReady("(function(){ try { return window.__accEnterFull ? (window.__accEnterFull() ? 'ok' : 'retry') : 'retry'; } catch (e) { return 'retry'; } })()")
+    }
+
+    /// 退出完整功能：回到原生 Tab 驱动的单模块视图
+    func exitFullSite() {
+        js("(function(){ try { window.__accCloseMasks && window.__accCloseMasks(); window.__accFullMode && window.__accFullMode(false); return true; } catch (e) { return false; } })()")
+    }
+
+    /// 页面可能还没加载完：拿不到桥函数就隔一会儿再试
+    private func runWhenReady(_ code: String, tries: Int = 16, gap: TimeInterval = 0.25) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + gap) { [weak self] in
+            guard let self = self else { return }
+            self.webView.evaluateJavaScript(code) { res, _ in
+                let ok = (res as? String) == "ok"
+                if !ok && tries > 1 {
+                    self.runWhenReady(code, tries: tries - 1, gap: gap)
+                }
+            }
+        }
     }
 
     /// 站点主题（占用站点自己的 localStorage 键，原生界面与网页保持一致）
@@ -241,6 +292,73 @@ final class WebController: NSObject, ObservableObject {
                 out = d["body"]
             }
             DispatchQueue.main.async { completion(st, out) }
+        }
+    }
+
+    /// 会话通道：带当前会话 Cookie + X-Api-Token，不带管理员头。
+    /// 与网页版 fetch 口径一致：管理员、普通用户登录后都可走这个通道（留言板即用）。
+    func sessionJSON(_ path: String, method: String = "GET", body: Any? = nil,
+                     completion: @escaping (Int, Any?) -> Void) {
+        var bodyText = ""
+        if let body = body,
+           JSONSerialization.isValidJSONObject(body),
+           let d = try? JSONSerialization.data(withJSONObject: body, options: []),
+           let s = String(data: d, encoding: .utf8) {
+            bodyText = s
+        }
+        let code = """
+        var status = -1;
+        var out = null;
+        try {
+          var cfg = window.ADMIN_CONFIG || {};
+          var tk = String(cfg.apiToken || cfg.tok || TK);
+          var opt = { method: M, credentials: 'include', cache: 'no-store', headers: {} };
+          if (tk) { opt.headers['X-Api-Token'] = tk; }
+          if (B) { opt.headers['Content-Type'] = 'application/json'; opt.body = B; }
+          var r = await fetch(P, opt);
+          status = r.status;
+          try { out = await r.json(); } catch (e2) { out = null; }
+        } catch (e) { status = -1; }
+        return { status: status, body: out };
+        """
+        webView.callAsyncJavaScript(code,
+                                    arguments: ["P": path, "M": method, "B": bodyText,
+                                                 "TK": Endpoints.apiToken],
+                                    in: nil, in: .page) { result in
+            var st = -1
+            var out: Any?
+            if case .success(let value) = result, let d = value as? [String: Any] {
+                st = (d["status"] as? NSNumber)?.intValue ?? -1
+                out = d["body"]
+            }
+            DispatchQueue.main.async { completion(st, out) }
+        }
+    }
+
+    /// 会话续期探活：用当前 Cookie 请求 /api/sess。
+    /// 服务端是「15 分钟滑动过期」，任何一次带着有效会话的请求都会把过期时间往后推，
+    /// 所以 App 内定时打一枪就等价于「一直在用」，不会因为放着不动被踢；返回 (能连通, 会话是否有效)。
+    func touchSession(completion: @escaping (Bool, Bool) -> Void) {
+        let code = """
+        var reach = false;
+        var ok = false;
+        try {
+          var r = await fetch('/api/sess', { method: 'GET', credentials: 'include', cache: 'no-store' });
+          reach = true;
+          var b = null;
+          try { b = await r.json(); } catch (e2) { b = null; }
+          ok = !!(b && b.ok);
+        } catch (e) { reach = false; }
+        return { reach: reach, ok: ok };
+        """
+        webView.callAsyncJavaScript(code, arguments: [:], in: nil, in: .page) { result in
+            var reach = false
+            var ok = false
+            if case .success(let value) = result, let d = value as? [String: Any] {
+                reach = (d["reach"] as? Bool) ?? false
+                ok = (d["ok"] as? Bool) ?? false
+            }
+            DispatchQueue.main.async { completion(reach, ok) }
         }
     }
 
@@ -300,26 +418,32 @@ final class WebController: NSObject, ObservableObject {
     }
 
     /// 读取当前会话（账号名 + 角色）
-    func fetchSession(completion: @escaping (String?, String?) -> Void) {
+    /// 读会话：返回 name / role / rep / chk / cmp / three（管理员在站点里等于四项全开）
+    func fetchSession(completion: @escaping ([String: Any]?) -> Void) {
         let code = """
         try {
-          var r = await fetch('/api/sess', { credentials: 'include' });
-          var b = await r.json();
-          if (b && b.ok && b.name) { return { name: String(b.name), role: String(b.role || '') }; }
-          return { name: '', role: '' };
-        } catch (e) { return { name: '', role: '' }; }
+          const r = await fetch('/api/sess', { credentials: 'include' });
+          const b = await r.json();
+          if (!b || !b.ok || !b.name) { return null; }
+          const admin = (b.role === 'admin');
+          return {
+            name: String(b.name),
+            role: String(b.role || ''),
+            rep: admin || !!b.rep,
+            chk: admin || !!b.chk,
+            cmp: admin || !!b.cmp,
+            three: admin || !!b.three,
+            expiresAt: Number(b.expiresAt || 0)
+          };
+        } catch (e) { return null; }
         """
         webView.callAsyncJavaScript(code, arguments: [:], in: nil, in: .page) { result in
-            var nm: String?
-            var role: String?
-            if case .success(let value) = result, let d = value as? [String: Any] {
-                let n = (d["name"] as? String) ?? ""
-                if !n.isEmpty {
-                    nm = n
-                    role = (d["role"] as? String) ?? ""
-                }
+            var out: [String: Any]?
+            if case .success(let value) = result, let d = value as? [String: Any],
+               let n = d["name"] as? String, !n.isEmpty {
+                out = d
             }
-            DispatchQueue.main.async { completion(nm, role) }
+            DispatchQueue.main.async { completion(out) }
         }
     }
 
@@ -443,7 +567,20 @@ final class WebController: NSObject, ObservableObject {
         if let text = payload["title"] as? String, items.isEmpty {
             items.append(text)
         }
-        guard !items.isEmpty, let root = RootPresenter.topViewController else {
+        guard !items.isEmpty else {
+            reply(id, ok: false, data: "没有可分享的文件")
+            return
+        }
+        #if os(macOS)
+        let urls = items.compactMap { $0 as? URL }
+        if !urls.isEmpty { NSWorkspace.shared.activateFileViewerSelecting(urls) }
+        else if let text = items.first as? String {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+        }
+        reply(id, ok: true, data: ["shared": true])
+        #else
+        guard let root = RootPresenter.topViewController else {
             reply(id, ok: false, data: "没有可分享的文件")
             return
         }
@@ -454,6 +591,7 @@ final class WebController: NSObject, ObservableObject {
         }
         Haptics.medium()
         root.present(vc, animated: true) { [weak self] in self?.reply(id, ok: true, data: ["shared": true]) }
+        #endif
     }
 }
 
@@ -518,7 +656,7 @@ extension WebController: WKNavigationDelegate {
             if keepInside || navigationAction.targetFrame?.isMainFrame == false {
                 decisionHandler(.allow)
             } else if navigationAction.navigationType == .linkActivated {
-                UIApplication.shared.open(url)
+                WebController.openExternal(url)
                 decisionHandler(.cancel)
             } else {
                 decisionHandler(.allow)
@@ -526,7 +664,7 @@ extension WebController: WKNavigationDelegate {
             return
         }
         if scheme == "tel" || scheme == "mailto" || scheme == "weixin" || scheme == "alipay" {
-            UIApplication.shared.open(url)
+            WebController.openExternal(url)
         }
         decisionHandler(.cancel)
     }
@@ -541,25 +679,47 @@ extension WebController: WKUIDelegate {
 
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        #if os(macOS)
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.addButton(withTitle: "好")
+        alert.runModal()
+        completionHandler()
+        #else
         guard let root = RootPresenter.topViewController else { completionHandler(); return }
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "好", style: .default) { _ in completionHandler() })
         root.present(alert, animated: true)
+        #endif
     }
 
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        #if os(macOS)
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.addButton(withTitle: "确定")
+        alert.addButton(withTitle: "取消")
+        completionHandler(alert.runModal() == .alertFirstButtonReturn)
+        #else
         guard let root = RootPresenter.topViewController else { completionHandler(false); return }
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "取消", style: .cancel) { _ in completionHandler(false) })
         alert.addAction(UIAlertAction(title: "确定", style: .default) { _ in completionHandler(true) })
         root.present(alert, animated: true)
+        #endif
     }
 }
 
 // MARK: - 小工具
 
 enum Haptics {
+    #if os(macOS)
+    static func light() { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+    static func medium() { NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now) }
+    static func select() { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+    static func success() { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
+    #else
     static func light() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
@@ -572,9 +732,24 @@ enum Haptics {
     static func success() {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
+    #endif
+}
+
+extension WebController {
+    /// 外链/电话等跳出 App 打开
+    static func openExternal(_ url: URL) {
+        #if os(macOS)
+        NSWorkspace.shared.open(url)
+        #else
+        UIApplication.shared.open(url)
+        #endif
+    }
 }
 
 enum RootPresenter {
+    #if os(macOS)
+    static var topViewController: NSViewController? { nil }
+    #else
     static var topViewController: UIViewController? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let window = scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? scenes.first?.windows.first
@@ -582,4 +757,5 @@ enum RootPresenter {
         while let presented = vc?.presentedViewController { vc = presented }
         return vc
     }
+    #endif
 }

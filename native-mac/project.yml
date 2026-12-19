@@ -2,15 +2,16 @@ name: ACCMac
 options:
   bundleIdPrefix: com.acc
   deploymentTarget:
-    macOS: "13.0"
+    macOS: "14.0"
   createIntermediateGroups: true
+  developmentLanguage: zh-Hans
 
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    MACOSX_DEPLOYMENT_TARGET: "13.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
     MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: 22
     CODE_SIGN_IDENTITY: ""
     CODE_SIGNING_REQUIRED: "NO"
     CODE_SIGNING_ALLOWED: "NO"
@@ -25,21 +26,35 @@ targets:
       - path: Sources
       - path: Resources
       - path: ../native-ios/Sources/ChkEngine
-      - path: ../native-ios/Sources/ChkModel.swift
-      - path: ../native-ios/Sources/ChkNativeRunner.swift
-      - path: ../native-ios/Sources/DocxWrite.swift
-      - path: ../native-ios/Sources/ReportDoc.swift
-      - path: ../native-ios/Sources/ReportAnnex.swift
-      - path: ../native-ios/Sources/FileStore.swift
-      - path: ../native-ios/Sources/Toast.swift
+      - path: ../native-ios/Sources
+        excludes:
+          - "ACCNativeApp.swift"
+          - "RootView.swift"
+          - "FilePicker.swift"
+          - "DocPicker.swift"
+          - "DebugHarness.swift"
+          - "Info.plist"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleName: 爱查查
+        CFBundleDisplayName: 爱查查
+        CFBundleDevelopmentRegion: zh-Hans
+        CFBundleLocalizations:
+          - zh-Hans
+          - en
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.productivity
+        LSMinimumSystemVersion: "14.0"
+        NSHumanReadableCopyright: 爱查查 ACC核查
+        NSHighResolutionCapable: true
+        NSQuitAlwaysKeepsWindows: false
+        NSPrincipalClass: NSApplication
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.acc.mac
         PRODUCT_NAME: ACCMac
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: 爱查查
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
-        INFOPLIST_KEY_NSHumanReadableCopyright: 爱查查 ACC核查
         SWIFT_EMIT_LOC_STRINGS: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ARCHS: "$(ARCHS_STANDARD)"

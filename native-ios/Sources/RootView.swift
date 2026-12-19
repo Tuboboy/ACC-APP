@@ -6,6 +6,9 @@ struct RootView: View {
     @ObservedObject private var web = WebController.shared
     @ObservedObject private var updates = UpdateCenter.shared
     @ObservedObject private var preview = PreviewHub.shared
+    #if DEBUG
+    @State private var adminRepro = false
+    #endif
 
     /// 附表核查与报告核对已原生化：网页只在「网页版」模式下显示，平时只当引擎用（保持加载）
     private var showsWeb: Bool {
@@ -69,9 +72,14 @@ struct RootView: View {
                     .zIndex(9)
             }
         }
-        .overlay(alignment: .bottom) {
-            ToastLayer(bottom: app.phase == .ready && !app.webMode ? 118 : 34)
+        // 浮窗改由 ToastWindowHost 的顶层穿透窗口显示，页面内不再挂一份，避免重复/被 sheet 遮住
+        #if DEBUG
+        .onAppear { runAdminReproIfNeeded() }
+        .sheet(isPresented: $adminRepro) {
+            NavigationStack { AdminCenterView() }
+                .environmentObject(app)
         }
+        #endif
         .fullScreenCover(item: $preview.item) { it in
             PreviewScreen(item: it)
         }
@@ -93,7 +101,7 @@ struct RootView: View {
                 Spacer()
                 Button {
                     Haptics.light()
-                    app.webMode = false
+                    app.closeWebMode()
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "xmark")
@@ -114,6 +122,41 @@ struct RootView: View {
             Spacer()
         }
     }
+
+#if DEBUG
+    /// 复现「冷启动后第一次进用户管理被拦」：自动打开→关闭→再打开，打印每一步的真实状态
+    private func runAdminReproIfNeeded() {
+        let a0 = ProcessInfo.processInfo.arguments
+        // -adminSheet：只把用户管理弹层打开并保持，方便截「浮窗压住弹层」
+        if a0.contains("-adminSheet") {
+            Task { @MainActor in
+                var waited = 0.0
+                while app.phase != .ready, waited < 30 {
+                    try? await Task.sleep(nanoseconds: 200_000_000); waited += 0.2
+                }
+                adminRepro = true
+            }
+            return
+        }
+        guard a0.contains("-adminRepro") else { return }
+        Task { @MainActor in
+            var waited = 0.0
+            while app.phase != .ready, waited < 30 {
+                try? await Task.sleep(nanoseconds: 200_000_000); waited += 0.2
+            }
+            print("[repro] ready phase, name=\(app.sessionName) mem=\(app.sessionPwd.isEmpty ? 0 : app.sessionPwd.count) key=\(AccKeychain.get("pwd").count) cur=\(AdminAPI.current?.name ?? "-") adminReady=\(AdminSession.shared.ready)")
+            for round in 1...2 {
+                try? await Task.sleep(nanoseconds: round == 1 ? 150_000_000 : 2_500_000_000)
+                print("[repro] round \(round) open; adminReady=\(AdminSession.shared.ready)")
+                adminRepro = true
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                print("[repro] round \(round) closing; adminReady=\(AdminSession.shared.ready)")
+                adminRepro = false
+            }
+            print("[repro] done; adminReady=\(AdminSession.shared.ready)")
+        }
+    }
+#endif
 }
 
 /// 单例 WebView 的宿主
@@ -153,11 +196,26 @@ struct TabsHost: View {
     @EnvironmentObject private var app: AppModel
 
     var body: some View {
-        if #available(iOS 26.0, *) {
-            nativeTabs
-        } else {
-            legacyTabs
+        Group {
+            if #available(iOS 26.0, *) {
+                nativeTabs
+            } else {
+                legacyTabs
+            }
         }
+        #if DEBUG
+        .onAppear {
+            // -tab N：调试时直接落在指定 Tab 上（3 = 设置）
+            let a = ProcessInfo.processInfo.arguments
+            if let i = a.firstIndex(of: "-tab"), i + 1 < a.count, let n = Int(a[i + 1]) {
+                // 等权限与登录态落定再切，否则会被权限判断挡回
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { app.select(tab: n) }
+            }
+            if a.contains("-toast") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { ToastHub.shared.show("已刷新") }
+            }
+        }
+        #endif
     }
 
     @available(iOS 26.0, *)
@@ -172,9 +230,14 @@ struct TabsHost: View {
         #endif
     }
 
+    /// Tab 选择走 AppModel.select：没权限的模块点了给出提示，不切过去
+    private var tabSelection: Binding<Int> {
+        Binding(get: { app.tab }, set: { app.select(tab: $0) })
+    }
+
     @available(iOS 26.0, *)
     private var systemTabs: some View {
-        TabView(selection: $app.tab) {
+        TabView(selection: tabSelection) {
             Tab("附表核查", systemImage: "square.stack.3d.up.fill", value: 0) {
                 ChkView()
             }
@@ -229,8 +292,8 @@ struct MainTabBar: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            item(0, "附表核查", "square.stack.3d.up.fill")
-            item(1, "报告核对", "doc.text.magnifyingglass")
+            item(0, "附表核查", "square.stack.3d.up.fill", enabled: app.canChk)
+            item(1, "报告核对", "doc.text.magnifyingglass", enabled: app.canCmp)
             item(2, "文件管理", "folder.fill")
             item(3, "设置", "gearshape.fill")
         }
@@ -245,7 +308,7 @@ struct MainTabBar: View {
         }
     }
 
-    private func item(_ index: Int, _ title: String, _ symbol: String) -> some View {
+    private func item(_ index: Int, _ title: String, _ symbol: String, enabled: Bool = true) -> some View {
         Button {
             app.select(tab: index)
         } label: {
@@ -257,7 +320,8 @@ struct MainTabBar: View {
                     .font(.system(size: 10, weight: .medium))
             }
             .frame(maxWidth: .infinity)
-            .foregroundStyle(app.tab == index ? Color.accentColor : Color.secondary)
+            .foregroundStyle(app.tab == index ? Color.accentColor
+                             : (enabled ? Color.secondary : Color.secondary.opacity(0.45)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

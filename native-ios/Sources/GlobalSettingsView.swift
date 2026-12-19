@@ -5,6 +5,7 @@ import SwiftUI
 struct GlobalSettingsView: View {
     @EnvironmentObject private var app: AppModel
     @StateObject private var store = SettingsStore()
+    @StateObject private var flash = FlashModel()
 
     var body: some View {
         Group {
@@ -74,12 +75,6 @@ struct GlobalSettingsView: View {
                 Text("网页版保留全部入口，原生没覆盖到的项在这里改。")
             }
 
-            if let toast = store.toast {
-                Section {
-                    Label(toast, systemImage: "checkmark.circle")
-                        .foregroundStyle(.green)
-                }
-            }
             if let err = store.error {
                 Section {
                     Label(err, systemImage: "exclamationmark.triangle")
@@ -89,6 +84,7 @@ struct GlobalSettingsView: View {
         }
         .navigationTitle("全局设置")
         .navigationBarTitleDisplayMode(.inline)
+        .settingsFlash(store, flash: flash)
     }
 }
 
@@ -97,6 +93,7 @@ struct GlobalSettingsView: View {
 struct AccountSecurityView: View {
     @EnvironmentObject private var app: AppModel
     @ObservedObject var store: SettingsStore
+    @StateObject private var flash = FlashModel()
     @State private var oldPwd = ""
     @State private var newPwd = ""
     @State private var pwdTip: String?
@@ -116,20 +113,23 @@ struct AccountSecurityView: View {
             Section {
                 SecureField("原密码", text: $oldPwd)
                 SecureField("新密码", text: $newPwd)
-                Button("修改密码") {
-                    Haptics.medium()
-                    app.changePassword(old: oldPwd, new: newPwd) { err in
-                        if let err = err {
-                            pwdTip = err
-                        } else {
-                            pwdTip = nil
-                            oldPwd = ""
-                            newPwd = ""
-                            store.toast = "密码已修改"
+                SaveButton(title: "修改密码", success: "密码已修改", flash: flash,
+                           enabled: !oldPwd.isEmpty && !newPwd.isEmpty,
+                           busyTitle: "正在修改…", doneTitle: "已修改") {
+                    await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+                        app.changePassword(old: oldPwd, new: newPwd) { err in
+                            if let err = err {
+                                pwdTip = err
+                                c.resume(returning: false)
+                            } else {
+                                pwdTip = nil
+                                oldPwd = ""
+                                newPwd = ""
+                                c.resume(returning: true)
+                            }
                         }
                     }
                 }
-                .disabled(oldPwd.isEmpty || newPwd.isEmpty)
                 if let tip = pwdTip {
                     Text(tip).font(.footnote).foregroundStyle(.red)
                 }
@@ -145,20 +145,23 @@ struct AccountSecurityView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     SecureField("当前密码", text: $namePwd)
-                    Button("修改用户名") {
-                        Haptics.medium()
-                        app.changeName(newName: newName, pwd: namePwd) { err in
-                            if let err = err {
-                                nameTip = err
-                            } else {
-                                nameTip = nil
-                                newName = ""
-                                namePwd = ""
-                                store.toast = "用户名已修改"
+                    SaveButton(title: "修改用户名", success: "用户名已修改", flash: flash,
+                               enabled: !newName.isEmpty && !namePwd.isEmpty,
+                               busyTitle: "正在修改…", doneTitle: "已修改") {
+                        await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+                            app.changeName(newName: newName, pwd: namePwd) { err in
+                                if let err = err {
+                                    nameTip = err
+                                    c.resume(returning: false)
+                                } else {
+                                    nameTip = nil
+                                    newName = ""
+                                    namePwd = ""
+                                    c.resume(returning: true)
+                                }
                             }
                         }
                     }
-                    .disabled(newName.isEmpty || namePwd.isEmpty)
                     if let tip = nameTip {
                         Text(tip).font(.footnote).foregroundStyle(.red)
                     }
@@ -175,22 +178,22 @@ struct AccountSecurityView: View {
                     stepperRow("单账号记录上限", value: $store.maxPerUser, range: 20...5000, step: 50)
                     stepperRow("回收站保留天数", value: $store.trashDays, range: 1...365, step: 1)
                     stepperRow("密码最短位数", value: $store.pwdMin, range: 4...32, step: 1)
-                    Button("保存会话与安全策略") {
-                        Haptics.medium()
-                        store.saveSec()
+                    SaveButton(title: "保存会话与安全策略", success: "会话与安全策略已保存",
+                               flash: flash, flashFailure: false) {
+                        await store.saveSec()
                     }
-                    .disabled(store.busy)
                 } else {
                     ProgressView()
                 }
             } header: {
                 Text("会话与安全策略")
             } footer: {
-                Text("会话有效期固定 15 分钟滑动续期，由服务端控制，App 内不改。")
+                Text("网页端会话按服务端规则 15 分钟滑动续期；App 端（iOS / Android）登录长期有效，只有主动退出登录或服务器重启后才失效。")
             }
         }
         .navigationTitle("账号与安全")
         .navigationBarTitleDisplayMode(.inline)
+        .settingsFlash(store, flash: flash)
         .onAppear {
             store.toast = nil
             store.error = nil
@@ -215,6 +218,7 @@ struct AccountSecurityView: View {
 
 struct SiteInfoView: View {
     @ObservedObject var store: SettingsStore
+    @StateObject private var flash = FlashModel()
 
     var body: some View {
         Form {
@@ -223,11 +227,10 @@ struct SiteInfoView: View {
                     TextField("主页名称", text: $store.homeName)
                     TextField("登录页名称", text: $store.loginName)
                     TextField("标签页名称", text: $store.tabName)
-                    Button("保存") {
-                        Haptics.medium()
-                        store.saveSite()
+                    SaveButton(title: "保存", success: "站点名称已保存，重新打开页面生效",
+                               flash: flash, flashFailure: false) {
+                        await store.saveSite()
                     }
-                    .disabled(store.busy)
                 } else {
                     ProgressView()
                 }
@@ -248,6 +251,7 @@ struct SiteInfoView: View {
         }
         .navigationTitle("站点名称")
         .navigationBarTitleDisplayMode(.inline)
+        .settingsFlash(store, flash: flash)
         .onAppear {
             store.toast = nil
             store.error = nil
@@ -261,6 +265,7 @@ struct SiteInfoView: View {
 struct TemplateWatermarkView: View {
     @EnvironmentObject private var app: AppModel
     @ObservedObject var store: SettingsStore
+    @StateObject private var flash = FlashModel()
     @State private var pendingDelete: [String: Any]?
 
     var body: some View {
@@ -275,11 +280,10 @@ struct TemplateWatermarkView: View {
                     Stepper("字号 \(store.wmSize)", value: $store.wmSize, in: 40...240, step: 10)
                     Stepper("不透明度 \(store.wmOpacity)%", value: $store.wmOpacity, in: 10...100, step: 5)
                     Stepper("角度 \(store.wmAngle)°", value: $store.wmAngle, in: -360...360, step: 15)
-                    Button("保存水印") {
-                        Haptics.medium()
-                        store.saveWatermark()
+                    SaveButton(title: "保存水印", success: "水印已保存", flash: flash,
+                               flashFailure: false) {
+                        await store.saveWatermark()
                     }
-                    .disabled(store.busy)
                 } else {
                     ProgressView()
                 }
@@ -304,19 +308,23 @@ struct TemplateWatermarkView: View {
         }
         .navigationTitle("记录模板与水印")
         .navigationBarTitleDisplayMode(.inline)
+        .settingsFlash(store, flash: flash)
         .onAppear {
             store.toast = nil
             store.error = nil
             if !store.tplLoaded { store.loadTpl() }
         }
-        .confirmationDialog("删除这个模板版本？", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
+        // 同设置页：confirmationDialog 在 iOS 26+ 会画成锚定气泡，改用居中 alert
+        .alert("删除这个模板版本？", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })) {
+            Button("取消", role: .cancel) { pendingDelete = nil }
             Button("删除", role: .destructive) {
                 if let d = pendingDelete, let kind = d["_kind"] as? String, let id = d["id"] as? String {
-                    store.deleteVersion(kind, id)
+                    Task { await store.deleteVersion(kind, id) }
                 }
                 pendingDelete = nil
             }
-            Button("取消", role: .cancel) { pendingDelete = nil }
+        } message: {
+            Text("删除后不可恢复。")
         }
     }
 
@@ -367,7 +375,7 @@ struct TemplateWatermarkView: View {
                     }
                     if id != def {
                         Button {
-                            store.setDefault(kind, id)
+                            Task { await store.setDefault(kind, id) }
                         } label: {
                             Label("设默认", systemImage: "star")
                         }
@@ -376,7 +384,7 @@ struct TemplateWatermarkView: View {
                 }
             }
             Button("恢复内置默认模板") {
-                store.resetKind(kind)
+                Task { await store.resetKind(kind) }
             }
             .foregroundStyle(.red)
         } header: {
@@ -394,6 +402,7 @@ struct TemplateEditorView: View {
     let name: String
     @State private var text: String
     @State private var saving = false
+    @StateObject private var flash = FlashModel()
 
     init(store: SettingsStore, kind: String, vid: String, name: String, body: String) {
         self.store = store
@@ -415,24 +424,28 @@ struct TemplateEditorView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button("保存") { save() }
-                    .disabled(saving || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                ToolbarSaveButton(success: "模板已保存", flash: flash,
+                                 enabled: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
+                    await save()
+                }
             }
         }
+        .settingsFlash(store, flash: flash)
     }
 
-    private func save() {
+    private func save() async -> Bool {
         saving = true
-        Haptics.medium()
-        WebController.shared.request("/api/tpl", method: "POST", body: [
-            "action": "save", "kind": kind, "id": vid, "name": name, "body": text
-        ]) { status, _ in
-            saving = false
-            if status == 200 {
-                store.toast = "模板已保存"
-                store.loadTpl()
-            } else {
-                store.error = "保存失败（\(status)）"
+        defer { saving = false }
+        return await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+            WebController.shared.request("/api/tpl", method: "POST", body: [
+                "action": "save", "kind": kind, "id": vid, "name": name, "body": text
+            ]) { status, _ in
+                if status == 200 {
+                    store.loadTpl()
+                    c.resume(returning: true)
+                } else {
+                    c.resume(returning: false)
+                }
             }
         }
     }
@@ -442,6 +455,7 @@ struct TemplateEditorView: View {
 
 struct TrashView: View {
     @ObservedObject var store: SettingsStore
+    @StateObject private var flash = FlashModel()
     @State private var pending: [String: Any]?
     @State private var pendingPurge = false
 
@@ -480,6 +494,7 @@ struct TrashView: View {
 
             Section {
                 Button {
+                    Haptics.light()
                     store.loadTrash()
                 } label: {
                     Label("刷新", systemImage: "arrow.clockwise")
@@ -488,20 +503,22 @@ struct TrashView: View {
         }
         .navigationTitle("回收站")
         .navigationBarTitleDisplayMode(.inline)
+        .settingsFlash(store, flash: flash)
         .onAppear {
             store.toast = nil
             store.error = nil
             store.loadTrash()
         }
-        .confirmationDialog(pendingPurge ? "彻底删除后无法恢复，确定？" : "把这条恢复到原账号？",
-                            isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
-                            titleVisibility: .visible) {
+        .alert(pendingPurge ? "彻底删除后无法恢复" : (pending != nil ? "把这条恢复到原账号？" : ""),
+               isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
+            Button("取消", role: .cancel) { pending = nil }
             if pendingPurge {
                 Button("彻底删除", role: .destructive) { run("purge") }
             } else {
                 Button("恢复") { run("restore") }
             }
-            Button("取消", role: .cancel) { pending = nil }
+        } message: {
+            Text(pendingPurge ? "彻底删除后无法恢复，确定继续？" : "恢复后回到原账号的文件列表。")
         }
     }
 
@@ -549,6 +566,6 @@ struct TrashView: View {
         let id = (it["id"] as? String) ?? ""
         let name = (it["name"] as? String) ?? ""
         pending = nil
-        store.trashAction(action, kind: kind, id: id, name: name)
+        Task { await store.trashAction(action, kind: kind, id: id, name: name) }
     }
 }

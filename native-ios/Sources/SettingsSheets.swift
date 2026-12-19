@@ -15,6 +15,10 @@ struct SheetHost<Content: View>: View {
                     }
                 }
         }
+        #if os(macOS)
+        // Mac 上 sheet 没有默认尺寸，不给尺寸会被内容压成一条，二级页显示不全
+        .frame(minWidth: 900, minHeight: 660)
+        #endif
     }
 }
 

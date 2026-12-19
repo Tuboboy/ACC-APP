@@ -1,6 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
+#if canImport(UIKit)
 import UIKit
+#endif
 
 /// 系统文件选择器（UIDocumentPickerViewController 封装）
 ///
