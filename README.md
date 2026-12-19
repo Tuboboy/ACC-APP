@@ -10,7 +10,7 @@
 
 | 端 | 工程目录 | 技术栈 | Bundle ID / applicationId | 显示名 | 最低系统 | 版本 |
 | --- | --- | --- | --- | --- | --- | --- |
-| iPhone / iPad | `native-ios/` | SwiftUI + WKWebView（原生，无 Capacitor） | `com.acc.tb` | 爱查查 | iOS 16.0 | 1.0.0 (20) |
+| iPhone / iPad | `native-ios/` | SwiftUI + WKWebView（原生，无 Capacitor） | `com.acc.tb` | 爱查查 | iOS 16.0 | 1.0.0 (21) |
 | Mac | `native-mac/` | SwiftUI + WKWebView（原生） | `com.acc.mac` | 爱查查 | macOS 13.0 | 1.0.0 (1) |
 | Android | `android/` | Capacitor 9 壳 + WebView | `cn.acc.aisj` | ACC核查 | Android 7.0（minSdk 24，compileSdk 37） | 1.0.0-beta |
 | Windows | `desktop-electron/` | Electron 壳 + Chromium WebView | `com.acc.desktop` | ACC核查 | Windows 10/11（x64） | 1.0.0-beta |
@@ -198,4 +198,4 @@ App 的原生界面、WebView / JS 桥接、壳工程、构建脚本与业务规
 ### 9. 交付形态
 
 - XcodeGen 工程 + 一键脚本出包：未签名 IPA 与 TrollStore 用 `.tipa`，包内版本与显示名、Bundle ID 由脚本校验。
-- 最低 iOS 16.0，兼容 iPhone / iPad；发布记录见 GitHub Releases（标签 `v1.0.0-native` 为首版，`v1.0.0-native.20` 为 build 20）。
+- 最低 iOS 16.0，兼容 iPhone / iPad；发布记录见 GitHub Releases（标签 `v1.0.0-native` 为首版，`v1.0.0-native.20` 为 build 20、`v1.0.0-native.21` 为 build 21 更新修复）。
