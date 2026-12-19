@@ -13,6 +13,8 @@ final class ShareViewController: UIViewController {
     private let cancelButton = UIButton(type: .system)
     private let spinner = UIActivityIndicatorView(style: .medium)
     private var payloadCount = 0
+    /// 自签工具若只给主 App 注入 App Group，扩展开箱即无容器，此时走剪贴板交接。
+    private var hasAppGroup = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -84,15 +86,7 @@ final class ShareViewController: UIViewController {
     // MARK: - 读取分享内容
 
     private func prepare() async {
-        guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.groupID) != nil else {
-            await MainActor.run {
-                spinner.stopAnimating()
-                detailLabel.text = "当前安装方式没有 App Group 权限，无法接收分享。\n自签时请在描述文件里勾选 App Group（group.com.acc.tb）。"
-                detailLabel.textColor = .systemRed
-                saveButton.isEnabled = false
-            }
-            return
-        }
+        hasAppGroup = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.groupID) != nil
 
         let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? [])
             .flatMap { $0.attachments ?? [] }
@@ -102,11 +96,16 @@ final class ShareViewController: UIViewController {
             spinner.stopAnimating()
             if providers.isEmpty {
                 detailLabel.text = "没有可保存的内容"
-            } else if providers.count == 1 {
-                detailLabel.text = "1 项内容将存入「文件管理」，Word 进报告、Excel 进附表，其他进附表。"
-                saveButton.isEnabled = true
+                saveButton.isEnabled = false
             } else {
-                detailLabel.text = "\(providers.count) 项内容将存入「文件管理」，Word 进报告、Excel 进附表，其他进附表。"
+                let n = providers.count == 1 ? "1 项内容" : "\(providers.count) 项内容"
+                if hasAppGroup {
+                    detailLabel.text = "\(n)将存入「文件管理」，Word 进报告、Excel 进附表，其他进附表。"
+                } else {
+                    // 说明根因：分享扩展是独立进程，自签工具没把 App Group 注入扩展时拿不到共享目录
+                    detailLabel.text = "\(n)将通过剪贴板交接给爱查查（当前签名未给分享扩展 App Group）。保存后请打开爱查查，会自动导入。"
+                    detailLabel.textColor = .secondaryLabel
+                }
                 saveButton.isEnabled = true
             }
         }
@@ -123,14 +122,25 @@ final class ShareViewController: UIViewController {
         Task {
             let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? [])
                 .flatMap { $0.attachments ?? [] }
-            let count = await SharedWriter.write(providers: providers)
+            let count = hasAppGroup
+                ? await SharedWriter.write(providers: providers)
+                : await SharedWriter.writeToPasteboard(providers: providers)
             await MainActor.run {
                 spinner.stopAnimating()
                 if count > 0 {
-                    detailLabel.text = "已保存 \(count) 项，回到爱查查即可在「文件管理」看到。"
-                    detailLabel.textColor = .secondaryLabel
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-                        self.extensionContext?.completeRequest(returningItems: [], completionHandler: nil)
+                    if hasAppGroup {
+                        detailLabel.text = "已保存 \(count) 项，回到爱查查即可在「文件管理」看到。"
+                        detailLabel.textColor = .secondaryLabel
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                            self.extensionContext?.completeRequest(returningItems: [], completionHandler: nil)
+                        }
+                    } else {
+                        detailLabel.text = "已复制 \(count) 项，正在打开爱查查（未跳转请手动打开）…"
+                        detailLabel.textColor = .secondaryLabel
+                        openHost()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                            self.extensionContext?.completeRequest(returningItems: [], completionHandler: nil)
+                        }
                     }
                 } else {
                     detailLabel.text = "保存失败，请重试或直接在爱查查里选择文件。"
@@ -142,6 +152,26 @@ final class ShareViewController: UIViewController {
         }
     }
 
+    /// 剪贴板交接后尽力拉起主 App；分享扩展不能直接 openURL，先试 extensionContext，再走响应链。
+    private func openHost() {
+        guard let url = URL(string: "aichacha://share") else { return }
+        extensionContext?.open(url) { [weak self] ok in
+            if !ok { self?.openViaResponder(url) }
+        }
+    }
+
+    private func openViaResponder(_ url: URL) {
+        let sel = NSSelectorFromString("openURL:")
+        var responder: UIResponder? = self
+        while let current = responder {
+            if current.responds(to: sel) {
+                _ = current.perform(sel, with: url)
+                return
+            }
+            responder = current.next
+        }
+    }
+
     @objc private func cancelTapped() {
         extensionContext?.cancelRequest(withError: NSError(domain: "acc.share", code: -1))
     }
@@ -150,6 +180,10 @@ final class ShareViewController: UIViewController {
 /// 把分享内容写进 App Group 的 ShareInbox/<批次>/，主 App 负责导入。
 private enum SharedWriter {
     static let groupID = "group.com.acc.tb"
+    /// 剪贴板交接的类型标识，主 App 按同一个标识读取
+    static let pasteboardType = "com.acc.tb.share.v1"
+    /// 剪贴板不适合搬超大文件，超过 30MB 退回手动导入
+    private static let pasteboardLimit = 30 * 1024 * 1024
 
     static func write(providers: [NSItemProvider]) async -> Int {
         guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) else {
@@ -161,18 +195,59 @@ private enum SharedWriter {
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try? FileManager.default.createDirectory(at: batch, withIntermediateDirectories: true)
 
+        let saved = await write(providers: providers, to: batch, stamp: stamp)
+        if saved == 0 { try? FileManager.default.removeItem(at: batch) }
+        return saved
+    }
+
+    /// 没有 App Group 时的兜底：把内容编码进系统剪贴板，主 App 进前台后读取导入。
+    static func writeToPasteboard(providers: [NSItemProvider]) async -> Int {
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("acc-share-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        let saved = await write(providers: providers, to: tmp, stamp: Self.stamp())
+        guard saved > 0,
+              let files = try? FileManager.default.contentsOfDirectory(at: tmp, includingPropertiesForKeys: nil) else {
+            return 0
+        }
+
+        var items: [[String: String]] = []
+        var total = 0
+        for f in files {
+            guard let data = try? Data(contentsOf: f), !data.isEmpty else { continue }
+            total += data.count
+            guard total <= pasteboardLimit else { return 0 }
+            items.append([
+                "n": stripStamp(f.lastPathComponent),
+                "d": data.base64EncodedString()
+            ])
+        }
+        guard !items.isEmpty,
+              let json = try? JSONSerialization.data(withJSONObject: ["v": 1, "items": items]) else { return 0 }
+        UIPasteboard.general.setData(json, forPasteboardType: pasteboardType)
+        return items.count
+    }
+
+    private static func write(providers: [NSItemProvider], to dir: URL, stamp: String) async -> Int {
         var saved = 0
         for (idx, p) in providers.enumerated() {
-            if let n = await writeFile(p, to: batch, index: idx, stamp: stamp) {
+            if let n = await writeFile(p, to: dir, index: idx, stamp: stamp) {
                 saved += n
-            } else if let n = await writeImage(p, to: batch, index: idx, stamp: stamp) {
+            } else if let n = await writeImage(p, to: dir, index: idx, stamp: stamp) {
                 saved += n
-            } else if let n = await writeText(p, to: batch, index: idx, stamp: stamp) {
+            } else if let n = await writeText(p, to: dir, index: idx, stamp: stamp) {
                 saved += n
             }
         }
-        if saved == 0 { try? FileManager.default.removeItem(at: batch) }
         return saved
+    }
+
+    private static func stripStamp(_ name: String) -> String {
+        guard let r = name.range(of: #"^\d{8}-\d{6}-"#, options: .regularExpression) else { return name }
+        let rest = String(name[r.upperBound...])
+        return rest.isEmpty ? name : rest
     }
 
     // MARK: 文件

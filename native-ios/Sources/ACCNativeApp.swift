@@ -37,8 +37,12 @@ struct ACCNativeApp: App {
             }
             .onOpenURL { url in
                 // 从别的 App「分享 → 爱查查」或「用爱查查打开」进来的文件
-                guard url.isFileURL else { return }
-                ImportCenter.shared.receive([url])
+                if url.isFileURL {
+                    ImportCenter.shared.receive([url])
+                } else if url.scheme == "aichacha" {
+                    // 分享扩展无 App Group 时，经剪贴板交接后拉起主 App
+                    SharedInbox.consume()
+                }
             }
         }
     }
@@ -49,10 +53,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ app: UIApplication,
                      open url: URL,
                      options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        guard url.isFileURL else { return false }
-        Task { @MainActor in
-            ImportCenter.shared.receive([url])
+        if url.isFileURL {
+            Task { @MainActor in ImportCenter.shared.receive([url]) }
+            return true
         }
-        return true
+        if url.scheme == "aichacha" {
+            Task { @MainActor in SharedInbox.consume() }
+            return true
+        }
+        return false
     }
 }
