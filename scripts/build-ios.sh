@@ -93,7 +93,7 @@ ART=$(curl -sS -H "Authorization: token $TOKEN" \
 import sys,json
 d=json.load(sys.stdin)
 for a in d.get('artifacts',[]):
-    if a['name']=='ACC-native-ipa': print(a['archive_download_url']); break
+    if a['name']=='ACC-ios-ipa': print(a['archive_download_url']); break
 ")
 [ -n "$ART" ] || { echo "✗ 没找到产物"; exit 1; }
 
@@ -102,8 +102,10 @@ curl -sSL -H "Authorization: token $TOKEN" "$ART" -o "$TMP/a.zip"
 unzip -oq "$TMP/a.zip" -d "$TMP"
 
 VER=$(grep -m1 'MARKETING_VERSION' "$ROOT/native-ios/project.yml" | sed 's/.*"\(.*\)".*/\1/')
-cp "$TMP/ACC-native-unsigned.ipa" "$OUT/ACC-$VER-unsigned.ipa"
-cp "$OUT/ACC-$VER-unsigned.ipa" "$OUT/ACC-$VER-trollstore.tipa"
+BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION' "$ROOT/native-ios/project.yml" | sed 's/.*"\(.*\)".*/\1/')
+NAME="ACC-$VER(build $BUILD)-ios"
+cp "$TMP/$NAME-unsigned.ipa" "$OUT/$NAME-unsigned.ipa"
+[ -f "$TMP/$NAME-trollstore.tipa" ] && cp "$TMP/$NAME-trollstore.tipa" "$OUT/$NAME-trollstore.tipa"
 rm -rf "$TMP"
 
 # 核一下包内版本，别把旧包当新包发
@@ -120,4 +122,4 @@ PY
   [ "$PKG" = "$VER" ] || { echo "✗ 版本不一致，先改 native-ios/project.yml 再发"; exit 1; }
 fi
 
-ls -lh "$OUT/ACC-$VER-unsigned.ipa" "$OUT/ACC-$VER-trollstore.tipa"
+ls -lh "$OUT/$NAME-unsigned.ipa" "$OUT/$NAME-trollstore.tipa"

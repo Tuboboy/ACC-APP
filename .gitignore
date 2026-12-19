@@ -71,3 +71,4 @@ native-ios/Resources/tpl_meta.json
 native-ios/Resources/tpl_back.docx
 native-ios/Resources/tpl_recv.docx
 native-mac/legacy/
+scripts/tools/ldid

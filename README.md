@@ -198,4 +198,4 @@ App 的原生界面、WebView / JS 桥接、壳工程、构建脚本与业务规
 ### 9. 交付形态
 
 - XcodeGen 工程 + 一键脚本出包：未签名 IPA 与 TrollStore 用 `.tipa`，包内版本与显示名、Bundle ID 由脚本校验。
-- 最低 iOS 16.0，兼容 iPhone / iPad；发布记录见 GitHub Releases（标签 `v1.0.0-native` 为首版，`v1.0.0-native.20` 为 build 20、`v1.0.0-native.21` 为 build 21 更新修复）。
+- 最低 iOS 16.0，兼容 iPhone / iPad；发布记录见 GitHub Releases（标签 `v1.0.0-ios.21` 为当前 build 21，产物名 `ACC-1.0.0(build 21)-ios-unsigned.ipa` / `ACC-1.0.0(build 21)-ios-trollstore.tipa`；早期 `v1.0.0-native*` 标签仅作历史保留）。

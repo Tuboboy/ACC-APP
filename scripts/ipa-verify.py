@@ -25,15 +25,16 @@ def main() -> int:
     sha = hashlib.sha256(open(p, "rb").read()).hexdigest()
     ver = info["CFBundleShortVersionString"]
     name = os.path.basename(p)
+    build = info["CFBundleVersion"]
 
     open(p + ".sha256", "w").write(f"{sha}  {name}\n")
 
     if manifest:
         data = {
             "version": ver,
-            "build": info["CFBundleVersion"],
+            "build": build,
             "asset": name,
-            "url": f"https://github.com/Tuboboy/ACC-APP/releases/download/v{ver}-native/{name}",
+            "url": f"https://github.com/Tuboboy/ACC-APP/releases/download/v{ver}-ios.{build}/{name}",
             "size": size,
             "sha256": sha,
             "notes": notes,
@@ -43,7 +44,7 @@ def main() -> int:
 
     print(f"    名称   {info['CFBundleDisplayName']}")
     print(f"    Bundle {info['CFBundleIdentifier']}")
-    print(f"    版本   {ver} ({info['CFBundleVersion']})")
+    print(f"    版本   {ver} ({build})")
     print(f"    大小   {size:,} 字节")
     print(f"    SHA256 {sha}")
     if manifest:

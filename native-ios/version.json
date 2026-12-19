@@ -1,10 +1,10 @@
 {
   "version": "1.0.0",
   "build": "21",
-  "asset": "ACC-1.0.0-native-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-native.21/ACC-1.0.0-native-unsigned.ipa",
-  "size": 6267582,
-  "sha256": "83919cc6a38204e06743a88a2cb2d8153b228df75f838358f194467861fdb741",
-  "notes": "修复「检查更新」误报：改为按版本号 + 构建号比较，已是最新时不再提示；更新弹窗显示远端与本地构建号。",
-  "releaseId": 489262212
+  "asset": "ACC-1.0.0-build-21-ios-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.21/ACC-1.0.0-build-21-ios-unsigned.ipa",
+  "size": 6268985,
+  "sha256": "179e3606a5e514bec095ebc9bbf2d57c016f7a2a6370318f6b7e99e184e25e88",
+  "notes": "修复「检查更新」误报：按版本号 + 构建号比较，已是最新时不再提示；产物与提示去掉 native 字样。",
+  "releaseId": 489274367
 }

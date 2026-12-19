@@ -39,7 +39,7 @@ struct UpdatePromptView: View {
                         Text("发现新版本")
                             .font(.system(size: 16, weight: .semibold))
                         HStack(spacing: 6) {
-                            Text("v\(release.version)")
+                            Text(release.displayVersion)
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(Color.accentColor)
                             if !release.sizeText.isEmpty {
@@ -47,7 +47,7 @@ struct UpdatePromptView: View {
                                     .font(.system(size: 12))
                                     .foregroundStyle(.secondary)
                             }
-                            Text("当前 v\(updates.currentVersion)")
+                            Text("当前 v\(updates.currentVersion)（\(updates.currentBuild)）")
                                 .font(.system(size: 12))
                                 .foregroundStyle(.tertiary)
                         }
@@ -188,7 +188,9 @@ struct UpdatePromptView: View {
 
     /// Release 说明里去掉 Markdown 装饰符号，纯文本更好读
     static func clean(_ s: String) -> String {
-        s.replacingOccurrences(of: "### ", with: "")
+        s.replacingOccurrences(of: "native-unsigned", with: "ios-unsigned")
+            .replacingOccurrences(of: "-native", with: "")
+            .replacingOccurrences(of: "### ", with: "")
             .replacingOccurrences(of: "**", with: "")
             .replacingOccurrences(of: "`", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)

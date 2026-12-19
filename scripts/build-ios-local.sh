@@ -32,7 +32,8 @@ cd "$IOS"
 # 3) 编译归档（不签名）
 VER=$(grep -m1 'MARKETING_VERSION' project.yml | sed 's/.*"\(.*\)".*/\1/')
 BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION' project.yml | sed 's/.*"\(.*\)".*/\1/')
-echo "版本：$VER ($BUILD)"
+BASE="ACC-$VER(build $BUILD)-ios"
+echo "版本：$VER ($BUILD) → $BASE"
 rm -rf "$OUT/ACC.xcarchive" "$OUT/Payload"
 xcodebuild -project ACCNative.xcodeproj \
   -scheme ACCNative -configuration Release \
@@ -51,6 +52,15 @@ echo "包内版本：$PKG_VER ($PKG_BUILD)"
 [ "$PKG_VER" = "$VER" ] || { echo "包内版本和 project.yml 不一致，别发包"; exit 1; }
 
 mkdir -p "$OUT/Payload" && cp -R "$APP" "$OUT/Payload/"
-cd "$OUT" && zip -qry "ACC-$VER-unsigned.ipa" Payload
-cp "ACC-$VER-unsigned.ipa" "ACC-$VER-trollstore.tipa"
-ls -lh "$OUT/ACC-$VER-unsigned.ipa" "$OUT/ACC-$VER-trollstore.tipa"
+cd "$OUT" && zip -qry "$BASE-unsigned.ipa" Payload
+
+# 5) 巨魔版：写 App Group 权限（TrollStore 安装时沿用该签名）
+ENT="$IOS/ACC-TrollStore.entitlements"
+LDID="$(bash "$ROOT/scripts/fetch-ldid.sh")"
+PKG_APP="$OUT/Payload/$(basename "$APP")"
+BIN="$PKG_APP/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+"$LDID" -S"$ENT" "$BIN"
+cd "$OUT" && zip -qry "$BASE-trollstore.tipa" Payload
+echo "  巨魔版 entitlements："
+"$LDID" -e "$BIN" | sed 's/^/    /'
+ls -lh "$OUT/$BASE-unsigned.ipa" "$OUT/$BASE-trollstore.tipa"

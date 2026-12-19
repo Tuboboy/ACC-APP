@@ -7,6 +7,8 @@ import SwiftUI
 
 struct AppRelease: Identifiable, Equatable {
     let version: String
+    /// 构建号（GitHub 标签 `-ios.21` / 旧标签 `-native.20`，或 version.json 的 build）
+    let build: Int
     let notes: String
     let assetName: String
     let size: Int
@@ -15,11 +17,17 @@ struct AppRelease: Identifiable, Equatable {
     /// 可选：清单里声明的 SHA-256
     let sha256: String?
 
-    var id: String { version }
+    /// 版本号相同、build 不同也算不同版本，跳过时按它区分
+    var id: String { build > 0 ? version + "#" + String(build) : version }
 
-    init(version: String, notes: String, assetName: String, size: Int,
+    var displayVersion: String {
+        build > 0 ? "v\(version)（build \(build)）" : "v\(version)"
+    }
+
+    init(version: String, build: Int = 0, notes: String, assetName: String, size: Int,
          remoteURL: String = "", sha256: String? = nil) {
         self.version = version
+        self.build = build
         self.notes = notes
         self.assetName = assetName
         self.size = size
@@ -30,7 +38,8 @@ struct AppRelease: Identifiable, Equatable {
     /// 原始 GitHub 直链：优先用发布接口给出的地址，避免自己拼错版本号/文件名
     var directURL: URL? {
         if !remoteURL.isEmpty, let u = URL(string: remoteURL) { return u }
-        return URL(string: "https://github.com/Tuboboy/ACC-APP/releases/download/v\(version)-native/\(assetName)")
+        let tag = build > 0 ? "v\(version)-ios.\(build)" : "v\(version)-ios"
+        return URL(string: "https://github.com/Tuboboy/ACC-APP/releases/download/\(tag)/\(assetName)")
     }
 
     /// 国内优先：原始链接前加代理前缀，最后才试直连
@@ -41,6 +50,12 @@ struct AppRelease: Identifiable, Equatable {
             URL(string: "https://ghproxy.net/" + d),
             URL(string: d)
         ].compactMap { $0 }
+    }
+
+    /// 下载落盘名：统一 `ACC-<版本>(build <构建号>)-ios-unsigned.ipa`
+    var saveName: String {
+        let tag = build > 0 ? "ACC-\(version)(build \(build))-ios" : "ACC-\(version)-ios"
+        return assetName.lowercased().hasSuffix(".tipa") ? tag + "-trollstore.tipa" : tag + "-unsigned.ipa"
     }
 
     var sizeText: String {
@@ -213,7 +228,9 @@ final class UpdateCenter: ObservableObject {
         skippedVersion = d.string(forKey: K.skip) ?? ""
 
         // 版本升级后重置「跳过此版本 / 不再提示」：新版本一定有新东西要提示
-        let cur = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let curShort = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let curBuild = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
+        let cur = curShort + "(" + curBuild + ")"
         let seen = d.string(forKey: K.seen) ?? ""
         if !cur.isEmpty && seen != cur {
             if !seen.isEmpty {                       // 是升级，不是首次安装
@@ -238,7 +255,19 @@ final class UpdateCenter: ObservableObject {
 
     var hasUpdate: Bool {
         guard let rel = release else { return false }
+        return isUpdateAvailable(rel)
+    }
+
+    /// 版本号更高，或版本号相同但构建号更大，才算有更新
+    func isUpdateAvailable(_ rel: AppRelease) -> Bool {
+        if UpdateCenter.sameVersion(rel.version, currentVersion) {
+            return rel.build > (Int(currentBuild) ?? 0)
+        }
         return UpdateCenter.isNewer(rel.version, than: currentVersion)
+    }
+
+    static func sameVersion(_ a: String, _ b: String) -> Bool {
+        !isNewer(a, than: b) && !isNewer(b, than: a)
     }
 
     static func isNewer(_ a: String, than b: String) -> Bool {
@@ -289,10 +318,13 @@ final class UpdateCenter: ObservableObject {
     }
 
     private func applyResult(_ rel: AppRelease, silent: Bool) {
-        if UpdateCenter.isNewer(rel.version, than: currentVersion) {
-            message = "发现新版本 v\(rel.version)"
+        #if DEBUG
+        print("[update] local=\(currentVersion)(\(currentBuild)) remote=\(rel.version)(\(rel.build)) newer=\(isUpdateAvailable(rel))")
+        #endif
+        if isUpdateAvailable(rel) {
+            message = "发现新版本 " + rel.displayVersion
             // 只有在「自动检查」时才尊重跳过/静音；用户手动点检查更新必须给出弹窗
-            if silent, muted || rel.version == skippedVersion { return }
+            if silent, muted || rel.id == skippedVersion { return }
             // 弹窗稍微延迟一点，避免和页面首屏动画打架
             let delay = silent ? 0.45 : 0
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
@@ -317,8 +349,13 @@ final class UpdateCenter: ObservableObject {
 
         // version.json：{version, notes, asset, size, url, sha256}
         if let v = obj["version"] as? String {
-            let asset = (obj["asset"] as? String) ?? "ACC-\(v)-native-unsigned.ipa"
+            let b: Int
+            if let n = obj["build"] as? NSNumber { b = n.intValue }
+            else if let t = obj["build"] as? String { b = Int(t) ?? 0 }
+            else { b = 0 }
+            let asset = (obj["asset"] as? String) ?? "ACC-\(v)(build \(b))-ios-unsigned.ipa"
             return AppRelease(version: v,
+                              build: b,
                               notes: (obj["notes"] as? String) ?? "",
                               assetName: asset,
                               size: (obj["size"] as? NSNumber)?.intValue ?? 0,
@@ -327,12 +364,13 @@ final class UpdateCenter: ObservableObject {
         }
         // GitHub API：{tag_name, body, assets:[{name,size,browser_download_url}]}
         if let tag = obj["tag_name"] as? String {
-            let v = tag.replacingOccurrences(of: "v", with: "")
-                .replacingOccurrences(of: "-native", with: "")
+            let parsed = UpdateCenter.parseTag(tag, name: obj["name"] as? String)
+            let v = parsed.version
             let assets = obj["assets"] as? [[String: Any]] ?? []
             guard let a = assets.first(where: { ($0["name"] as? String)?.hasSuffix(".ipa") == true }),
                   let name = a["name"] as? String else { return nil }
             return AppRelease(version: v,
+                              build: parsed.build,
                               notes: (obj["body"] as? String) ?? "",
                               assetName: name,
                               size: (a["size"] as? NSNumber)?.intValue ?? 0,
@@ -341,12 +379,39 @@ final class UpdateCenter: ObservableObject {
         return nil
     }
 
+    /// 解析发布标签：`v1.0.0-ios`（首版，build 0）→ 1.0.0 / 0；
+    /// `v1.0.0-ios.21` → 1.0.0 / 21；兼容旧标签 `v1.0.0-native` / `v1.0.0-native.20`。
+    /// 标签里没有 build 时再看标题里的“build N”。
+    static func parseTag(_ tag: String, name: String?) -> (version: String, build: Int) {
+        var raw = tag
+        if raw.hasPrefix("v") { raw.removeFirst() }
+        var version = raw
+        var build = 0
+        let pat = #"^([0-9]+(?:\.[0-9]+)*)-(?:ios|native)(?:\.([0-9]+))?$"#
+        if let re = try? NSRegularExpression(pattern: pat),
+           let m = re.firstMatch(in: raw, range: NSRange(raw.startIndex..., in: raw)) {
+            let ns = raw as NSString
+            version = ns.substring(with: m.range(at: 1))
+            if m.range(at: 2).location != NSNotFound {
+                build = Int(ns.substring(with: m.range(at: 2))) ?? 0
+            }
+        } else if let r = raw.range(of: "-ios") ?? raw.range(of: "-native") {
+            version = String(raw[..<r.lowerBound])
+        }
+        if build == 0, let name = name,
+           let re = try? NSRegularExpression(pattern: #"build\s*([0-9]+)"#),
+           let m = re.firstMatch(in: name, range: NSRange(name.startIndex..., in: name)) {
+            build = Int((name as NSString).substring(with: m.range(at: 1))) ?? 0
+        }
+        return (version, build)
+    }
+
     // MARK: 弹窗里的选择
 
     func skipThisVersion() {
-        if let v = prompt?.version {
-            skippedVersion = v
-            UserDefaults.standard.set(v, forKey: K.skip)
+        if let rel = prompt {
+            skippedVersion = rel.id
+            UserDefaults.standard.set(rel.id, forKey: K.skip)
         }
         prompt = nil
     }
@@ -383,7 +448,7 @@ final class UpdateCenter: ObservableObject {
 
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("爱查查/更新", isDirectory: true)
-        let dest = dir.appendingPathComponent(rel.assetName)
+        let dest = dir.appendingPathComponent(rel.saveName)
 
         progress = 0
         downloadedURL = nil
@@ -399,7 +464,7 @@ final class UpdateCenter: ObservableObject {
                 if let url = url {
                     self.progress = nil
                     self.downloadedURL = url
-                    self.message = "已下载 v\(rel.version)"
+                    self.message = "已下载 " + rel.displayVersion
                     self.errorMessage = nil
                     Haptics.success()
                 } else {

@@ -52,13 +52,24 @@ jobs:
           APP=$(find "$RUNNER_TEMP/ACC核查.xcarchive/Products/Applications" -maxdepth 1 -name '*.app' | head -1)
           test -n "$APP"
           echo "app: $APP"
+          VER=$(grep -m1 'MARKETING_VERSION' native-ios/project.yml | sed 's/.*"\(.*\)".*/\1/')
+          BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION' native-ios/project.yml | sed 's/.*"\(.*\)".*/\1/')
+          NAME="ACC-$VER(build $BUILD)-ios"
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/Payload"
           cp -R "$APP" "$RUNNER_TEMP/Payload/"
-          cd "$RUNNER_TEMP" && zip -qry ACC-native-unsigned.ipa Payload
-          ls -lh "$RUNNER_TEMP/ACC-native-unsigned.ipa"
+          cd "$RUNNER_TEMP" && zip -qry "$NAME-unsigned.ipa" Payload
+          # 巨魔版：写 App Group 权限
+          LDID="$(bash "$GITHUB_WORKSPACE/scripts/fetch-ldid.sh")"
+          BIN="$RUNNER_TEMP/Payload/$(basename "$APP")/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+          "$LDID" -S"$GITHUB_WORKSPACE/native-ios/ACC-TrollStore.entitlements" "$BIN"
+          zip -qry "$NAME-trollstore.tipa" Payload
+          ls -lh "$NAME-unsigned.ipa" "$NAME-trollstore.tipa"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ACC-native-ipa
-          path: ${{ runner.temp }}/ACC-native-unsigned.ipa
+          name: ACC-ios-ipa
+          path: |
+            ${{ runner.temp }}/${{ env.NAME }}-unsigned.ipa
+            ${{ runner.temp }}/${{ env.NAME }}-trollstore.tipa
           retention-days: 30
