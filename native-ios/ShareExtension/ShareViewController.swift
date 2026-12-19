@@ -205,7 +205,10 @@ private enum SharedWriter {
     private static func writeImage(_ p: NSItemProvider, to dir: URL, index: Int, stamp: String) async -> Int? {
         guard p.hasItemConformingToTypeIdentifier(UTType.image.identifier),
               let data = await loadData(p, UTType.image.identifier), !data.isEmpty else { return nil }
-        let dst = dir.appendingPathComponent("\(stamp)-图片\(index + 1).png")
+        // 按真实图片类型取扩展名，避免把 JPEG / HEIC 写成 .png 打不开
+        let typeID = p.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .image) == true }
+        let ext = typeID.flatMap { UTType($0)?.preferredFilenameExtension } ?? "jpg"
+        let dst = dir.appendingPathComponent("\(stamp)-图片\(index + 1).\(ext)")
         return (try? data.write(to: dst)) != nil ? 1 : nil
     }
 
