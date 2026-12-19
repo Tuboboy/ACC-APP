@@ -1,15 +1,15 @@
 {
   "version": "1.0.0",
   "build": "22",
-  "asset": "ACC-1.0.0-build-22-ios-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.22/ACC-1.0.0-build-22-ios-unsigned.ipa",
+  "asset": "ACC-1.0.0-build22-ios-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.22/ACC-1.0.0-build22-ios-unsigned.ipa",
   "size": 6316721,
   "sha256": "e7c40cbb6a1eea6fe2cdec0442275501e6af7fec5549f4f8938d8bada523959b",
   "notes": "新增系统分享扩展「爱查查」；检查更新按安装形态自动选择巨魔包 / 未签名包。自签版证书需要勾选 App Group（group.com.acc.tb）。",
   "releaseId": 489282148,
   "tipa": {
-    "asset": "ACC-1.0.0-build-22-ios-trollstore.tipa",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.22/ACC-1.0.0-build-22-ios-trollstore.tipa",
+    "asset": "ACC-1.0.0-build22-ios-trollstore.tipa",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.22/ACC-1.0.0-build22-ios-trollstore.tipa",
     "size": 6375513,
     "sha256": "65934ec16b2fe82c37b2d83adb36154c81d7459354af1140f27bfe31f209cd86"
   }

@@ -201,4 +201,5 @@ App 的原生界面、WebView / JS 桥接、壳工程、构建脚本与业务规
 - 最低 iOS 16.0，兼容 iPhone / iPad；系统分享面板内置「爱查查」分享扩展（`com.acc.tb.share`），Word 进报告、Excel 进附表、其他文件与文字/链接进附表。
 - **安装权限**：分享扩展依赖 App Group `group.com.acc.tb`。巨魔版已写入该权限；自签 / 侧载时必须在描述文件里勾选 App Group，否则扩展不可用（安装也可能失败）。每次发布的说明里都会重复这条。
 - 检查更新会按安装形态选包：带 `embedded.mobileprovision` 的自签版下载 unsigned ipa；巨魔版下载 tipa。
+- 发布附件命名：`ACC-<版本>-build<构建号>-ios-unsigned.ipa` / `ACC-<版本>-build<构建号>-ios-trollstore.tipa`。
 - 发布记录见 GitHub Releases，统一按 `ACC-iOS-<版本>（build <构建号>）` 命名并按构建号倒序排列（当前最新为 `v1.0.0-ios.22`；`v1.0.0-ios.19` ~ `.22` 为历史构建）。
