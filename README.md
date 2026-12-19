@@ -10,7 +10,7 @@
 
 | 端 | 工程目录 | 技术栈 | Bundle ID / applicationId | 显示名 | 最低系统 | 版本 |
 | --- | --- | --- | --- | --- | --- | --- |
-| iPhone / iPad | `native-ios/` | SwiftUI + WKWebView（原生，无 Capacitor） | `com.acc.tb` | 爱查查 | iOS 16.0 | 1.0.0 (19) |
+| iPhone / iPad | `native-ios/` | SwiftUI + WKWebView（原生，无 Capacitor） | `com.acc.tb` | 爱查查 | iOS 16.0 | 1.0.0 (20) |
 | Mac | `native-mac/` | SwiftUI + WKWebView（原生） | `com.acc.mac` | 爱查查 | macOS 13.0 | 1.0.0 (1) |
 | Android | `android/` | Capacitor 9 壳 + WebView | `cn.acc.aisj` | ACC核查 | Android 7.0（minSdk 24，compileSdk 37） | 1.0.0-beta |
 | Windows | `desktop-electron/` | Electron 壳 + Chromium WebView | `com.acc.desktop` | ACC核查 | Windows 10/11（x64） | 1.0.0-beta |
@@ -171,6 +171,8 @@ App 的原生界面、WebView / JS 桥接、壳工程、构建脚本与业务规
 - 可同时勾选审计报告接收函、审计结果回执，排版与上传附件一致，随报告一起 ZIP 打包。
 - 可同时生成三张附表：审减原因分析表、发现问题台账、三级复核表；台账需填发现问题人员名单，
   复核表需填项目经理，县公司 / 地市公司按代建单位行政区划自动推导。
+- 另可勾选结算复核申请表（填项目安排时间、预计复核时间、访客人员）与建设工程造价确认表
+  （按参建单位逐家生成，施工一家一张、监理 / 设计各一张），配套文件区支持全选。
 - 生成期间按钮置灰、步骤提示逐条更新；导出文件名前自动带报告名。
 
 ### 6. 文件管理
@@ -196,4 +198,4 @@ App 的原生界面、WebView / JS 桥接、壳工程、构建脚本与业务规
 ### 9. 交付形态
 
 - XcodeGen 工程 + 一键脚本出包：未签名 IPA 与 TrollStore 用 `.tipa`，包内版本与显示名、Bundle ID 由脚本校验。
-- 最低 iOS 16.0，兼容 iPhone / iPad；发布记录见 GitHub Releases（标签 `v1.0.0-native`）。
+- 最低 iOS 16.0，兼容 iPhone / iPad；发布记录见 GitHub Releases（标签 `v1.0.0-native` 为首版，`v1.0.0-native.20` 为 build 20）。

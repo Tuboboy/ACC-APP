@@ -1,10 +1,10 @@
 {
   "version": "1.0.0",
-  "build": "19",
+  "build": "20",
   "asset": "ACC-1.0.0-native-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-native/ACC-1.0.0-native-unsigned.ipa",
-  "size": 6210233,
-  "sha256": "97ac02f1e93ca5cebdd46b4e06926ebc0567cf1214d8312b3f1fa7333e7c38fe",
-  "notes": "iOS 首版：三线路竞速启动、附表核查、报告核对、一键生成报告（接收函/回执/三表）、文件管理与全局设置。",
-  "releaseId": 489226152
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-native.20/ACC-1.0.0-native-unsigned.ipa",
+  "size": 6262570,
+  "sha256": "1ea9df256b4776ec88107ae8b417a9acd9039720af5bfdda5fabf14992520ec9",
+  "notes": "一键生成报告新增结算复核申请表、建设工程造价确认表（按参建单位逐家生成），配套文件支持全选；修复站点 1.9.20x 起配套附表接口需登录态的问题。",
+  "releaseId": 489246467
 }
