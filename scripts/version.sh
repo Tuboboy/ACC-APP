@@ -97,10 +97,10 @@ case "$CMD" in
     NAME="$(display_name "$SERIES" "$ITER")"
     TAG="v$VER-ios.$BUILD"
     # 发布名固定回基号线，不带 -1/-2 后缀
-    echo "发布名      ACC-$VER（build ${SERIES}）"
+    echo "发布名      ACC-${VER}（build ${SERIES}）"
     echo "tag         $TAG"
     echo "附件        ACC-$VER-build$BUILD-ios-unsigned.ipa / ACC-$VER-build$BUILD-ios-trollstore.tipa"
-    echo "包内显示    $NAME（构建号 ${BUILD}）"
+    echo "包内显示    ${NAME}（构建号 ${BUILD}）"
     if [ "${2:-}" != "--dry-run" ]; then
       # 推进到下一条线：下次出包叫 26，构建号继续往上加
       write_state "$((SERIES+1))" 0 "$BUILD" "$SERIES" "$BUILD"
