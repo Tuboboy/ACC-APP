@@ -440,3 +440,17 @@ DEBUG：新增 `-legacyTabs`，可在 iOS 26/27 模拟器上强制走 16 的自�
 - Release `490302262` 的 tag 从 `v1.0.0-ios.28` 改为 `v1.0.0-ios.29`：客户端 `releases/latest` 分支是用 tag 末尾数字当构建号（`parseTag`），tag 与包内 `ACCBuildNumber` 必须相等，否则会「提示更新 → 装完还是旧号 → 反复提示」。
 - 附件替换为 29 号包，文件名仍按发布名：`ACC-1.0.0-build25-ios-unsigned.ipa`（6081901B / `c8971805…`）、`-ios-trollstore.tipa`（6115234B / `ee36b277…`）。
 - `version.json` → `build: "29"`、`buildName: "25"`；`version-state.json` → `{series:26, iter:0, build:29, releasedSeries:25, releasedBuild:29}`。
+
+## 26-1（构建号 31）：iPad 专项适配
+
+### 问题与根因
+- **附表核查选文件闪一下**：原实现把 `UIDocumentPickerViewController` 再套进 SwiftUI `.sheet`，iPad 上出现两次呈现动画（背景先暗+出卡片，选择器再走一次），整页闪白/闪暗。报告核对不闪是因为它本就在卡片里，暗底已存在。
+- **弹窗过小、内容被裁**：全工程没有 iPad 分支，沿用 iPhone 的固定 detent 高度和单列满宽。
+
+### 改法
+- 新增 `DocPickerLauncher`（`FilePicker.swift`）：从 `connectedScenes` 取最上层控制器直接 `present` 系统选择器，iPad 设 `.pageSheet`；附表核查、送审金额选附表、报告生成选计划表三处全部改为直连 present，删掉外层 sheet。
+- `ACCTheme.swift` 新增 `ACCDevice.isPad`、`accPadPageSheet()`（iOS 18+ 用 `.presentationSizing(.page)`）、`accPadContentWidth(760)`、`accFixedDetent()`：iPad 弹窗按整页呈现、内容 760 居中；iPhone 分支保持原样。
+- 关于、联系作者弹窗改用 `accFixedDetent`。
+
+### 结果
+- iPad Pro 13"(M5)：一键生成报告、联系作者、关于等二级弹窗整页呈现、内容居中可一次看全；iPhone 17 Pro 同页结构与此前一致，手机端零改动。
