@@ -10,6 +10,8 @@ struct ContactAuthorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var tab = "wx"
     @State private var copied = ""
+    /// 内容自然高度（按真实内容量，不复制视图）
+    @State private var hugH: CGFloat = 0
 
     private let qq = "136356939"
     private let wechat = "Worker8848"
@@ -78,16 +80,27 @@ struct ContactAuthorSheet: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
+                .background {
+                    GeometryReader { g in
+                        Color.clear
+                            .onAppear { hugH = g.size.height }
+                            .onChange(of: g.size.height) { hugH = $0 }
+                    }
+                }
             }
             .navigationTitle("联系作者")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("关闭") { dismiss() }
-                }
+        }
+        .presentationDetents([.height(min(max(hugH + 30, 420), 860))])
+        .presentationDragIndicator(.visible)
+        #if DEBUG
+        .overlay(alignment: .topLeading) {
+            if ProcessInfo.processInfo.arguments.contains("-sheetProbe") {
+                Text("hug \(Int(hugH))").font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.red).padding(3).background(.white)
             }
         }
-        .presentationDetents([.large])
+        #endif
     }
 
     private func contactRow(title: String, value: String, symbol: String) -> some View {

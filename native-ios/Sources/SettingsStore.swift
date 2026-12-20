@@ -228,9 +228,6 @@ final class SettingsStore: ObservableObject {
     }
 
     // MARK: - 展示辅助
-
-    func versionTitle(_ v: [String: Any]) -> String { str(v, "name", "未命名模板") }
-
     func versionTime(_ v: [String: Any]) -> String {
         let ts = (v["ts"] as? NSNumber)?.doubleValue ?? 0
         guard ts > 0 else { return "" }

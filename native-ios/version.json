@@ -1,16 +1,15 @@
 {
   "version": "1.0.0",
-  "build": "23",
-  "asset": "ACC-1.0.0-build23-ios-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.23/ACC-1.0.0-build23-ios-unsigned.ipa",
-  "size": 6331825,
-  "sha256": "9961092d4af50e806845387461aa79a5fde6f1cf1658b121f771716510783046",
-  "notes": "分享扩展支持自签兜底：证书未把 App Group 注入扩展时，自动改用剪贴板交接并拉起爱查查导入；巨魔版仍走 App Group 直连。",
-  "releaseId": 489305987,
+  "build": "24",
+  "asset": "ACC-1.0.0-build24-ios-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.24/ACC-1.0.0-build24-ios-unsigned.ipa",
+  "size": 6081719,
+  "sha256": "c5a710df08e5069567ae227f004910264a05a8057e7683de86f3439cd9630178",
+  "notes": "参数口径对齐网页版 v1.9.215（层级两档同显、参数弹窗草稿制）；设置页「关于」字位排版与三行落款；二级卡片弹层按内容定高；iOS 16 底栏渐隐磨砂；清理 12 处死代码、Release 收口调试打印、列表时间格式化缓存。",
   "tipa": {
-    "asset": "ACC-1.0.0-build23-ios-trollstore.tipa",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.23/ACC-1.0.0-build23-ios-trollstore.tipa",
-    "size": 6390041,
-    "sha256": "ce5ffdaa6c90496ba42f0adcf0121474c74d858846fb81c45b0029b84b63afdb"
+    "asset": "ACC-1.0.0-build24-ios-trollstore.tipa",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.24/ACC-1.0.0-build24-ios-trollstore.tipa",
+    "size": 6115157,
+    "sha256": "80a109886fed95e02e0c58b8403c88bbb15c9a03169f5381f3f92f4efba242b7"
   }
 }

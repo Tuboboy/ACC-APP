@@ -3,17 +3,34 @@ import WebKit
 
 struct RootView: View {
     @EnvironmentObject private var app: AppModel
+    @ObservedObject private var season = SeasonStore.shared
     @ObservedObject private var web = WebController.shared
     @ObservedObject private var updates = UpdateCenter.shared
     @ObservedObject private var preview = PreviewHub.shared
+    @ObservedObject private var iconPicker = IconPickerHub.shared
     #if DEBUG
     @State private var adminRepro = false
     @State private var autoRepGen = false
+    @State private var debugAbout = false
     #endif
 
     /// 附表核查与报告核对已原生化：网页只在「网页版」模式下显示，平时只当引擎用（保持加载）
     private var showsWeb: Bool {
         app.phase == .ready && app.webMode
+    }
+
+    /// 状态栏磨砂条：iOS 26 交给系统自带的滚动边缘效果；26 以下自己补一条
+    /// DEBUG 下 `-forceScrim` 可在 26/27 上强制显示，方便截图核对 iOS 16 的样子
+    private var scrimVisible: Bool {
+        guard app.phase == .ready, !app.webMode else { return false }
+        if #available(iOS 26.0, *) {
+            #if DEBUG
+            return ProcessInfo.processInfo.arguments.contains("-forceScrim")
+            #else
+            return false
+            #endif
+        }
+        return true
     }
 
     /// 底部 TabBar 占位高度：iOS 26 以下内容区显式让出这段，避免最后一排被导航栏盖住
@@ -25,7 +42,7 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
+            ACCBackground()
 
             WebArea()
                 .opacity(showsWeb ? 1 : 0)
@@ -34,7 +51,14 @@ struct RootView: View {
 
             if app.phase == .ready && !app.webMode {
                 TabsHost()
+                    .id(season.tick)   // 换皮肤时整棵界面重建，颜色才会真的换掉
                     .zIndex(1)
+            }
+
+            // iOS 16–25 没有 iOS 26 的滚动边缘自动模糊：卡片页往下滚时标题会顶进状态栏，
+            // 和时间、电量叠在一起。这里在状态栏高度补一层磨砂，26 上不渲染，观感保持原样。
+            if scrimVisible {
+                TopStatusScrim().zIndex(2)
             }
 
             if app.phase == .ready && app.webMode {
@@ -43,6 +67,7 @@ struct RootView: View {
 
             if app.phase == .login {
                 LoginView()
+                    .id(season.tick)
                     .transition(.opacity)
                     .zIndex(3)
             }
@@ -72,20 +97,59 @@ struct RootView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .zIndex(9)
             }
+
+            #if DEBUG
+            // 截启动页用：-holdSplash 让启动页一直停在最上层
+            if ProcessInfo.processInfo.arguments.contains("-holdSplash") {
+                SplashView()
+                    .zIndex(20)
+            }
+            #endif
         }
         // 浮窗改由 ToastWindowHost 的顶层穿透窗口显示，页面内不再挂一份，避免重复/被 sheet 遮住
         #if DEBUG
-        .onAppear { runAdminReproIfNeeded() }
+        .onAppear {
+            runAdminReproIfNeeded()
+            // 截「关于」页用：-about（交给设置页那条真实入口打开，和线上一致）
+        }
+        .sheet(isPresented: $debugAbout) {
+            NavigationStack { AboutView() }
+                .environmentObject(app)
+                .accUnifiedSheet()
+        }
         .sheet(isPresented: $adminRepro) {
             NavigationStack { AdminCenterView() }
                 .environmentObject(app)
+                .accUnifiedSheet()
         }
         .sheet(isPresented: $autoRepGen) {
-            NavigationStack { ReportGenView() }
-                .environmentObject(app)
+            CardSheet { ReportGenView().environmentObject(app) }
         }
         .task {
-            guard ProcessInfo.processInfo.arguments.contains("-repAuto") else { return }
+            #if DEBUG
+            // 截「切换皮肤是否实时生效」用：-switchPlan=normal@3,spring@8,normal@13
+            let argv = ProcessInfo.processInfo.arguments
+            if let plan = argv.first(where: { $0.hasPrefix("-switchPlan=") })?
+                .split(separator: "=").last {
+                var clock = 0.0
+                for step in plan.split(separator: ",") {
+                    let parts = step.split(separator: "@")
+                    guard parts.count == 2,
+                          let to = SeasonOverride(rawValue: String(parts[0])),
+                          let at = Double(parts[1]) else { continue }
+                    try? await Task.sleep(nanoseconds: UInt64(max(0, at - clock) * 1_000_000_000))
+                    clock = at
+                    SeasonOverride.set(to)
+                    SeasonStore.shared.refresh()
+                    NotificationCenter.default.post(name: SeasonTheme.didChange, object: nil)
+                }
+            }
+            #endif
+        }
+        .task {
+            // -repOpen 只把生成页打开看排版，不自动生成
+            guard ProcessInfo.processInfo.arguments.contains("-repAuto")
+                    || ProcessInfo.processInfo.arguments.contains("-repOpen") else { return }
             for _ in 0..<90 {
                 if app.phase == .ready { break }
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -94,6 +158,11 @@ struct RootView: View {
             autoRepGen = true
         }
         #endif
+        .sheet(isPresented: $iconPicker.show) {
+            SheetHost { AppIconPickerView() }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
         .fullScreenCover(item: $preview.item) { it in
             PreviewScreen(item: it)
         }
@@ -102,7 +171,14 @@ struct RootView: View {
             app.select(tab: 2)
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .preferredColorScheme(app.theme == "dark" ? .dark : (app.theme == "light" ? .light : nil))
+        .tint(SeasonTheme.palette.accent)
+        .onReceive(NotificationCenter.default.publisher(for: SeasonTheme.didChange)) { _ in
+            season.refresh()
+            // 皮肤换了，桌面图标跟着换（用户手动挑过专业配色则不动）
+            AppIconChoice.syncWithSeason()
+        }
+        .preferredColorScheme(SeasonTheme.palette.isDark ? .dark
+                              : (app.theme == "dark" ? .dark : (app.theme == "light" ? .light : nil)))
         .animation(.easeOut(duration: 0.2), value: app.phase)
         .animation(.easeOut(duration: 0.2), value: app.tab)
         .animation(.easeOut(duration: 0.22), value: updates.prompt)
@@ -125,7 +201,13 @@ struct RootView: View {
                     }
                     .padding(.horizontal, 12)
                     .frame(height: 30)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    .background {
+                        if #available(iOS 26.0, *) {
+                            Capsule().fill(.ultraThinMaterial)
+                        } else {
+                            Capsule().fill(ACCTheme.card(0.92))
+                        }
+                    }
                     .overlay(Capsule().strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5))
                     .foregroundStyle(.primary)
                 }
@@ -209,9 +291,18 @@ final class WKWebViewBox: UIView {
 struct TabsHost: View {
     @EnvironmentObject private var app: AppModel
 
+    /// DEBUG：-legacyTabs 可在 iOS 26/27 上强制走 26 以下的自绘底栏，用来核对 iOS 16 的观感
+    private var forceLegacy: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-legacyTabs")
+        #else
+        false
+        #endif
+    }
+
     var body: some View {
         Group {
-            if #available(iOS 26.0, *) {
+            if #available(iOS 26.0, *), !forceLegacy {
                 nativeTabs
             } else {
                 legacyTabs
@@ -290,6 +381,10 @@ struct TabsHost: View {
                     .transition(.opacity)
             }
 
+            // iOS 16–25：自绘底栏是常驻的，内容滚到底会被硬切一条线，
+            // 这里补一层上进下实的磨砂渐隐（和顶部状态栏那条同一个思路）
+            BottomScrim()
+
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 MainTabBar()
@@ -298,44 +393,164 @@ struct TabsHost: View {
     }
 }
 
+/// 状态栏高度（取当前 key window 的安全区，旋转后重新读一次）
+private enum WindowSafeArea {
+    static var top: CGFloat {
+        #if os(iOS)
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let win = scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? scenes.first?.windows.first
+        return win?.safeAreaInsets.top ?? 47
+        #else
+        return 0
+        #endif
+    }
+
+    static var bottom: CGFloat {
+        #if os(iOS)
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let win = scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? scenes.first?.windows.first
+        return win?.safeAreaInsets.bottom ?? 34
+        #else
+        return 0
+        #endif
+    }
+}
+
+/// 顶部状态栏磨砂条：只在 iOS 26 以下使用
+struct TopStatusScrim: View {
+    @State private var height: CGFloat = WindowSafeArea.top
+
+    var body: some View {
+        #if os(iOS)
+        Rectangle()
+            .fill(.ultraThinMaterial)
+            .frame(height: height)
+            .overlay(alignment: .top) {
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("-scrimTint") {
+                    Rectangle().fill(Color.red.opacity(0.35))
+                }
+                #endif
+            }
+            // 底部渐隐，避免内容滚到条下沿时出现硬边
+            .mask(LinearGradient(stops: [
+                .init(color: .black, location: 0),
+                .init(color: .black, location: 0.78),
+                .init(color: .clear, location: 1)
+            ], startPoint: .top, endPoint: .bottom))
+            .frame(maxHeight: .infinity, alignment: .top)
+            // 视图坐标系从安全区顶部起算，往上挪一个状态栏高度才是屏幕物理顶端
+            .offset(y: -height)
+            .allowsHitTesting(false)
+            .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    height = WindowSafeArea.top
+                }
+            }
+        #else
+        EmptyView()
+        #endif
+    }
+}
+
+/// 底部渐隐条：只在 iOS 26 以下使用
+/// 自绘底栏常驻在内容上方，列表滚到底时会被硬切一条横线；这里铺一层磨砂，
+/// 上沿按渐变淡出（压过内容最后 30pt），下沿实心接住底栏，滚动时不再有硬边
+struct BottomScrim: View {
+    @State private var safeBottom: CGFloat = WindowSafeArea.bottom
+
+    /// 向上多盖出来的一截，让内容从底栏上方淡出去
+    private let feather: CGFloat = 16
+
+    var body: some View {
+        #if os(iOS)
+        Rectangle()
+            .fill(.ultraThinMaterial)
+            .frame(height: MainTabBar.height + safeBottom + feather)
+            .mask(LinearGradient(stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .black.opacity(0.45), location: 0.10),
+                .init(color: .black, location: 0.20)
+            ], startPoint: .top, endPoint: .bottom))
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .allowsHitTesting(false)
+            .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    safeBottom = WindowSafeArea.bottom
+                }
+            }
+        #else
+        EmptyView()
+        #endif
+    }
+}
+
+// MARK: - 底部导航（iOS 26 以下自绘）
+
 struct MainTabBar: View {
     @EnvironmentObject private var app: AppModel
 
     /// 供内容区预留的固定高度（不含底部 Home 指示条区域）
-    static let height: CGFloat = 50
+    static let height: CGFloat = 82
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 4) {
             item(0, "附表核查", "square.stack.3d.up.fill", enabled: app.canChk)
             item(1, "报告核对", "doc.text.magnifyingglass", enabled: app.canCmp)
             item(2, "文件管理", "folder.fill")
             item(3, "设置", "gearshape.fill")
         }
-        .padding(.horizontal, 8)
+        .padding(6)
         .frame(maxWidth: .infinity)
-        .frame(height: Self.height)
-        .background(.bar, ignoresSafeAreaEdges: .bottom)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(Color.primary.opacity(0.08))
-                .frame(height: 0.5)
+        .frame(height: 64)
+        .background {
+            if SeasonTheme.isFestival {
+                // 节日皮肤：底栏用压暗的玻璃，避免深色材质把红底洗成粉灰
+                ZStack {
+                    RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black.opacity(0.25))
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .fill(LinearGradient(colors: [ACCTheme.edge(0.30), ACCTheme.edge(0.12)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                }
+            } else if #available(iOS 26.0, *) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 24, style: .continuous).fill(.ultraThinMaterial)
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .fill(LinearGradient(colors: [ACCTheme.card(0.72), ACCTheme.card(0.48)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                }
+            } else {
+                // iOS 16–25：底栏常驻在滚动内容上方，实时模糊会导致每帧重采样整页
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color(red: 0.992, green: 0.996, blue: 1.0).opacity(0.98))
+            }
         }
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+            .strokeBorder(ACCTheme.edge(0.75), lineWidth: 1))
+        .accShadow(Color(red: 0.067, green: 0.149, blue: 0.290).opacity(0.16), radius: 20, y: 12)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
     }
 
     private func item(_ index: Int, _ title: String, _ symbol: String, enabled: Bool = true) -> some View {
         Button {
             app.select(tab: index)
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 3) {
                 Image(systemName: symbol)
-                    .font(.system(size: 20, weight: .regular))
-                    .frame(height: 22)
+                    .font(.system(size: 19, weight: app.tab == index ? .semibold : .regular))
+                    .frame(height: 21)
                 Text(title)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 10, weight: .semibold))
             }
             .frame(maxWidth: .infinity)
-            .foregroundStyle(app.tab == index ? Color.accentColor
-                             : (enabled ? Color.secondary : Color.secondary.opacity(0.45)))
+            .frame(height: 52)
+            .background(app.tab == index
+                        ? AnyShapeStyle(ACCTheme.brand.opacity(0.12))
+                        : AnyShapeStyle(Color.clear),
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .foregroundStyle(app.tab == index ? ACCTheme.brand
+                             : (enabled ? ACCTheme.muted : ACCTheme.muted.opacity(0.45)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -350,9 +565,13 @@ struct FailView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.97, green: 0.98, blue: 1.0), Color.white],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
+            if SeasonTheme.isFestival {
+                ACCBackground()
+            } else {
+                LinearGradient(colors: [Color(red: 0.97, green: 0.98, blue: 1.0), Color.white],
+                               startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+            }
 
             VStack(spacing: 18) {
                 Image(systemName: net.online ? "wifi.exclamationmark" : "airplane")
@@ -362,10 +581,11 @@ struct FailView: View {
                 VStack(spacing: 6) {
                     Text(net.online ? "连不上核查服务" : "当前没有网络")
                         .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(ACCTheme.ink)
                     Text(net.online ? (app.failReason ?? "请检查网络后重试")
                                     : "已开启飞行模式或未联网，恢复网络后会自动重连")
                         .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ACCTheme.muted)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 28)
                 }
@@ -394,7 +614,7 @@ struct FailView: View {
 
                     Text("线路由 App 自动优选，无需手动选择")
                         .font(.system(size: 11))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(ACCTheme.muted.opacity(0.7))
                 }
             }
             .padding(.horizontal, 12)
@@ -402,9 +622,8 @@ struct FailView: View {
     }
 }
 
-// MARK: - 启动 / 登录转场（品牌启动页，不再出现空白）
+// MARK: - 启动 / 登录转场（品牌启动页）
 
-/// 纯启动画面：只有 LOGO 与名称，不放任何加载文案/转圈
 struct SplashView: View {
     var caption: String? = nil
     var compact: Bool = false
@@ -412,7 +631,101 @@ struct SplashView: View {
 
     private let blue = Color(red: 0.12, green: 0.37, blue: 0.85)
 
+    /// 节日启动页：日期自动命中，或设置里手动锁定了圣诞 / 春节；
+    /// 开关关掉、或锁了「常规」时走原来的浅色品牌页。
+    private var festival: FestivalTheme? {
+        #if DEBUG
+        // 截图/回归用：-festival=spring|xmas|normal 直接指定，优先级最高
+        if let a = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("-festival=") }) {
+            switch a.replacingOccurrences(of: "-festival=", with: "") {
+            case "spring": return .spring
+            case "xmas":   return .christmas
+            case "normal": return nil
+            default: break
+            }
+        }
+        #endif
+        let enabled = (UserDefaults.standard.object(forKey: FestivalSplashSetting.key) as? Bool) ?? true
+        guard enabled else { return nil }
+        let raw = UserDefaults.standard.string(forKey: SeasonOverride.key) ?? ""
+        switch SeasonOverride(rawValue: raw) ?? .auto {
+        case .normal: return nil
+        case .xmas:   return .christmas
+        case .spring: return .spring
+        case .auto:   return FestivalCalendar.theme()
+        }
+    }
+
     var body: some View {
+        if let f = festival {
+            festivalBody(f)
+        } else {
+            plainBody
+        }
+    }
+
+    // MARK: 节日版
+
+    private func festivalBody(_ f: FestivalTheme) -> some View {
+        ZStack {
+            Image(f.background)
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+
+            VStack(spacing: compact ? 14 : 18) {
+                Image(f.mark)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: compact ? 148 : 200)
+                    .shadow(color: .black.opacity(f.shadowAlpha), radius: 18, y: 8)
+
+                if !compact {
+                    Text("爱查查")
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(f.titleColor)
+                    Text(f.tagline)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(f.subColor)
+                }
+
+                if let caption = caption {
+                    HStack(spacing: 9) {
+                        ProgressView()
+                            .tint(f.subColor)
+                            .scaleEffect(0.85)
+                        Text(caption)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(f.titleColor)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(height: 38)
+                    .background(Color.black.opacity(0.22), in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.8))
+                }
+            }
+            .padding(.horizontal, 24)
+            .offset(y: compact ? 0 : -36)
+        }
+        .overlay(alignment: .bottom) {
+            HStack(spacing: 6) {
+                Image(systemName: "network")
+                    .font(.system(size: 11, weight: .semibold))
+                Text("IPv6")
+                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+            }
+            .foregroundStyle(net.hasIPv6 ? f.subColor : Color.white.opacity(0.45))
+            .padding(.horizontal, 12)
+            .frame(height: 26)
+            .background(Color.black.opacity(0.25), in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+            .padding(.bottom, 34)
+        }
+    }
+
+    // MARK: 常规版
+
+    private var plainBody: some View {
         ZStack {
             LinearGradient(colors: [Color(red: 0.97, green: 0.98, blue: 1.0), Color.white],
                            startPoint: .top, endPoint: .bottom)
@@ -477,49 +790,5 @@ struct SplashView: View {
             .overlay(Capsule().strokeBorder(Color(red: 0.86, green: 0.90, blue: 0.98), lineWidth: 0.8))
             .padding(.bottom, 34)
         }
-    }
-}
-
-// MARK: - 骨架屏
-
-struct SkeletonView: View {
-    @State private var shimmer = false
-
-    var body: some View {
-        ZStack {
-            Color(uiColor: .systemGroupedBackground)
-            VStack(spacing: 14) {
-                block(height: 44, radius: 22)
-                    .padding(.top, 6)
-                ForEach(0..<3, id: \.self) { i in
-                    VStack(alignment: .leading, spacing: 12) {
-                        block(width: 140, height: 18, radius: 9)
-                        block(height: 12, radius: 6)
-                        block(width: 220, height: 12, radius: 6)
-                        if i == 0 {
-                            block(height: 96, radius: 14)
-                                .padding(.top, 4)
-                        } else {
-                            block(height: 46, radius: 12)
-                        }
-                    }
-                    .padding(16)
-                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 16)
-            .opacity(shimmer ? 0.55 : 0.95)
-            .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: shimmer)
-            .onAppear { shimmer = true }
-        }
-        .ignoresSafeArea(edges: .bottom)
-    }
-
-    private func block(width: CGFloat? = nil, height: CGFloat, radius: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: radius)
-            .fill(Color.primary.opacity(0.08))
-            .frame(width: width, height: height)
-            .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
     }
 }

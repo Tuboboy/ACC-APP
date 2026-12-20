@@ -80,6 +80,11 @@ struct MacLoginView: View {
             }
             info.start(base: app.base)
         }
+        .onChange(of: app.base) { new in
+            // 登录页可能比线路探测先出现，线路一旦定下来就立刻重新探活
+            guard let b = new, !b.isEmpty else { return }
+            info.start(base: b)
+        }
         .onChange(of: app.account) { new in
             if !new.isEmpty && new != rememberedAccount {
                 pwd = ""
@@ -92,10 +97,12 @@ struct MacLoginView: View {
         .sheet(isPresented: $app.needCaptcha) {
             CaptchaView { app.submitCaptcha($0) }
                 .frame(minWidth: 420, minHeight: 480)
+                .modifier(MacSheetCloseOverlay())
         }
         .sheet(isPresented: $showContact) {
             ContactAdminSheet(base: app.base ?? "")
                 .frame(minWidth: 420, minHeight: 560)
+                .modifier(MacSheetCloseOverlay())
         }
         .alert("该账号已在其他设备登录", isPresented: $forceAlert) {
             Button("取消", role: .cancel) { app.cancelForce() }

@@ -62,4 +62,6 @@ final class NetworkMonitor: ObservableObject {
 extension Notification.Name {
     /// 登录/请求遇到网络层失败时广播，登录页据此立刻把状态点变红
     static let accNetworkFailed = Notification.Name("com.acc.tb.networkFailed")
+    /// 一键生成报告完成：object 带上明文预览地址，生成页据此关掉自己再把预览顶上来
+    static let accReportDone = Notification.Name("acc.reportGen.done")
 }

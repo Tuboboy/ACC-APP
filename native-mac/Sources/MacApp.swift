@@ -34,6 +34,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private var window: NSWindow?
+    private var titleTimer: Timer?
 
     @MainActor
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -45,15 +46,28 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
             .frame(minWidth: 400, minHeight: 540)
             .onAppear {
                 logLine("[app] onAppear phase=\(String(describing: app.phase)) selftest=\(ProcessInfo.processInfo.arguments.contains("-selftest"))")
-                if app.phase == .probing { app.start() }
+                if app.phase == .probing && !MacDebug.forceReady { app.start() }
+                if MacDebug.forceReady { app.phase = .ready }
+                if MacDebug.autoLogin {
+                    // 验收用：用本机记住的账号自动登录，好在截图里看到真实业务界面
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                        let acc = UserDefaults.standard.string(forKey: "acc.rememberAccount") ?? app.account
+                        let pwd = AccKeychain.get("pwd")
+                        if !acc.isEmpty && !pwd.isEmpty {
+                            app.account = acc
+                            app.login(password: pwd)
+                            logLine("[debug] autoLogin as \(acc)")
+                        }
+                    }
+                }
                 PkgStore.shared.autoCleanIfNeeded()
                 if ProcessInfo.processInfo.arguments.contains("-selftest") {
                     MacSelfTest.run(app)
                 }
             }
 
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 540),
-                         styleMask: [.titled, .closable, .miniaturizable],
+        let w = MacShellWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 578),
+                         styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                          backing: .buffered,
                          defer: false)
         w.contentView = NSHostingView(rootView: root)
@@ -61,14 +75,49 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         w.isReleasedWhenClosed = false
         w.isRestorable = false
         w.title = "爱查查"
-        w.titlebarAppearsTransparent = false
+        w.titlebarAppearsTransparent = true
+        w.titleVisibility = .hidden
+        w.titlebarSeparatorStyle = .none
+        for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            w.standardWindowButton(b)?.isHidden = true
+        }
         w.backgroundColor = .white
         w.center()
         w.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         window = w
 
+        // 无边框自绘窗顶的拖动条（SwiftUI 里放 representable 收不到鼠标，只能挂原生视图）
+        if let cv = w.contentView {
+            let strip = MacDragStripView()
+            strip.translatesAutoresizingMaskIntoConstraints = false
+            cv.addSubview(strip)
+            NSLayoutConstraint.activate([
+                strip.topAnchor.constraint(equalTo: cv.topAnchor),
+                strip.leadingAnchor.constraint(equalTo: cv.leadingAnchor, constant: 92),
+                strip.trailingAnchor.constraint(equalTo: cv.trailingAnchor, constant: -66),
+                strip.heightAnchor.constraint(equalToConstant: MacChrome.height)
+            ])
+        }
+
+        // 标题守卫：弹窗标题会漏到主窗口，定时压回
+        titleTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { _ in
+            Task { @MainActor in MacWindowTuner.enforceTitle() }
+        }
+
+        // 任意弹窗关掉后，把主窗口标题恢复成「爱查查」
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification,
+                                               object: nil, queue: .main) { note in
+            guard let closed = note.object as? NSWindow else { return }
+            Task { @MainActor in
+                if closed !== self.window { MacWindowTuner.restoreTitle() }
+            }
+        }
+
         logLine("[launch] didFinish windows=\(NSApp.windows.count) frame=\(NSStringFromRect(w.frame))")
+        if let shot = MacSnapshot.requestedPath {
+            MacSnapshot.schedule(window: w, path: shot)
+        }
         if ProcessInfo.processInfo.arguments.contains("-selftest") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 logLine("[launch] t+2s windows=\(NSApp.windows.map { NSStringFromRect($0.frame) + " visible=\($0.isVisible)" })")

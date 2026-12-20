@@ -11,9 +11,9 @@ import UIKit
 final class AppModel: ObservableObject {
 
     /// 线路优先级：v4 优先，其余只作为自动兜底（界面上不提供手动选择）
-    static let v4Host = "https://acc.v4.240513.xyz:6"
-    static let anyHost = "https://acc.240513.xyz"
-    static let v6Host = "https://acc.v6.240513.xyz:8"
+    nonisolated static let v4Host = "https://acc.v4.240513.xyz:6"
+    nonisolated static let anyHost = "https://acc.240513.xyz"
+    nonisolated static let v6Host = "https://acc.v6.240513.xyz:8"
 
     /// 线路顺序：有 IPv6 时把 IPv6 线路排在最前
     nonisolated static var hosts: [String] {
@@ -206,12 +206,6 @@ final class AppModel: ObservableObject {
             }
         }
     }
-
-    func stopMonitor() {
-        monitor?.cancel()
-        monitor = nil
-    }
-
     // MARK: - 启动
 
     func start() {
@@ -358,6 +352,7 @@ final class AppModel: ObservableObject {
             runDebugWebFlowIfNeeded()
             if ProcessInfo.processInfo.arguments.contains("-tab1") { tab = 1 }
             if ProcessInfo.processInfo.arguments.contains("-tab2") { tab = 2 }
+            if ProcessInfo.processInfo.arguments.contains("-tab3") { tab = 3 }
             #endif
             if tab == 0 { WebController.shared.setModule("chk") }
             else if tab == 1 { WebController.shared.setModule("cmp") }
@@ -584,12 +579,6 @@ final class AppModel: ObservableObject {
         needForce = false
         loginMessage = nil
     }
-
-    func openSiteLoginPage() {
-        phase = .loading
-        WebController.shared.loadPath("/login")
-    }
-
     func logout() {
         stopKeepAlive()
         sessionPwd = ""
@@ -645,9 +634,11 @@ final class AppModel: ObservableObject {
                 self.perms = Perms(chk: true, cmp: false, rep: false, three: false, loaded: true)
             }
             #endif
-            if ProcessInfo.processInfo.arguments.contains("-uiDebug") {
-                print("[perm] role=\(self.role) chk=\(self.canChk) cmp=\(self.canCmp) rep=\(self.canRep) three=\(self.canThree)")
-            }
+#if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("-uiDebug") {
+                    print("[perm] role=\(self.role) chk=\(self.canChk) cmp=\(self.canCmp) rep=\(self.canRep) three=\(self.canThree)")
+                }
+#endif
         }
     }
 

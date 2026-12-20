@@ -1,0 +1,373 @@
+# ACC-iOS 源码审计报告（build 31）
+
+审计对象：`native-ios/Sources`（66 个 .swift 文件，24,112 行）
+审计方式：全量 clean build 抓告警 + 死代码静态扫描 + 风险模式扫描（`try!` / `as!` / 强制解包 / 数组下标 / 并发 / 凭据存储）+ 人工逐项核对
+结论：代码整体健康（`try!` 0 处、`as!` 0 处、`fatalError` 仅 1 处标准写法、KVO 配平、耗时解析均在后台线程），本轮清掉 620 行死代码、修掉 3 类真实隐患，编译告警从约 96 条降到 49 条。
+
+## 一、已删除的无用代码（共 620 行 + 2 个整文件）
+
+| 位置 | 内容 | 判定依据 |
+|---|---|---|
+| `Sources/XlsxHTML.swift` | 整个文件（130 行，`enum XlsxHTML`） | 全仓仅定义处出现一次 |
+| `Sources/ChkEngine/DocxReader.swift` | 整个文件（96 行，`struct DocxReader`） | 同上 |
+| `ACCTheme.swift` | `ACCIconButton` / `ACCPill` / `ACPPrimaryButton` | 旧版按钮组件，全部被 ACCGlass 体系取代后无人引用 |
+| `AboutView.swift` | `AboutInline` | 关于页改卡片框架后废弃 |
+| `AdminCenter.swift` | `AdminTrashView` | 回收站已并入新管理页，旧视图残留 |
+| `RootView.swift` | `SkeletonView` | 骨架屏方案弃用后的残留 |
+| `LocalPackages.swift` | `LocalPackagesView` | 页面已重做，旧视图残留 |
+| `ChkEngine/XLSX.swift` | `XLSXSheet` | 解析层旧结构体，被 `CmpCols` 取代 |
+
+> 删除后已重跑 xcodegen 生成工程并全量编译通过，模拟器实际启动核对无异常。仓库有 git（基线 commit `1a5432c`），如需回退可随时取回。
+
+## 二、已修复的真实隐患
+
+1. **文件加密密钥可能变成全 0（等于不加密）** — `FileStore.swift`
+   原写法 `SecRandomCopyBytes(kSecRandomDefault, 32, &bytes)` 未检查返回码；系统 CSPRNG 调用失败时 `bytes` 保持全 0，仍会被写成"密钥"，所有本地加密文件形同明文。
+   已改为 `SystemRandomNumberGenerator` 逐字节生成 32 字节（系统级 CSPRNG，无失败分支），并保留原有 `secretKey` 读取逻辑，老数据继续可读。
+
+2. **`Error` 转字符串的恒真判断（16 处）** — 多处 `ChkToolsNative`、`ChkNativeRunner` 等
+   原写法 `(error as? CustomStringConvertible)?.description ?? "\(error)"`，`Error` 本身必然可转 `CustomStringConvertible`，条件转换恒成功，拼出来的反而是 `Optional("...")` 之类的调试描述。
+   已统一改为 `String(describing: error)`，报错文案干净。
+
+3. **`?? ""` 用在非可选值上（7 处）** — `ChkToolsNative.swift` 报告取数块等
+   `r.input.map { ... } ?? ""` 左侧已是 `String`，右侧永不生效，属于重构时遗留的死分支，已清理。
+
+4. **主线程隔离常量被后台线程直接读取（`v4Host` / `v6Host` / `anyHost`）** — `AppModel.swift`
+   这三个是 `@MainActor` 类里的 `static let`，Swift 6 语义下从非隔离上下文读取是编译错误，当前 Swift 5 只是告警但确实存在跨线程访问。已加 `nonisolated` 标注（纯常量，无状态，安全），告警清零。
+
+5. **未使用的局部变量（3 处）** — `DocxHTML.swift` 的 `pgH` / `marT` / `marB`，赋值后从未使用且无副作用，已改为 `_ =` 丢弃。
+
+## 三、剩余问题与建议（按优先级，未擅自改动）
+
+| 优先级 | 问题 | 位置 | 建议 |
+|---|---|---|---|
+| 中 | 文件加密密钥、会话 token 存在 `UserDefaults`（明文 plist，越狱或备份可读） | `FileStore.swift:118`、`AdminAPI.swift:18-28` | 迁 Keychain，需做"先读 Keychain → 回退旧 UserDefaults → 写回迁移"，否则老用户已加密附件会读不出。涉及数据兼容，建议单独一轮做并做回滚预案 |
+| 中 | 动态拼接的 `URL(string:)!`（13 处，其中 4 处基底来自用户可改的服务器地址） | `AdminTools.swift:89`、`CaptchaView.swift:39/67`、`AdminRecords.swift:299` | 服务器地址里多一个空格或中文就会崩。改成 `guard let url = URL(string:) else` 返回错误提示 |
+| 中 | Swift 6 `Sendable` 捕获告警约 36 条（`why`/`typeGuess`/`placeGuess`/`scale`/`rep`/`annexList`） | `ChkToolsNative.swift:160`、`946` 等 | 实测逻辑安全（局部变量在闭包内产生，最后 `await MainActor.run` 回主线程赋值），但升级 Swift 6 会直接编译失败。建议把结果收进一个 `struct LoadResult: Sendable` 一次性传出 |
+| 低 | 字符串插值里塞可选值（12 处）会打印 `Optional("x")` | 分散 | 多数是日志；建议 `?? "-"` 显式兜底，顺便让日志可读 |
+| 低 | `print(` 29 处未包 `#if DEBUG` | `AppModel` 8、`ChkToolsNative` 7、`AdminRecords` 4、`RootView` 4、`MoreView` 3 | Release 包仍在打日志，建议统一收进 `#if DEBUG` 或换成统一 logger |
+| 低 | 数组 `[0]` 取值 39 处 | 已抽查 | 关键处（`ChkModel:429/579`、`RepData:283`）都有 `isEmpty` 前置保护；`ReportAnnex:92` 的 `p.vals[0/1]` 与 `OfficePageView:405` 的 `names[0]` 依赖上游数据形状，异常工作簿仍可能崩，建议加 `count >= 2` 保护 |
+| 低 | `TARGETED_DEVICE_FAMILY` 仍为 `1,2` | `project.yml` | 若确定只做 iPhone，改 `1` 可再省 0.7–0.9MB；iPad 会转兼容模式运行 |
+
+## 四、安全性核对（正常项）
+
+- `Info.plist` 未开启 `NSAllowsArbitraryLoads`，ATS 默认开启，全部走 https。
+- WebView KVO 观察在 `WebController.deinit` 正确 `removeObserver`，无泄漏。
+- 附表解析、报告生成等重活均走 `Task.detached(priority: .userInitiated)`，不阻塞主线程。
+- 无 `try!`、无 `as!`、无 `fatalError` 业务路径（仅 `required init?(coder:)` 标准写法）。
+
+## 五、本轮产物
+
+- 源码：删除 620 行死代码 + 2 个无用文件，修复 5 类隐患，全量编译 0 error。
+- 安装包：`build/ACC-1.0.0(build 31)-ios-unsigned.ipa`、`build/ACC-1.0.0(build 31)-ios-trollstore.tipa`（各 5.8MB）。
+
+---
+
+## 六、build 32 追加修复（按建议继续做的一档）
+
+1. **线路诊断的地址拼接待强制解包** — `AdminTools.swift`
+   `URL(string: base + "/api/ping")!` 中 `base` 来自线路列表，地址里只要夹一个空格或中文就崩溃。已改为 `guard let`，非法地址时该行直接标记"地址无效"并继续下一条线路。
+2. **图形验证码两处取地址** — `CaptchaView.swift`
+   `/api/captcha/new`、`/api/captcha/check` 同为动态拼接，已改安全解包：加载失败提示"服务器地址无效，请检查线路设置"，校验失败返回同一句错误而不是崩溃。
+3. **报告原件下载的 id 编码** — `AdminRecords.swift`
+   `id.addingPercentEncoding(...)!` 失败时（极少数非法字符）会崩，已改为 `?? id` 兜底，外层 URL 解包失败则跳过该线路。
+4. **`ReportAnnex` 的 `vals[0]/[1]`、`feeAnnex` 的 `v[0..5]`/`t[0..5]`** — 逐处核查后确认**结构上安全**：`projectRows` 的 `vals` 长度等于传入 `cols` 个数（调用处固定 2 列或 9 列），费用表的数组固定 6 列，`total` 缺省时回退到 `rep` 的 6 个字段。未加冗余判空，避免给纯函数塞噪音。
+
+剩余两项较大改动仍按原计划单独排期：Keychain 迁移（涉及老数据兼容）、Swift 6 `Sendable` 结果结构体重构。build 32 包体 5.8MB，未变化。
+
+---
+
+## 七、build 33：凭据迁移钥匙串 + Swift 6 并发治理
+
+### 1. 会话凭据迁 Keychain（新增 `Sources/SecretStore.swift`）
+
+- 迁的对象：`acc.sid`（登录会话 id）、`acc.apiToken`（站点接口令牌）。两者原来都是 `UserDefaults` 明文，iTunes/Finder 备份、越狱环境可直接读。
+- 实现：同步钥匙串读写 + 进程内缓存（`NSLock` 保护），不走 `AccKeychain` 那条 0.8s 超时通道——它挂在网络请求构造路径上，不能被拖慢。
+- **兼容与回滚**：首次读不到钥匙串值时读旧 `UserDefaults`，写进钥匙串并**回读校验**，确认写成功才删除明文副本；钥匙串若不可用（自签/巨魔换签名重装会触发 `errSecMissingEntitlement`），自动回落到原来的明文存储，行为和旧版一致，不会因为迁移丢登录态。
+- 明确**不迁**文件加密密钥（`acc.deviceSecret`）：它的用途是解密本机历史核查结果与报告，一旦钥匙串失效就永久读不出。当前 iOS 沙盒 plist 本身受数据保护，迁移收益远小于丢数据的风险，保留现状并在此记录决策。
+
+### 2. Swift 6 并发告警清零
+
+`ChkToolsNative.load()` 原来在 `Task.detached` 里声明 `rep / annexList / scale / typeGuess / placeGuess / why` 六个 `var`，再被 `MainActor.run` 闭包捕获，Swift 6 会直接判编译错误。改法：
+
+- 新增 `private struct LoadPayload: @unchecked Sendable` 一次性承载解析结果；
+- 后台闭包内先组装 `p`，再 `let payload = p` 用不可变值传回主线程；
+- 原 `MainActor.run` 里约 40 行赋值逻辑抽成 `@MainActor private func apply(_:)`。
+
+`Sendable` 捕获告警 40 条 → 0。真机验证：`-repAuto` 实跑"从服务器取附表原件 → 解析 → 预填 → 生成报告"，送审 4,239,234.31 / 审定 3,778,595.74 / 核减 460,638.57 与线上一致，链路正常。
+
+### 3. 顺手修出的两个真 bug
+
+- **CSV 导出会写出 `Optional("123.45")`**：`ChkToolsNative.csv()` 里三个可选金额直接插值，导出的送审金额一致性表格里金额列全是 `Optional(...)`。已改 `?? ""`。这也是那 12 条"可选值插值"告警里唯一影响用户可见输出的地方。
+- **编审依据默认值失效**：`quota = last.quota.isEmpty ? (RepGuess.quota(for: type) ?? ReportDoc.defaultQuota) : last.quota`，而 `RepGuess.quota` 早已改成返回非可选 `String`，`??` 右侧永远不生效，类型认不出时编审依据会是空串。已改为显式判断 `q.isEmpty` 才落 `ReportDoc.defaultQuota`。
+
+### 4. 本轮结束后告警状态
+
+全量 clean build 仅剩：`A 1024x1024 app store icon is required`（上架用 marketing 图标已挪到 `DesignAssets/marketing-icons/`，侧载包不需要）、`Metadata extraction skipped, no AppIntents`（无 AppIntents 依赖，属正常提示）。业务代码告警 0 条。
+
+## 八、build 34：关于页对齐 + iOS 16 状态栏遮挡
+
+### 1. 关于页与设置页框架不一致（问题回归）
+现象：设置 / 文件管理已是「滚动卡栈」，关于页仍是系统 List，行内边距 20pt、分组标题缩进与卡片栈（横向 16pt + 标题 leading 4pt）不同轨，观感"文字和上面不齐"。
+
+处理：`AboutView.swift` 整体改写为 `ScrollView + VStack(spacing: 14)`：
+- 品牌卡 `heroCard`：84pt 图标 + 爱查查 + 副标题，`.accGlass(radius: 22)`；
+- `group("开源")`：GitHub 仓库 / 镜像访问（国内加速）/ 开源许可，行组件与设置页同参（`.padding(.horizontal, 16).padding(.vertical, 13)`），分隔线 `.padding(.leading, 52)`；
+- `group("版本")`：版本号 / 开发者 / 版权。
+
+同类仍是系统 List 的页面（AccountSelfView、AdminCenter、AdminRecords、GlobalSettingsView、LocalPackages、LicensesView）本轮未动，属后续统一项。
+
+### 2. iOS 16–25 滚动内容顶进状态栏
+根因：四个 Tab 页都 `.toolbar(.hidden)`，`ACCHeader` 放在 ScrollView 内容里。iOS 26 由系统提供滚动边缘模糊，滚动时标题会被柔化淡出；iOS 16–25 没有这层处理，文字直接压在时间 / 电量上。
+
+处理：新增 `TopStatusScrim`，仅在 `#available(iOS 26.0, *)` 为假时渲染：
+- `.ultraThinMaterial` 矩形，高度取 key window `safeAreaInsets.top`（兜底 47），旋转时重读；
+- `.offset(y: -height)` + `.frame(maxHeight: .infinity, alignment: .top)` 贴到屏幕物理顶端，`.allowsHitTesting(false)`；
+- 底部 0.78 处开始渐隐的 mask，让磨砂条与内容衔接无硬边。
+iOS 26/27 分支完全不渲染，观感零变化（已用默认启动对照截图确认）。
+
+调试钩子（DEBUG 专用，Release 不生效）：`-forceScrim` 在 iOS 26 上强制显示该条，`-scrimTint` 把它染成 35% 红以便验证位置与层级。
+
+### 3. 事故披露：RootView.swift 尾部误截断
+改 `TopStatusScrim` 时脚本用切片拼接写入，把 `RootView.swift` 尾部整体截掉，`MainTabBar`、`FailView`、`SplashView` 三个结构体丢失，编译报 `cannot find 'MainTabBar' / 'SplashView' in scope`。本地无快照、全盘只有旧版副本，最终以 `git show HEAD` 的原文为基底重建，并补回本轮改动（底栏玻璃分支、FailView 节日背景、SplashView 节日版）。`SkeletonView` 属已批准的删除项，未恢复。重建后编译通过，四页 + 启动页 + 关于页截图复核正常。
+
+### 4. 产物
+- `ACC-1.0.0(build 34)-ios-unsigned.ipa` / `-ios-trollstore.tipa`，各 5.8MB；
+- 复核截图：关于页卡片版、春节启动页、圣诞启动页、常规启动页、磨砂条染色（红色仅覆盖状态栏高度）。
+
+---
+
+## build 35（2026-12-20）：一键生成报告产出修正 + 生成过程浮窗
+
+### 1. 勾选配套文件却得到一个「大体积乱码 Word」
+根因两层，缺一层都不会复现：
+
+1. **预览 / 分享拿到的是磁盘密文。** `.reports`、`.checks` 分类在 `FileStore.save` 里走 AES-GCM 加密落盘（文件头 4 字节 `ACCE` + 12 字节 nonce + 密文 + 16 字节 tag）；旧的 `finish()` 直接把 `FileStore` 返回的磁盘 URL 交给 `PreviewHub.open`。于是 QuickLook、WPS、微信收到的都是加密二进制，外观就是乱码。文件管理里点开是正常的，因为它走的是 `decryptedURL`，两条路径不一致才让问题看起来只出现在「刚生成完」。
+2. **手机上从来没有打包逻辑。** 网页版勾配套文件是产出一个 zip，`generate()` 只是把正文 / 接收函 / 回执 / 各表逐份保存（一次 9~10 个散文件）。再加上 `ReportDoc.build` 把附件表整表嵌进正文、`ZipWrite` 只 store 不压缩，正文单文件就 1.2MB，观感上就是「一个很大的 Word」。
+
+修复：
+- `FileStore.plainURL(_ url: URL)`：读文件判断 `ACCE` 魔数，是密文就解密、以原文件名写进 `tmp/acc-preview/`，明文则原样返回原路径；`decryptedURL` 与它共用新增的私有 `plainCopy(_:name:)`，两条预览路径不再各写一套解密。
+- `generate()` 同时维护 `packItems`（正文 + 接收函 + 回执 + 各表去前缀名 + `建设工程确认表/<名>`），逐份仍存「报告」分类（文件管理可用性不变）。
+- `ReportPack.stripBase(_:_:)`：配套文件名去掉「报告名-」前缀，与网页导出口径一致。
+- `finish()`：`packItems.count > 1` 时打成 `<报告名>.zip` 存进「报告」，Toast 追加「配套文件已打包成 zip（147 KB）」；只生成正文则不打包。
+- `ZipWrite` 升级：`import Compression`，`compression_encode_buffer` + `COMPRESSION_ZLIB` 输出裸 deflate，条目 >256 字节且能压就 method 8；文件名非 ASCII 置 general purpose flag `0x0800`（本地头与中央目录一致），`version needed` 随 method 取 10 / 20。
+
+效果：正文 1.2MB → 28KB，整套 zip 147KB。解密后用 Python `zipfile` 校验：`flag_bits=0x800`、全条目 `compress_type=8`、`testzip()=None`，条目名与网页版一致（含 `建设工程确认表/` 子目录）。注意 macOS 自带 `unzip` 不认 bit 11，中文名显示乱码属工具限制，Finder / 7-Zip / Windows 正常。
+
+### 2. 生成完预览不弹
+`PreviewHub.open` 在生成页 sheet 仍打开时调用，`fullScreenCover` 与 sheet 抢同一个 presenter 被系统拒绝，表现为「什么也没弹」。改为 `finish()` 先算明文，再 `post(.accReportDone, object: plain)`；`ReportGenView` 收到后先 `dismiss()` 关自己，0.45s 后 `PreviewHub.open(url)`。
+
+### 3. 生成过程文字搬进浮窗
+`ReportFormModel.progress: String` → `steps: [String]`（保留 `var progress { steps.last ?? "" }` 兼容读法）+ `push(_:)`（去重、最多 8 条）。沿途推入：报告正文…／已生成（28 KB）／接收函…／回执…／读取附表原件…／服务端回调的「正在生成X表…」／打包配套文件…／生成完成。新增 `GenHUD`：顶部 `ProgressView` + 标题 + 副标题（文件名）+ 分隔线 + 可滚动步骤日志，完成项绿勾、当前项主题色虚线圈，`ScrollViewReader` 随 `steps.count` 自动滚到最新，高度上限 128；列表里原来那行进度文字删除。
+
+踩坑：步骤文字用 `Color.secondary` 在 `.regularMaterial` 玻璃卡里**完全不可见**（只剩勾号），已改 `Color.primary.opacity(0.62)` 并在代码处留注释；此坑用红/绿染色截图定位确认过是颜色而非布局问题。
+
+### 4. 调试钩子（均在 `#if DEBUG` 内，Release 不生效）
+- `-repAuto`：打开生成页 → 选第一条通过记录 → 勾全 7 项 → 生成；并自动补必填（建设投资 1000、开工 2026-1-10、竣工 2026-11-20、作业 2026-11-21~12-18）。
+- `-hudDemo`：直接灌 4 条 steps 并置 `busy=true`，用于截浮窗（真生成 2~4 秒完成，连拍常抓不到）。
+
+### 5. 产物
+- `ACC-1.0.0(build 35)-ios-unsigned.ipa` / `-ios-trollstore.tipa`，各 5.8MB；
+- 复核截图：浮窗步骤日志（终版配色）、生成结束自动弹出的明文正文预览（标题栏 `…算审核报告.docx 28 KB`）、报告目录 10 份文件 + 147KB zip。
+
+---
+
+## build 36（2026-12-20）：生成页滚动白带 / 取数栏精简 / 压缩包分类 / 不再自动预览
+
+### 1. 生成页上滑时顶部出现白色横条（用户反馈“输入框背景变白”）
+排查：逐层 dump 了窗口里的 `UITextField`（`backgroundColor=nil`、`borderStyle=0`，父链 `UIKitPlatformViewHost / CellHostingView / ListCollectionViewCell` 底色全为 nil），确认不是输入框自己画的白底。把 List 滚到中间（`setContentOffset` 到 560、到底）后截图，白色块稳定出现在导航标题下方，底边是硬边——是 iOS 26/27 给列表加的**滚动边缘效果**（`scrollEdgeEffect`）：它按导航栏底色取白，页面本身是渐变玻璃，于是滑到中间就压出一条白带，卡片/输入行滚到这条带下面就被涂成白色。
+
+处理：`ACCTheme` 新增 `accNoTopScrollEdge()`，iOS 26+ 走 `scrollEdgeEffectStyle(.soft, for: .top)`（旧系统无此 API 且没有白带，直接跳过）。硬边白带变成跟随内容渐隐的软过渡，静止状态观感不变。已在 iOS 26.2 与 iOS 27.3 两个运行时滚动截图比对。
+
+### 2. 「附表取数」数据栏下线
+生成页里“项目数 / 送审合计 / 审定合计 / 核减合计 / 应扣审核费 / 审核费”六行属于只读回显，生成并不需要，删掉；“项目名称”并入上方记录卡片的说明行，页面少一整块卡片，直接进“报告编号与落款”。
+
+### 3. 文件管理新增「压缩包」分类
+`AccCat` 增加 `zips = "压缩包"`，位置在「报告」与「安装包」之间；目录 `Documents/爱查查/压缩包/`，同样加密落盘（`encrypted` 含 `.zips`），图标 `doc.zipper`。一键生成报告勾了任意配套文件时打的 zip 从「报告」改存这一栏；正文与各表仍逐份留在「报告」。文件管理顶部总数改为 `AccCat.allCases` 求和，不再漏算。
+
+### 4. 生成完不再自动弹正文预览
+`finish()` 里删掉解密 + `PreviewHub.open` 的自动弹出，只发 `.accReportDone` 让生成页自己关闭；成果统一落在「文件管理」，要看再点开。原“sheet 与 fullScreenCover 抢 presenter”的历史问题一并消失。
+
+### 5. 调试钩子（DEBUG，Release 不生效）
+`-repOpen`（只打开生成页载入记录、不生成，用于核对排版）、`-fileCat 压缩包`（文件管理直接落在指定分类）。排查白带时临时加的 `TFDebug`（输入框底色 dump、`setContentOffset` 滚动、`-genY`）与焦点复现代码已全部删除。
+
+### 6. 产物
+`ACC-1.0.0(build 36)-ios-unsigned.ipa` / `-ios-trollstore.tipa`，各 5.8MB。复核截图：26.2 与 27.3 滚动后的顶部过渡、取数栏删除后的生成页、文件管理五栏与「压缩包」列表（147 KB zip）、生成结束后回到附表核查（无预览弹出）。
+
+---
+
+## build 37（2026-12-20）：一键生成报告弹窗「半屏发灰 / 上滑变白」
+
+### 1. 现象
+用户同一台手机两张截图：刚点开「一键生成报告」时 sheet 停在 74% 高度，卡片与文字整体蒙一层灰；上滑展开到接近全屏后，同一批卡片变纯白。问是不是 bug。
+
+### 2. 根因
+`CardSheet` 用的是 `presentationDetents([.fraction(0.74), .large])` 两档。iOS 26/27 把**非全屏高度的 sheet** 交给玻璃合成层处理：列表单元格（`insetGrouped` 的系统玻璃行底）取的是该 sheet 背后被 dim 的父页作为采样底，于是半屏时行底呈灰紫；同一批内容在 `.large` 时铺满屏幕、采样底换成 sheet 自己的浅色渐变，行底恢复纯白。所以不是输入框自己画的底，也不是 `ACCModalBackground` 不生效。
+
+逐项排除（都只改一处再截图取色）：
+- 采样数值：`.fraction(0.74)` 下行底 `(222,224,239)`，`.large` 下 `(255,255,255)`；
+- 去掉 `ACCGlass` 的 `.ultraThinMaterial`（改纯色渐变）→ 观感不变，证明不是卡片材质；
+- 去掉 `.accSheetBackground()`（不设 `presentationBackground`）→ 观感不变，证明也不是弹窗底色层。
+
+### 3. 处理
+`CardSheet` 的 detent 收敛为单档 `.presentationDetents([.large])`：弹窗一打开就是全屏高度，卡片从第一帧起就是白色，不再出现「半屏一套、全屏另一套」。下拉仍可关闭，顶部拖动条保留。历史记录 / 送审 / 生成三个 sheet 同一套逻辑，一并统一。
+
+### 4. 验证
+- iOS 26.2（iPhone 17 Pro 模拟器）与 iOS 27.3（Pro Max 模拟器）：`-repOpen` 打开即为全屏，行底取色 `(255,255,255)`，无灰雾；
+- `-repAuto` 跑完整轮：7 项配套全勾 → 报告目录写入 docx/xlsx → 「压缩包」写入 2 个 zip → 生成页自动关闭回到附表核查，无预览弹窗（确认 `dismiss` 在 `CardSheet` 包裹下仍正常）。
+
+### 5. 调试钩子变化
+`RootView` 的 `-repOpen` 调试入口改成直接走 `CardSheet { ReportGenView() }`，与线上点「一键生成报告」的承载方式一致，便于以后复现弹窗层问题。
+
+### 6. 产物
+`ACC-1.0.0(build 37)-ios-unsigned.ipa` / `-ios-trollstore.tipa`，各 5.8MB。
+
+---
+
+## build 39（2026-12-20）：附表核查参数同步网页版 v1.9.215 + 设置/关于页行对齐
+
+### 1. 对照基准
+网页版线上包（`2026-12-10/new-chat-1` 的 `assets`，改到 20:10）与 `ACC-源码存档-v1.9.215.zip` 逐字一致；`v1.9.212 → v1.9.215` 关于「参数」的差异只有三处：
+① 核查参数导出新增「审计费最低收费（元）」行；② 最低收费支持填 0（不设下限），层级提示行随之改写；③ 关窗（✕／Esc／重算后自动关）把「审计费最低收费」输入框与层级提示行拉回真正生效的参数。
+其中 ① 的数值口径 iOS 端早已有（`ChkCfg.minFee`、`ChkChecks` 里 0 即不设下限），本次补的是 ② 的展示口径与 ③ 的「草稿」语义。
+
+### 2. 层级提示行：两档同时显示，只切高亮
+原来是「当前档一行」（`最低收费 1500 × 86.8% = 1302 元`），切层级时这一行整句换掉。改为网页版口径：省级 86.8% 与武汉市级 90% 两行常在，当前档加 ● 前缀、主题色加粗，另一档灰色；数值随「审计费最低收费」「收费折扣」实时重算（当前档用实际折扣，另一档用该层级默认折扣，便于对照），填 0 时两行都写「未设最低收费（填 0），按公式测算」；下面补一行说明「切换后「收费折扣」自动同步，实际折扣不同可在「参数修改」中手工调整」。金额格式与网页版一致：最低收费整数不带小数、折扣一位小数、金额两位并带千分位（新增 `ChkNum`）。
+
+### 3. 参数弹窗改为草稿制（关窗即作废）
+原来六个输入框直接绑 `ChkModel` 的生效值：改了不点「重新核查」，值也已经写进模型，主页面提示行跟着变，但实际核查口径没变——正是网页版 v1.9.215 要修的那种「改了没生效、界面却像生效」的错位。现在弹窗内是 `@State` 草稿（`onAppear` 从生效值载入），只有点「重新核查」才 `commitDraft()`：按网页版 `readParams` 的口径规范化（容差补两位小数、最低收费整数化、非法值回落生效值）后写回、推给网页引擎、关窗并按需重跑上一份表；✕ 或下滑关闭一律作废。最低收费行下方新增「预演：1500×86.8%＝1,302.00 元」，边改边看下限。副标题也改成「改完点「重新核查」才生效，直接关闭不改动参数」。
+
+### 4. 参数弹窗同样收敛为单档全屏
+`ChkParamsSheet` 原来也是 `[.fraction(0.74), .large]`，与 build 37 修的生成页白灰问题同源，一并改成 `.large`。
+
+### 5. 设置页 / 关于页行对齐
+- 设置页「外观 → App 图标」那行用 28pt 图标，图标列比别的行宽 4pt，文字整体右移；改成 24pt 后与「修改密码 / 全局设置 / 联系作者 / 关于」同列（取色扫描：改前三行文字起点 206px，「App 图标」212px；改后全部 206px）。
+- 关于页「版本」组（版本号 / 开发者 / 版权）没有图标，标签贴在卡片左缘；补 24pt 占位后与上面「开源」组（GitHub 仓库等）同列。
+
+### 6. 调试钩子
+新增 `-setBottom`（DEBUG）：进设置页后把列表滚到底，用于截图核对最后几行的对齐；配套 `ScrollViewReader` + `#if DEBUG` 判定，Release 不生效。
+
+### 7. 产物
+`ACC-1.0.0(build 39)-ios-unsigned.ipa` / `-ios-trollstore.tipa`，各 5.8MB。复核截图：附表核查层级卡（两档提示 + 说明行）、参数弹窗（六项 + 预演 + 重新核查）、设置页底部三行与 App 图标行同列、关于页版本组同列。
+
+## build 40 — 设置页「关于」按字位排（关=第1字位，于=第4字位）
+
+用户口径（逐字）：设置页面「关于」两个字，关字放在第一个字位，把于字放到第四个字位，就是与第四个字位与上面的「联系作者」的者字对齐。
+
+之前两轮误解：build 39 当成「行内左对齐」问题处理（App 图标 28→24、关于页版本组占位），用户否决——三行文字起点本来就同为 206px，问题不在行首列。
+
+实现（`native-ios/Sources/MoreView.swift`「关于与更新」组第三行）：
+
+```swift
+(Text("关") + Text("\u{3000}\u{3000}") + Text("于"))
+    .foregroundStyle(ACCTheme.ink)
+```
+
+- 单个全角空格 U+3000 的字宽 = 一个汉字格，两个即把第二个字推到第 3→4 格位置，等价于「关于」拆开占 1、2、3、4 格，于落在第 4 格。
+- 改动只作用于文本，不动图标列宽（24pt）与 HStack spacing（12），因此行首「关」仍与「检查更新」「联系作者」同列。
+
+像素核验（1206×2622 全分辨率，CoreGraphics 扫亮列）：
+- 「联系作者」：联 206-248、系 254-294、作 301-342、者 348-389（字距 47.5px ≈ 字宽）。
+- 「关于」：关 215-238（中心 226.5，联中心 227 → 第 1 格）、于 351-386（中心 368.5，者中心 368.5 → 第 4 格，完全同列）。
+
+产物：`build/ACC-1.0.0(build 40)-ios-unsigned.ipa`、`build/ACC-1.0.0(build 40)-ios-trollstore.tipa`（各 5.8MB）。
+
+## build 41 — 关于页去掉分组小标题、版本落款回归旧样式
+
+用户口径：①「关于界面，第一个页面中的开源版本的文字不要」→ 确认指「开源」「版本」两个分组小标题；②「下面的版本号的显示怎么变成这样了呀？回归之前的样式」。
+
+根因：build 39/40 期间把 AboutView 从系统 `List` 改成与设置页统一的「卡片 + 分组标题 + label/value 信息行」框架，于是多出「开源」「版本」两个标题，版本信息也从居中的三行小字变成「版本号 / 开发者 / 版权」三行 label-value。用户要的是卡片保留、标题与信息行不要。
+
+改动（`native-ios/Sources/AboutView.swift`）：
+- `group(_:content:)` → `card(content:)`，去掉标题 `Text`；「开源」卡调用点同步改为 `card { }`，卡片本体（三行、分隔线、24pt 图标列）不变。
+- 删除「版本」卡与其 `infoRow("版本号"/"开发者"/"版权")`，改为 `footNote`：`Version 1.0.0（41）` 等宽 12pt + `Developed by TB` + `© 2026 TB.ALL rights reserved`，居中、间距 6，颜色 `ACCTheme.muted`（后两行 0.75 透明度），即改造前的样子。
+- 清掉不再引用的 `infoRow(_:_:mono:)`。
+
+核验：iOS 26.2 模拟器 `-about` 截图，卡上方无标题、底部为居中三行落款。
+
+产物：`build/ACC-1.0.0(build 41)-ios-unsigned.ipa`、`build/ACC-1.0.0(build 41)-ios-trollstore.tipa`。
+
+## build 42 · 二级卡片弹层高度跟着内容走
+
+**用户口径**：「优化二级卡片式弹出菜单的话，高度按照内容调整一下，下面不要空太多，如果是那种生成式的上拖的话，根据拖动的内容直接拉高。」
+
+**结论**：short 卡片不再死撑全屏。
+
+改动：
+- `ACCTheme.swift` 新增 `ACSheetFitKey` + `ACAutoSheetMod` + `.accAutoSheet(minHeight:topGap:)`：用一份隐藏探针量出内容自然高度，据此给 `.height(h)`；内容超过上限时额外挂 `.large`，继续上拖能放到全屏；探针量不到（内容里带 NavigationStack/List）时退回 `.large`，宁可铺满也不压成一条。
+- `ChkView.swift` · `ChkParamsSheet`（参数修改）→ `.accAutoSheet(minHeight: 320)`，卡片高度 600 左右，底部的空白没了，「重新核查」紧贴内容。
+- `ContactAuthorSheet.swift`：NavigationStack 里的偏好传不出来，改为在内容 VStack 上量真实高度（`hugH`），detent = `hugH + 30`（实测 568 → 598），二维码和说明完整露出。
+- `AboutView.swift` 加可选 `hug: Binding<CGFloat>?`；`MoreView.swift` 的「关于」sheet 用 `.height(aboutHug + 24)`（实测 543 → 567）。
+- 未动：`CardSheet`（核查记录／送审金额／一键生成报告，List 型内容本来就铺满）、设置页 `SheetHost` 各二级页、`CmpView`/`AdminTools` 的 medium+large。
+- DEBUG 调试钩子：新增 `-contact`（打开联系作者）、`-about` 改走设置页真实入口、`-sheetProbe`（左上角显示量得的高度）。
+
+**验证**：iOS 26.2 模拟器（iPhone 17 Pro）截图 `final_params_s.png` / `contact3_s.png` / `about_real_s.png` / `final_rep_s.png`；参数卡 600pt、联系作者 598pt、关于 567pt，均无裁切、无大片留白；生成页维持全屏。
+
+**产物**：`ACC-1.0.0(build 42)-ios-unsigned.ipa`、`ACC-1.0.0(build 42)-ios-trollstore.tipa`（各 5.8MB，entitlements 含 `group.com.acc.tb`）。
+
+## build 43 · iOS 16 自绘底栏加渐隐磨砂（页面不再被硬切）
+
+**用户口径**：「在 iOS 16 上面这个底部的 Tab 栏往下滑的时候，页面切割的太突兀了，能不能和上部通知栏一样搞个渐变或者模糊？」
+
+**根因**：iOS 26 以下走自绘底栏（`legacyTabs`），内容区用 `.padding(.bottom, MainTabBar.height)` 让出 82pt，ScrollView 就在这条线上**硬裁**，最后一行被切一半、下面再接一条页面底色，观感是“一刀切”。iOS 26 由系统 TabBar 自己做滚动边缘模糊，所以只有 16–25 有这个问题。
+
+**改法**：加 `BottomScrim`（`RootView.swift`），叠在内容之上、TabBar 之下：
+- 高度 = 底栏 82 + 底部安全区 + 16（羽化），底对齐；
+- `.ultraThinMaterial` + 竖向 `mask` 渐变：上沿透明、26pt 内到满，把最后一行“糊”掉；
+- 和顶部 `TopStatusScrim` 同一套思路与材质，两端口径一致；
+- `WindowSafeArea` 补 `bottom`，旋屏后重读。
+
+**排查过程里试过又回退的**：把 `.padding` 改成 `safeAreaInset{Color.clear}` 让内容从底栏后面掠过——硬切线确实没了，但内容会从底栏下方的 8pt 缝隙和 Home 指示条区域漏出来（材质是半透明的，糊不住），所以回到 padding + 羽化磨砂。
+
+DEBUG：新增 `-legacyTabs`，可在 iOS 26/27 模拟器上强制走 16 的自绘底栏来核对观感（`TabsHost.forceLegacy`）。
+
+**验证**：iOS 26.2 模拟器 + `-legacyTabs -festival=normal` 截图 `legacy_normal_s.png` / 底部特写 `legacy_normal_bottom.png`：最后一行渐隐进磨砂带，底栏浮在上面，无横切线；节日皮肤 `legacy_c.png` 同样成立。
+
+**产物**：`ACC-1.0.0(build 43)-ios-unsigned.ipa`、`ACC-1.0.0(build 43)-ios-trollstore.tipa`。
+
+**已知取舍**：核查记录进入选择模式时，ChkView 自己的操作条贴在最底部，会被那 16pt 羽化轻微罩到；日常滚动不受影响。
+
+## build 24 · 代码审计清理 + 今日更新汇总（对外发布版）
+
+**用户口径**：「排查现有代码，去除无用代码，再排查隐藏 bug 及隐藏的运行问题性性能相关的问题，然后梳理今天的所有新增功能和美化方面，形成一个更新日志，然后打包成 24 版，然后发布。」
+
+### 1. 死代码清理
+
+| 位置 | 处理 | 说明 |
+| --- | --- | --- |
+| `Sources/AccountSelfView.swift` 的 `AccountSelfView`（170 行 → 文件只留 119 行） | 删除整段结构体 | 设置页顶部账号名进入的二级页，早被设置页里的「修改密码 / 修改用户名」直连取代，全仓 0 引用 |
+| 同文件 `AccountPasswordView` / `AccountNameView` | 保留，文件更名 `AccountViews.swift` | `MoreView` 的 `SheetLink` 仍在用 |
+| `AppModel.stopMonitor()`、`AppModel.openSiteLoginPage()` | 删除 | 网页版承载期的残留，原生链路不再切网页登录 |
+| `ChkModel.deleteSrc(_:)`、`ChkModel.parseRun(_:)` | 删除 | 文件管理与结果解析已改走 `FileStore` / `ChkNativeRunner.map` |
+| `FileStore.plainURL(_:)` | 删除 | iCloud 占位文件判断，本轮无任何调用 |
+| `AdminAPI.updateToken(_:)` | 删除 | 管理凭据统一由 `AdminSession` 管 |
+| `SettingsStore.versionTitle(_:)` | 删除 | 模板版本展示改用 `str(v,"name")` |
+| `ACCTheme.accListBackground()` | 删除 | 被 `accSheetBackground` 取代 |
+| `AdminTools.anyInt(_:)` | 删除 | 私有工具函数，无人调用 |
+| `ChkNativeRunner.sends(...)` + `ChkEngine.projectSends()` | 删除 | 送审金额一致性走的是 `lookups(...)`，这条链路整段没人用 |
+
+方法：脚本按 `struct/class/enum/protocol/typealias` 与 `func` 声明做全仓引用计数，命中「只在声明处出现」的再逐个 `grep -rn` 复核（排除协议实现、`@main`、`ViewRepresentable` 双平台分支），确认后才动。
+
+### 2. 隐藏问题
+
+- **Release 包仍在跑调试分支**：3 处 `ProcessInfo.processInfo.arguments.contains("-uiDebug")` 是裸写在 `#if DEBUG` 外面的（`AppModel.refreshPerms`、`ChkToolsNative.saveLast`、`ChkToolsNative.prefill`、`RepPrefs.listDrafts`），Release 下虽然不打印到界面，但字符串插值照算、`print` 照走 os_log，还会把角色、草稿数这类内部状态写进系统日志。已全部收进 `#if DEBUG`。
+- 复核了 `-cred` / `-autoLoginTest` / `-permTest` / `-tab*` 等其余启动参数，均在 `#if DEBUG` 内，Release 不可用（不会出现「带参数启动绕过登录」）。
+- **安全项（未改，需你决定）**：`scripts/build-ios.sh` 与 git remote 里硬编码了 GitHub 个人令牌（`ghp_` 开头），令牌跟仓库一起走。建议改成从环境变量 / 本地未跟踪文件读，并在 GitHub 上吊销重发一枚。本轮未动，是因为发布流程正靠它跑。
+
+### 3. 性能
+
+- `AdminTools` 的 `dateText(_:)`：每条记录行都 `DateFormatter()` 新建 + 设 `dateFormat`，记录列表滚动时每帧几十次。改为文件级 `let accMdHmFmt` 只建一次。
+- `AdminTools.ChangelogModel.date(iso:)`：同样的毛病，`ISO8601DateFormatter()` 和输出格式化器都每行新建，改为 `static let` 复用。
+
+### 4. 今日功能与美化（更新日志正文）
+
+1. **参数口径对齐网页版 v1.9.215**：项目层级卡两档同显（省级 86.8% / 武汉市级 90%），当前档加 ● 前缀与主题色；最低收费按「1500 × 费率」实时算；参数弹窗改草稿制——改了先存在草稿里，点「重新核查」才落盘，✕ 或下滑关掉即作废；数字格式统一到 `ChkNum`。
+2. **设置页「关于」字位排版**：`关` 放第 1 字位（与上面「联」同列）、`于` 放第 4 字位（与「联系作者」的「者」同列）。
+3. **关于页收口**：去掉「开源」「版本」两个分组小标题，版本信息回到居中三行落款（`Version 1.0.0（24）` / `Developed by TB` / `© 2026 TB.ALL rights reserved`）。
+4. **二级卡片弹层高度跟内容走**：新增 `.accAutoSheet(minHeight:topGap:)`（隐藏探针量自然高度 → 按内容定高，超上限再放开上拖）。落到参数弹窗（约 600pt）、联系作者（598pt）、关于（567pt），不再一片空白；核查记录、送审金额、一键生成报告、设置二级页这类列表内容仍保持全屏。
+5. **iOS 16 底栏渐隐磨砂**：新增 `BottomScrim`，`ultraThinMaterial` + 竖向渐变蒙版，最后一行淡出到磨砂带里，滚动不再被硬切一条横线；与顶部状态栏遮罩同材质。
+6. **本轮**：死代码清理、Release 调试分支收口、列表时间格式化缓存。
+
+**验证**：iOS 26.2 模拟器（iPhone 17 Pro）登录后遍历附表核查 / 报告核对 / 文件管理 / 设置四个 tab，设置页进「关于」`b24_about.png` 显示 `Version 1.0.0（24）`，弹层高度贴合内容、无裁切；Debug/Release 均编译通过。
+
+**产物**：`ACC-1.0.0(build 24)-ios-unsigned.ipa`（6,081,719 B，sha256 `c5a710df…30178`）、`ACC-1.0.0(build 24)-ios-trollstore.tipa`（6,115,157 B，sha256 `80a10988…42b7`，entitlements 含 `group.com.acc.tb`）。

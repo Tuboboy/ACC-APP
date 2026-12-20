@@ -3,18 +3,16 @@ import SwiftUI
 // MARK: - 设置里的二级页统一用卡片弹出（sheet），不再 push
 
 struct SheetHost<Content: View>: View {
-    @Environment(\.dismiss) private var dismiss
     @ViewBuilder var content: () -> Content
 
     var body: some View {
         NavigationStack {
             content()
-                .toolbar {
-                    ToolbarItem(placement: .navigationBarLeading) {
-                        Button("关闭") { dismiss() }
-                    }
-                }
+                .accModalSurface()
         }
+        .accSheetBackground()
+        // 卡片一律下滑关闭，不再放「关闭」按钮
+        .presentationDragIndicator(.visible)
         #if os(macOS)
         // Mac 上 sheet 没有默认尺寸，不给尺寸会被内容压成一条，二级页显示不全
         .frame(minWidth: 900, minHeight: 660)

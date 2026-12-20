@@ -303,6 +303,10 @@ final class UpdateCenter: ObservableObject {
     // MARK: 登录后的自动检查（2 秒内弹窗）
 
     func autoCheckAfterLogin() {
+        #if os(macOS)
+        // Mac 版按 dmg 发布，站点的 iOS 更新包对它没有意义，登录后不弹更新
+        return
+        #else
         guard !didAutoCheck else { return }
         didAutoCheck = true
         autoWork?.cancel()
@@ -312,6 +316,7 @@ final class UpdateCenter: ObservableObject {
         }
         autoWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
+        #endif
     }
 
     // MARK: 检查

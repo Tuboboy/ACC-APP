@@ -35,22 +35,60 @@ struct MacRoot: View {
     @ObservedObject private var updates = UpdateCenter.shared
     @ObservedObject private var toast = ToastHub.shared
     @ObservedObject private var preview = PreviewHub.shared
+    @ObservedObject private var iconPicker = IconPickerHub.shared
 
     @State private var section: MacSection? = .chk
 
+    /// -forceLogin：调试开关，强制用小窗显示登录界面，便于核对排版
+    private var forceLogin: Bool { ProcessInfo.processInfo.arguments.contains("-forceLogin") }
+
     var body: some View {
         Group {
-            if app.phase == .ready {
+            // -forceLogin：临时强制停留在登录小窗，用于核对登录界面排版
+            if (app.phase == .ready || MacDebug.forceReady) && !forceLogin {
                 readyStage
             } else {
                 authStage
             }
         }
-        .onAppear { MacWindowTuner.apply(compact: app.phase != .ready) }
+        // 无边框自绘：内容要铺到标题栏下面，否则顶部会留一条系统标题栏的空隙
+        .ignoresSafeArea(.container, edges: .top)
+        .sheet(isPresented: $iconPicker.show) {
+            IconPickerSheet()
+        }
+        .onAppear {
+            if MacDebug.forceReady {
+                // 验收用：跳过登录直接看主界面
+                app.phase = .ready
+            } else {
+                MacWindowTuner.apply(compact: app.phase != .ready || forceLogin)
+            }
+            MacWindowTuner.applyTheme(dark: wantsDark)
+            // 恢复上次选的 Dock 图标
+            if let saved = AppIconChoice(rawValue: UserDefaults.standard.string(forKey: "acc.appIconChoice") ?? ""),
+               saved != .light {
+                AppIconChoice.applyOnMac(saved)
+            }
+            if MacDebug.openIconPicker {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { iconPicker.show = true }
+            }
+            if let s = MacDebug.openSection {
+                let map: [String: MacSection] = ["chk": .chk, "cmp": .cmp, "files": .files,
+                                                 "settings": .settings, "diag": .diag]
+                if let sec = map[s] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { section = sec }
+                }
+            }
+        }
+        .onChange(of: app.theme) { _ in MacWindowTuner.applyTheme(dark: wantsDark) }
+        .onChange(of: app.phase) { _ in MacWindowTuner.applyTheme(dark: wantsDark) }
+        .onReceive(NotificationCenter.default.publisher(for: SeasonTheme.didChange)) { _ in
+            MacWindowTuner.applyTheme(dark: wantsDark)
+        }
         .onChange(of: app.phase) { _ in
             // 等这一帧布局落定再改窗口，避免尺寸约束和内容打架
             DispatchQueue.main.async {
-                MacWindowTuner.apply(compact: app.phase != .ready)
+                MacWindowTuner.apply(compact: app.phase != .ready || forceLogin)
             }
         }
         .onChange(of: app.tab) { v in
@@ -60,12 +98,33 @@ struct MacRoot: View {
             guard let s = s else { return }
             if s.rawValue != app.tab { app.select(tab: s.rawValue) }
         }
-        .preferredColorScheme(app.theme == "dark" ? .dark : (app.theme == "light" ? .light : nil))
+        .preferredColorScheme(forcedScheme)
+    }
+
+    /// 系统外观是否要变深：登录小窗是白底，永远浅色；主界面跟深色皮肤走
+    private var wantsDark: Bool { app.phase == .ready && forcedScheme == .dark }
+
+    /// 手动指定优先；跟随系统时，节日深色皮肤要顶掉系统外观，否则深底深字
+    private var forcedScheme: ColorScheme? {
+        // 节日深色皮肤是整块深底，系统外观必须跟着变深，否则次要文字（.secondary）深底深字看不清
+        if SeasonTheme.palette.isDark { return .dark }
+        if app.theme == "dark" { return .dark }
+        if app.theme == "light" { return .light }
+        return nil
     }
 
     // MARK: 登录阶段（独立小窗）
 
     private var authStage: some View {
+        VStack(spacing: 0) {
+            MacChromeBar(branded: false)
+            authBody
+        }
+        .frame(width: 400, height: 540 + MacChrome.height)
+        .clipShape(Rectangle())
+    }
+
+    private var authBody: some View {
         ZStack {
             Color.white
 
@@ -82,14 +141,27 @@ struct MacRoot: View {
             }
         }
         .frame(width: 400, height: 540)
-        .clipShape(Rectangle())
     }
 
     // MARK: 主操作界面
 
     private var readyStage: some View {
+        VStack(spacing: 0) {
+            MacChromeBar(branded: true,
+                         showRefresh: !app.webMode,
+                         onRefresh: { web.loadPath("/acc.html") })
+            readyBody
+        }
+        .frame(minWidth: 1080, minHeight: 700)
+        .sheet(item: $preview.item) { it in
+            PreviewScreen(item: it)
+                .frame(minWidth: 980, minHeight: 720)
+        }
+    }
+
+    private var readyBody: some View {
         ZStack {
-            Color(nsColor: .systemGroupedBackground)
+            ACCBackground()
 
             // 已登录后才真正显示站点引擎；原生模块模式下隐藏，避免站点内容压住原生界面
             MacWebHost(visible: app.webMode)
@@ -129,35 +201,39 @@ struct MacRoot: View {
                 .zIndex(20)
             }
         }
-        .frame(minWidth: 1080, minHeight: 700)
-        .sheet(item: $preview.item) { it in
-            PreviewScreen(item: it)
-                .frame(minWidth: 980, minHeight: 720)
-        }
     }
 
     private var main: some View {
-        NavigationSplitView {
-            List(selection: $section) {
+        // 不用 NavigationSplitView：它会顺带装一条原生 NSToolbar（隐藏边栏 + 标题），
+        // 和「无边框自绘」冲突。这里自己拼左栏 + 内容区，窗顶完全由 MacChromeBar 掌控。
+        HStack(spacing: 0) {
+            ZStack {
+                // 侧栏不再自铺一块灰底：整窗共用同一张 ACCBackground（在 readyBody 里），
+                // 这里只压一层薄白纱，左栏比内容浅一档但同色系，和右半边是一整块界面
+                Color.white.opacity(0.62)
+                List(selection: $section) {
                 Section {
                     EmptyView()
                 } header: {
-                    HStack(spacing: 9) {
-                        if let icon = NSImage(named: "AppIcon") ?? NSApp.applicationIconImage {
-                            Image(nsImage: icon)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 26, height: 26)
-                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        }
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("爱查查").font(.system(size: 12, weight: .semibold))
+                    HStack(spacing: 10) {
+                        Text("ACC")
+                            .font(.system(size: 12, weight: .heavy, design: .rounded))
+                            .foregroundStyle(.white)
+                            .frame(width: 30, height: 30)
+                            .background(LinearGradient(colors: SeasonTheme.palette.logoStops,
+                                                       startPoint: .topLeading, endPoint: .bottomTrailing),
+                                        in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("爱查查").font(.system(size: 13, weight: .semibold))
                             Text("v\(AppInfo.version) (\(AppInfo.build))")
                                 .font(.system(size: 9, design: .monospaced))
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.secondary)
                         }
+                        Spacer(minLength: 0)
                     }
-                    .padding(.vertical, 2)
+                    .padding(.vertical, 4)
                 }
 
                 Section("工作") {
@@ -170,12 +246,12 @@ struct MacRoot: View {
                     Label(MacSection.diag.title, systemImage: MacSection.diag.symbol).tag(MacSection.diag)
                 }
             }
-            .listStyle(.sidebar)
-            .frame(minWidth: 210)
-            .safeAreaInset(edge: .bottom) {
+                .listStyle(.sidebar)
+                .scrollContentBackground(.hidden)
+                .safeAreaInset(edge: .bottom) {
                 // 左栏底部：账号与网页版入口
                 VStack(alignment: .leading, spacing: 8) {
-                    Divider().opacity(0.4)
+                    Divider().opacity(0.35)
                     HStack(spacing: 8) {
                         ZStack {
                             Circle().fill(Color.accentColor.opacity(0.14)).frame(width: 26, height: 26)
@@ -202,21 +278,15 @@ struct MacRoot: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 12)
-                .padding(.bottom, 10)
-            }
-        } detail: {
-            detail
-        }
-        .toolbar {
-            ToolbarItemGroup(placement: .navigation) {
-                Button {
-                    web.loadPath("/acc.html")
-                } label: {
-                    Image(systemName: "arrow.clockwise")
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 10)
                 }
-                .help("刷新站点引擎")
             }
+            .frame(width: 218)
+
+            // 侧栏与内容之间不再画分隔线：两侧共用一张底，看起来是一整块界面
+            detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
