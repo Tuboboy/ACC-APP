@@ -4,44 +4,65 @@ import UniformTypeIdentifiers
 import UIKit
 #endif
 
-/// 系统文件选择器（UIDocumentPickerViewController 封装）
+// MARK: - 直接呈现（不经 SwiftUI sheet）
+
+/// `FilePicker` 的 UIKit 直连版。
 ///
-/// 为什么不用 SwiftUI 的 `.fileImporter`：
-/// iOS 上 `.fileImporter` 的回调在几种情况下会**静默丢失** —— 视图身份在弹窗期间被重建
-/// （列表刷新、@Published 变化、Tab 切换）、弹窗挂在被 NavigationStack 重建的视图上、
-/// 或者选中 iCloud 未下载完成的文件时。表现就是「勾了文件、点了打开，页面毫无反应」。
-/// 这里直接包一层 UIKit 的 picker，用 delegate 回调，`asCopy: true` 让系统把文件拷进
-/// 应用临时目录后再交给我们，不必再处理 security-scoped 书签和 iCloud 下载。
-struct FilePicker: UIViewControllerRepresentable {
-    var types: [UTType]
-    var allowsMultiple: Bool
-    var onPick: ([URL]) -> Void
-    var onCancel: () -> Void
+/// 为什么不把它塞进 `.sheet { FilePicker(...) }`：
+/// 文档选择器自己就是一层模态，再套一层 SwiftUI sheet 等于连弹两次。iPad 上尤其明显 ——
+/// 系统先给 sheet 做一次「变暗 + 出卡片」的动画，选择器自己再走一次呈现，
+/// 两次叠加就成了整页闪一下、背景也跟着闪。直接从最上层控制器 present，
+/// 只有一次动画，iPad / iPhone 表现一致。
+final class DocPickerLauncher: NSObject, UIDocumentPickerDelegate {
+    static private(set) var current: DocPickerLauncher?
 
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    private var onPick: ([URL]) -> Void = { _ in }
+    private var onCancel: () -> Void = {}
 
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+    static func present(types: [UTType],
+                        allowsMultiple: Bool = false,
+                        onPick: @escaping ([URL]) -> Void,
+                        onCancel: @escaping () -> Void = {}) {
+        // 上一个还没收尾就忽略，避免连点弹出两层
+        guard current == nil, let host = topViewController() else { return }
+        let launcher = DocPickerLauncher()
+        launcher.onPick = onPick
+        launcher.onCancel = onCancel
+        current = launcher
+
         let vc = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
         vc.allowsMultipleSelection = allowsMultiple
-        vc.delegate = context.coordinator
         vc.shouldShowFileExtensions = true
+        vc.delegate = launcher
+        #if canImport(UIKit)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // iPad 上默认是居中小卡片，内容会显得憋屈；按页面尺寸给足空间
+            vc.modalPresentationStyle = .pageSheet
+        }
+        #endif
+        host.present(vc, animated: true)
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController,
+                        didPickDocumentsAt urls: [URL]) {
+        let cb = onPick
+        DocPickerLauncher.current = nil
+        cb(urls)
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        let cb = onCancel
+        DocPickerLauncher.current = nil
+        cb()
+    }
+
+    /// 当前最上层可用来 present 的控制器（沿 presentedViewController 一路往下）
+    static func topViewController() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        var vc = scene?.windows.first { $0.isKeyWindow }?.rootViewController
+            ?? scene?.windows.first?.rootViewController
+        while let presented = vc?.presentedViewController { vc = presented }
         return vc
-    }
-
-    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {
-        context.coordinator.parent = self
-    }
-
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        var parent: FilePicker
-        init(_ parent: FilePicker) { self.parent = parent }
-
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            parent.onPick(urls)
-        }
-
-        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-            parent.onCancel()
-        }
     }
 }

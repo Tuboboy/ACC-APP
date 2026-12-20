@@ -243,6 +243,8 @@ extension View {
     func accModalSurface() -> some View {
         self
             .scrollContentBackground(.hidden)
+            // iPad 上把内容收在 760 内居中（背景仍铺满），iPhone 无变化
+            .accPadContentWidth()
             .background(ACCModalBackground())
             .tint(SeasonTheme.palette.accent)
             .accHideNavBarGlass()
@@ -255,6 +257,8 @@ extension View {
             .accSheetBackground()
             // 卡片弹层统一支持下滑关闭，所以不再提供「关闭」按钮
             .presentationDragIndicator(.visible)
+            // iPad 上按整页呈现，内容区更大；iPhone 不生效
+            .accPadPageSheet()
             #if os(macOS)
             // 弹窗会把导航标题写进主窗口标题，关掉后要还原
             .onDisappear { MacWindowTuner.restoreTitleSoon() }
@@ -479,6 +483,7 @@ struct ACCAutoSheetMod: ViewModifier {
             }
             #endif
             // 量不到（内容里有 NavigationStack/List 时钟探针拿不到值时）退回全屏，宁可铺满也不压成一条
+            .accPadPageSheet()
             .presentationDetents(natural <= 0 ? [.large]
                                 : (tall ? [.height(cap), .large] : [.height(want)]))
     }
@@ -488,5 +493,61 @@ extension View {
     /// 卡片弹层高度按内容自适应（替代 .presentationDetents([.large]) 的死全屏）
     func accAutoSheet(minHeight: CGFloat = 300, topGap: CGFloat = 72) -> some View {
         modifier(ACCAutoSheetMod(minHeight: minHeight, topGap: topGap))
+    }
+}
+
+// MARK: - iPad 适配（只对 iPad 生效，iPhone 尺寸/层级一行不动）
+
+enum ACCDevice {
+    /// 只有 iPad 返回 true；iPhone 与 Mac 都是 false
+    static var isPad: Bool {
+        #if os(iOS)
+        return UIDevice.current.userInterfaceIdiom == .pad
+        #else
+        return false
+        #endif
+    }
+}
+
+extension View {
+    /// iPad 上让卡片弹层按「整页」呈现，一次能显示更多内容；iPhone 保持原样
+    @ViewBuilder
+    func accPadPageSheet() -> some View {
+        #if os(iOS)
+        if #available(iOS 18.0, *), ACCDevice.isPad {
+            self.presentationSizing(.page)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
+
+    /// iPad 上内容宽度收到 760 居中，避免 13 寸被拉成超宽一行；iPhone 不动
+    @ViewBuilder
+    func accPadContentWidth(_ maxWidth: CGFloat = 760) -> some View {
+        if ACCDevice.isPad {
+            self.frame(maxWidth: maxWidth).frame(maxWidth: .infinity)
+        } else {
+            self
+        }
+    }
+
+    /// 原来写死的 `.presentationDetents([.height(h)])`：iPad 换成整页，手机端保持原高
+    func accFixedDetent(_ phoneHeight: CGFloat) -> some View {
+        modifier(ACCFixedSheetDetent(phoneHeight: phoneHeight))
+    }
+}
+
+struct ACCFixedSheetDetent: ViewModifier {
+    var phoneHeight: CGFloat
+
+    func body(content: Content) -> some View {
+        if ACCDevice.isPad {
+            content.presentationDetents([.large])
+        } else {
+            content.presentationDetents([.height(phoneHeight)])
+        }
     }
 }

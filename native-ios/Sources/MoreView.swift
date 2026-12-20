@@ -267,7 +267,7 @@ struct SettingsView: View {
                 #else
                 NavigationStack { AboutView(hug: $aboutHug) }
                     .accUnifiedSheet()
-                    .presentationDetents([.height(min(max(aboutHug > 0 ? aboutHug + 24 : 572, 420), 820))])
+                    .accFixedDetent(min(max(aboutHug > 0 ? aboutHug + 24 : 572, 420), 820))
                     #if DEBUG
                     .overlay(alignment: .topLeading) {
                         if ProcessInfo.processInfo.arguments.contains("-sheetProbe") {

@@ -91,7 +91,7 @@ struct ContactAuthorSheet: View {
             .navigationTitle("联系作者")
             .navigationBarTitleDisplayMode(.inline)
         }
-        .presentationDetents([.height(min(max(hugH + 30, 420), 860))])
+        .accFixedDetent(min(max(hugH + 30, 420), 860))
         .presentationDragIndicator(.visible)
         #if DEBUG
         .overlay(alignment: .topLeading) {
