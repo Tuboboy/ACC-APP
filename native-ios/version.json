@@ -1,16 +1,16 @@
 {
   "version": "1.0.0",
-  "build": "24",
-  "buildName": "24",
-  "asset": "ACC-1.0.0-build24-ios-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.24/ACC-1.0.0-build24-ios-unsigned.ipa",
-  "size": 6081719,
-  "sha256": "c5a710df08e5069567ae227f004910264a05a8057e7683de86f3439cd9630178",
-  "notes": "原生重写后的首个对外版：三个业务页改原生、报告生成修好密文乱码与配套 zip、新增 6 套图标与圣诞/春节皮肤、补齐 iOS 16 顶部与底部磨砂、二级弹层按内容定高。",
+  "build": "26",
+  "buildName": "25-1",
+  "asset": "ACC-1.0.0-build26-ios-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.26/ACC-1.0.0-build26-ios-unsigned.ipa",
+  "size": 6085844,
+  "sha256": "30c9e1828172abf5c8761c0c02fb35127fd0e91242be80f601449fa0bf899de0",
+  "notes": "同账号网页与 App 可同时在线：App 在 UA 里声明自己的通道（AiChaCha-iOS），服务端按通道分别记会话——网页登录不再把 iOS 顶下线，iOS 登录也不会挤掉网页；同一通道内仍保持单点。",
   "tipa": {
-    "asset": "ACC-1.0.0-build24-ios-trollstore.tipa",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.24/ACC-1.0.0-build24-ios-trollstore.tipa",
-    "size": 6115157,
-    "sha256": "80a109886fed95e02e0c58b8403c88bbb15c9a03169f5381f3f92f4efba242b7"
+    "asset": "ACC-1.0.0-build26-ios-trollstore.tipa",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.26/ACC-1.0.0-build26-ios-trollstore.tipa",
+    "size": 6119192,
+    "sha256": "d8d80f0c329efd13605d75b57137c595cff6e6e8c60e366e72dac3d3e7f7d7d7"
   }
 }

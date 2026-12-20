@@ -32,7 +32,13 @@ final class WebController: NSObject, ObservableObject {
         #endif
         cfg.defaultWebpagePreferences.allowsContentJavaScript = true
         cfg.websiteDataStore = .default()
-        cfg.applicationNameForUserAgent = "AiChaCha/3.0"
+        /* v1.9.216：UA 里声明自己的通道，服务端据此把「网页端」与「App 端」分成两条登录通道，
+           同一账号网页和 App 可同时在线、互不顶号（旧包是 AiChaCha/3.0，服务端统一认作 app）。 */
+        #if os(iOS)
+        cfg.applicationNameForUserAgent = "AiChaCha-iOS/3.0"
+        #else
+        cfg.applicationNameForUserAgent = "AiChaCha-Mac/3.0"
+        #endif
 
         let ucc = WKUserContentController()
         ucc.addUserScript(WKUserScript(source: Bridge.documentStart,

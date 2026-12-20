@@ -453,11 +453,33 @@ struct TopStatusScrim: View {
 
 // MARK: - 底部导航（iOS 26 以下自绘）
 
+/// 底栏阴影：iOS 26 以下不要底色时，厚投影会在栏下糊出一块暗斑，改成极轻的一层
+private struct TabBarShadow: ViewModifier {
+    let plain: Bool
+    func body(content: Content) -> some View {
+        if plain {
+            content.shadow(color: .black.opacity(0.05), radius: 8, y: 3)
+        } else {
+            content.accShadow(Color(red: 0.067, green: 0.149, blue: 0.290).opacity(0.16), radius: 20, y: 12)
+        }
+    }
+}
+
 struct MainTabBar: View {
     @EnvironmentObject private var app: AppModel
 
     /// 供内容区预留的固定高度（不含底部 Home 指示条区域）
     static let height: CGFloat = 82
+
+    /// iOS 26 以下走「只有边框、没有底色」的形态；iOS 26 起仍用系统玻璃栏
+    static var underlineOnly: Bool {
+        #if DEBUG
+        // -legacyTabs 在 iOS 26 上强制走 16 那套自绘底栏，这里跟着一起变，便于核对观感
+        if ProcessInfo.processInfo.arguments.contains("-legacyTabs") { return true }
+        #endif
+        if #available(iOS 26.0, *) { return false }
+        return true
+    }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -470,7 +492,11 @@ struct MainTabBar: View {
         .frame(maxWidth: .infinity)
         .frame(height: 64)
         .background {
-            if SeasonTheme.isFestival {
+            // iOS 16–25 没有系统玻璃底栏，用户要的是「跟 iOS 26 一样、只是别做透明玻璃」：
+            // 栏本体（边框 + 图标）保留，去掉那层底色/遮罩，让页面底色直接透上来
+            if Self.underlineOnly {
+                Color.clear
+            } else if SeasonTheme.isFestival {
                 // 节日皮肤：底栏用压暗的玻璃，避免深色材质把红底洗成粉灰
                 ZStack {
                     RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black.opacity(0.25))
@@ -478,25 +504,18 @@ struct MainTabBar: View {
                         .fill(LinearGradient(colors: [ACCTheme.edge(0.30), ACCTheme.edge(0.12)],
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
                 }
-            } else if #available(iOS 26.0, *) {
+            } else {
                 ZStack {
                     RoundedRectangle(cornerRadius: 24, style: .continuous).fill(.ultraThinMaterial)
                     RoundedRectangle(cornerRadius: 24, style: .continuous)
                         .fill(LinearGradient(colors: [ACCTheme.card(0.72), ACCTheme.card(0.48)],
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
                 }
-            } else {
-                // iOS 16–25：底栏常驻在滚动内容上方，实时模糊会每帧重采样整页；
-                // 按用户要求不做半透明，直接给实色（节日皮肤给压暗实色），滚到栏后的内容整块被挡住
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(SeasonTheme.isFestival
-                          ? Color(red: 0.11, green: 0.13, blue: 0.15)
-                          : Color(red: 0.992, green: 0.996, blue: 1.0))
             }
         }
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-            .strokeBorder(ACCTheme.edge(0.75), lineWidth: 1))
-        .accShadow(Color(red: 0.067, green: 0.149, blue: 0.290).opacity(0.16), radius: 20, y: 12)
+            .strokeBorder(ACCTheme.edge(Self.underlineOnly ? 0.45 : 0.75), lineWidth: 1))
+        .modifier(TabBarShadow(plain: Self.underlineOnly))
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
     }
