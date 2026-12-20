@@ -37,7 +37,38 @@ struct SeasonPalette {
 
 enum SeasonTheme {
     /// 当前生效的皮肤：调试参数优先，其次看开关与日期
+    // MARK: 取色缓存
+    // 皮肤跟随日期，原来每次读 ink/card/palette 都要读 UserDefaults、建 Calendar、比较日期，
+    // 再拼二十来个 Color。卡片一多，滚动时每个 body 取一次色就是一笔实打实的开销（iPad 上更明显）。
+    // 这里把「当前皮肤 + 调色板」缓存一天内有效的十分钟，切皮肤时手动清。
+    private static var cachedKind: SeasonKind?
+    private static var cachedPalette: SeasonPalette?
+    private static var cacheStamp = Date.distantPast
+
+    static func invalidateCache() {
+        cachedKind = nil
+        cachedPalette = nil
+        cacheStamp = .distantPast
+    }
+
+    private static func ensureFresh() {
+        let now = Date()
+        if now.timeIntervalSince(cacheStamp) < 600 { return }
+        cachedKind = nil
+        cachedPalette = nil
+        cacheStamp = now
+    }
+
     static var kind: SeasonKind {
+        ensureFresh()
+        if let k = cachedKind { return k }
+        let k = resolveKind()
+        cachedKind = k
+        return k
+    }
+
+    /// 当前生效的皮肤：调试参数优先，其次看开关与日期
+    private static func resolveKind() -> SeasonKind {
         #if os(macOS)
         // Mac 版只用 iOS 的默认主题：不跟随节日（圣诞/春节）换肤，避免深底深字与配色割裂
         return .normal
@@ -72,7 +103,15 @@ enum SeasonTheme {
     static var isFestival: Bool { kind != .normal }
 
     static var palette: SeasonPalette {
-        switch kind {
+        let k = kind
+        if let p = cachedPalette, p.kind == k { return p }
+        let p = makePalette(k)
+        cachedPalette = p
+        return p
+    }
+
+    private static func makePalette(_ k: SeasonKind) -> SeasonPalette {
+        switch k {
         case .normal:
             return SeasonPalette(
                 kind: .normal,
@@ -170,6 +209,7 @@ final class SeasonStore: ObservableObject {
     @Published private(set) var tick = 0
 
     func refresh() {
+        SeasonTheme.invalidateCache()
         ACCTheme.applyListAppearance()
         tick &+= 1
     }

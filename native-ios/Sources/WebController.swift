@@ -58,7 +58,13 @@ final class WebController: NSObject, ObservableObject {
         webView.allowsBackForwardNavigationGestures = true
         #if os(iOS)
         webView.allowsLinkPreview = true
-        webView.isOpaque = false
+        // iPad 是一块两倍多面积的全屏 WebView，不透明关掉后，每帧滚动都要和底下的
+        // 渐变背景再做一次混合；网页自身底色本来就不透明，改成 opaque 观感一致、直接省一层合成
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            webView.isOpaque = true
+        } else {
+            webView.isOpaque = false
+        }
         webView.backgroundColor = .systemBackground
         webView.scrollView.backgroundColor = .systemBackground
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic

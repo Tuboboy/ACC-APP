@@ -243,7 +243,7 @@ extension View {
     func accModalSurface() -> some View {
         self
             .scrollContentBackground(.hidden)
-            // iPad 上把内容收在 760 内居中（背景仍铺满），iPhone 无变化
+            // iPad 上把内容收在 730 内居中（背景仍铺满），iPhone 无变化
             .accPadContentWidth()
             .background(ACCModalBackground())
             .tint(SeasonTheme.palette.accent)
@@ -280,7 +280,12 @@ extension View {
     func accShadow(_ color: Color = .black.opacity(0.10), radius: CGFloat,
                    x: CGFloat = 0, y: CGFloat = 0) -> some View {
         if #available(iOS 26.0, *) {
-            shadow(color: color, radius: radius, x: x, y: y)
+            // iPad 上的卡片比 iPhone 宽一倍多，同样半径的高斯模糊要盖住两倍多的像素，
+            // 滚动时每帧都在重算。半径按 0.6、位移按 0.75 折下来，肉眼几乎看不出差别，开销降一档。
+            let pad = ACCDevice.isPad
+            shadow(color: color,
+                   radius: pad ? radius * 0.6 : radius,
+                   x: x, y: pad ? y * 0.75 : y)
         } else {
             self
         }
@@ -446,7 +451,21 @@ struct ACCAutoSheetMod: ViewModifier {
 
     @State private var natural: CGFloat = 0
 
+    @ViewBuilder
     func body(content: Content) -> some View {
+        // iPad 上一律整页呈现，量出来的高度根本用不上；
+        // 原来那份隐藏探针会把整个弹层的内容再渲染一遍（用户管理、记录列表这种大弹层等于白跑一次 body + 布局）
+        if ACCDevice.isPad {
+            content
+                .accPadPageSheet()
+                .presentationDetents([.large])
+        } else {
+            phoneBody(content)
+        }
+    }
+
+    @ViewBuilder
+    private func phoneBody(_ content: Content) -> some View {
         #if os(iOS)
         let screenH = UIScreen.main.bounds.height
         #else
@@ -524,9 +543,9 @@ extension View {
         #endif
     }
 
-    /// iPad 上内容宽度收到 760 居中，避免 13 寸被拉成超宽一行；iPhone 不动
+    /// iPad 上内容宽度收到 730 居中，避免 13 寸被拉成超宽一行；iPhone 不动
     @ViewBuilder
-    func accPadContentWidth(_ maxWidth: CGFloat = 760) -> some View {
+    func accPadContentWidth(_ maxWidth: CGFloat = 730) -> some View {
         if ACCDevice.isPad {
             self.frame(maxWidth: maxWidth).frame(maxWidth: .infinity)
         } else {
@@ -543,8 +562,10 @@ extension View {
 struct ACCFixedSheetDetent: ViewModifier {
     var phoneHeight: CGFloat
 
+    @ViewBuilder
     func body(content: Content) -> some View {
         if ACCDevice.isPad {
+            // iPad 上一律整页：内容一次显示全，宽度由 accPadContentWidth(730) 收在中间
             content.presentationDetents([.large])
         } else {
             content.presentationDetents([.height(phoneHeight)])
