@@ -1,6 +1,7 @@
 {
   "version": "1.0.0",
   "build": "24",
+  "buildName": "24",
   "asset": "ACC-1.0.0-build24-ios-unsigned.ipa",
   "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.24/ACC-1.0.0-build24-ios-unsigned.ipa",
   "size": 6081719,

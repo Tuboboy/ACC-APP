@@ -102,7 +102,7 @@ struct AboutView: View {
     /// 版本落款：恢复成改造前居中的三行小字（Version / Developed by / Copyright）
     private var footNote: some View {
         VStack(spacing: 6) {
-            Text("Version \(updates.currentVersion)（\(updates.currentBuild)）")
+            Text("Version \(updates.currentVersion)（\(updates.currentBuildName)）")
                 .font(.system(size: 12, design: .monospaced))
                 .foregroundStyle(ACCTheme.muted)
             Text("Developed by TB")

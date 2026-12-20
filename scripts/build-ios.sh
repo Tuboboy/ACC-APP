@@ -20,6 +20,8 @@ BRANCH="main"
 OUT="$ROOT/build"
 TOKEN="${GITHUB_TOKEN:-${GH_TOKEN:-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}}"
 MODE="${1:-auto}"
+NO_BUMP=0
+case " $* " in *" --no-bump "*) NO_BUMP=1;; esac
 
 mkdir -p "$OUT"
 
@@ -43,11 +45,29 @@ fi
 # ---------------- 本地编译 ----------------
 if [ "$WANT" = "local" ]; then
   echo "▶ Mac 本机在线，走本地编译"
-  exec bash "$ROOT/scripts/build-ios-local.sh"
+  if [ "$NO_BUMP" = "1" ]; then exec bash "$ROOT/scripts/build-ios-local.sh" --no-bump
+  else exec bash "$ROOT/scripts/build-ios-local.sh"; fi
 fi
 
 # ---------------- 云编译 ----------------
 echo "▶ 不在 Mac 上（或 Mac 离线），走 GitHub Actions 云编译"
+
+# 取号：云编译读的是仓库里的 project.yml，号必须先提交上去
+if [ "$NO_BUMP" = "1" ]; then
+  BUILD_NAME="$(bash "$ROOT/scripts/version.sh" name)"
+else
+  NUM_OUT="$(bash "$ROOT/scripts/version.sh" next)"
+  BUILD_NAME="${NUM_OUT% *}"
+fi
+echo "  版本号：build $BUILD_NAME"
+if ! git -C "$ROOT" diff --quiet -- native-ios/project.yml native-ios/version-state.json; then
+  git -C "$ROOT" add native-ios/project.yml native-ios/version-state.json
+  git -C "$ROOT" -c user.name="TB" -c user.email="tb@acc.local" \
+    commit -q -m "chore(ios): 取号 build $BUILD_NAME"
+  git -C "$ROOT" push -q origin "$BRANCH"
+  echo "  已提交并推送版本号"
+fi
+
 START=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 curl -sS -X POST \
@@ -103,7 +123,8 @@ unzip -oq "$TMP/a.zip" -d "$TMP"
 
 VER=$(grep -m1 'MARKETING_VERSION' "$ROOT/native-ios/project.yml" | sed 's/.*"\(.*\)".*/\1/')
 BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION' "$ROOT/native-ios/project.yml" | sed 's/.*"\(.*\)".*/\1/')
-NAME="ACC-$VER(build $BUILD)-ios"
+[ -n "${BUILD_NAME:-}" ] || BUILD_NAME="$BUILD"
+NAME="ACC-$VER(build $BUILD_NAME)-ios"
 cp "$TMP/$NAME-unsigned.ipa" "$OUT/$NAME-unsigned.ipa"
 [ -f "$TMP/$NAME-trollstore.tipa" ] && cp "$TMP/$NAME-trollstore.tipa" "$OUT/$NAME-trollstore.tipa"
 rm -rf "$TMP"

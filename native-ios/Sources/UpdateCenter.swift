@@ -30,16 +30,19 @@ struct AppRelease: Identifiable, Equatable {
     let remoteURL: String
     /// 可选：清单里声明的 SHA-256
     let sha256: String?
+    /// 显示用构建名（25 / 25-1 / 25-2…）：version.json 的 buildName，或标题里的 build 25-1
+    let buildName: String?
 
     /// 版本号相同、build 不同也算不同版本，跳过时按它区分
     var id: String { build > 0 ? version + "#" + String(build) : version }
 
     var displayVersion: String {
-        build > 0 ? "v\(version)（build \(build)）" : "v\(version)"
+        if let n = buildName, !n.isEmpty { return "v\(version)（build \(n)）" }
+        return build > 0 ? "v\(version)（build \(build)）" : "v\(version)"
     }
 
     init(version: String, build: Int = 0, notes: String, assetName: String, size: Int,
-         remoteURL: String = "", sha256: String? = nil) {
+         remoteURL: String = "", sha256: String? = nil, buildName: String? = nil) {
         self.version = version
         self.build = build
         self.notes = notes
@@ -47,6 +50,7 @@ struct AppRelease: Identifiable, Equatable {
         self.size = size
         self.remoteURL = remoteURL
         self.sha256 = sha256
+        self.buildName = buildName
     }
 
     /// 原始 GitHub 直链：优先用发布接口给出的地址，避免自己拼错版本号/文件名
@@ -71,7 +75,8 @@ struct AppRelease: Identifiable, Equatable {
 
     /// 下载落盘名：统一 `ACC-<版本>(build <构建号>)-ios-unsigned.ipa`
     var saveName: String {
-        let tag = build > 0 ? "ACC-\(version)(build \(build))-ios" : "ACC-\(version)-ios"
+        let shown = (buildName?.isEmpty == false) ? buildName! : (build > 0 ? String(build) : "")
+        let tag = shown.isEmpty ? "ACC-\(version)-ios" : "ACC-\(version)(build \(shown))-ios"
         return assetName.lowercased().hasSuffix(".tipa") ? tag + "-trollstore.tipa" : tag + "-unsigned.ipa"
     }
 
@@ -270,6 +275,13 @@ final class UpdateCenter: ObservableObject {
         Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
     }
 
+    /// 显示用构建名：25 / 25-1 / 25-2…（由打包脚本写进 Info.plist 的 ACCBuildName）。
+    /// 构建号本身必须保持纯整数，更新比较与安装覆盖都靠它。
+    var currentBuildName: String {
+        let n = Bundle.main.infoDictionary?["ACCBuildName"] as? String ?? ""
+        return n.isEmpty ? currentBuild : n
+    }
+
     var hasUpdate: Bool {
         guard let rel = release else { return false }
         return isUpdateAvailable(rel)
@@ -375,6 +387,7 @@ final class UpdateCenter: ObservableObject {
             if let n = obj["build"] as? NSNumber { b = n.intValue }
             else if let t = obj["build"] as? String { b = Int(t) ?? 0 }
             else { b = 0 }
+            let bName = (obj["buildName"] as? String).flatMap { $0.isEmpty ? nil : $0 }
             let tipa = obj["tipa"] as? [String: Any]
             if UpdateCenter.runningTrollStore, let t = tipa {
                 return AppRelease(version: v,
@@ -383,7 +396,8 @@ final class UpdateCenter: ObservableObject {
                                   assetName: (t["asset"] as? String) ?? "ACC-\(v)(build \(b))-ios-trollstore.tipa",
                                   size: (t["size"] as? NSNumber)?.intValue ?? 0,
                                   remoteURL: (t["url"] as? String) ?? "",
-                                  sha256: t["sha256"] as? String)
+                                  sha256: t["sha256"] as? String,
+                                  buildName: bName)
             }
             let asset = (obj["asset"] as? String) ?? "ACC-\(v)(build \(b))-ios-unsigned.ipa"
             return AppRelease(version: v,
@@ -392,7 +406,8 @@ final class UpdateCenter: ObservableObject {
                               assetName: asset,
                               size: (obj["size"] as? NSNumber)?.intValue ?? 0,
                               remoteURL: (obj["url"] as? String) ?? "",
-                              sha256: obj["sha256"] as? String)
+                              sha256: obj["sha256"] as? String,
+                              buildName: bName)
         }
         // GitHub API：{tag_name, body, assets:[{name,size,browser_download_url}]}
         if let tag = obj["tag_name"] as? String {
@@ -408,9 +423,20 @@ final class UpdateCenter: ObservableObject {
                               notes: (obj["body"] as? String) ?? "",
                               assetName: name,
                               size: (a["size"] as? NSNumber)?.intValue ?? 0,
-                              remoteURL: (a["browser_download_url"] as? String) ?? "")
+                              remoteURL: (a["browser_download_url"] as? String) ?? "",
+                              buildName: UpdateCenter.titleBuildName(obj["name"] as? String))
         }
         return nil
+    }
+
+    /// 从发布页标题里取显示名：`ACC-1.0.0（build 25-1）` → `25-1`
+    static func titleBuildName(_ title: String?) -> String? {
+        guard let t = title, !t.isEmpty else { return nil }
+        let pat = #"build\s*([0-9]+(?:-[0-9]+)?)"#
+        guard let re = try? NSRegularExpression(pattern: pat, options: [.caseInsensitive]),
+              let m = re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) else { return nil }
+        let ns = t as NSString
+        return ns.substring(with: m.range(at: 1))
     }
 
     /// 解析发布标签：`v1.0.0-ios`（首版，build 0）→ 1.0.0 / 0；

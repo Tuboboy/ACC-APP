@@ -9,6 +9,20 @@ IOS="$ROOT/native-ios"
 OUT="$ROOT/build"
 mkdir -p "$OUT"
 
+# 0) 取版本号：默认自动吃一个新号（25 → 25-1 → 25-2…，发布后才跳到 26）
+#    只想用当前号重编（排查用）时加 --no-bump
+BUMP=1
+for a in "$@"; do [ "$a" = "--no-bump" ] && BUMP=0; done
+if [ "$BUMP" = 1 ]; then
+  NUM_OUT="$(bash "$ROOT/scripts/version.sh" next)"
+  BUILD_NAME="${NUM_OUT% *}"; BUILD_NUM="${NUM_OUT##* }"
+  echo "取号：build $BUILD_NAME（构建号 $BUILD_NUM）"
+else
+  BUILD_NAME="$(bash "$ROOT/scripts/version.sh" name)"
+  BUILD_NUM="$(grep -m1 'CURRENT_PROJECT_VERSION' "$IOS/project.yml" | sed 's/.*"\(.*\)".*/\1/')"
+  echo "不取号：沿用 build $BUILD_NAME（构建号 $BUILD_NUM）"
+fi
+
 # 1) xcodegen
 XG="$(command -v xcodegen || true)"
 if [ -z "$XG" ]; then
@@ -32,8 +46,9 @@ cd "$IOS"
 # 3) 编译归档（不签名）
 VER=$(grep -m1 'MARKETING_VERSION' project.yml | sed 's/.*"\(.*\)".*/\1/')
 BUILD=$(grep -m1 'CURRENT_PROJECT_VERSION' project.yml | sed 's/.*"\(.*\)".*/\1/')
-BASE="ACC-$VER(build $BUILD)-ios"
-echo "版本：$VER ($BUILD) → $BASE"
+# 文件名用显示名（25 / 25-1 / 25-2…），构建号仍是纯整数
+BASE="ACC-$VER(build $BUILD_NAME)-ios"
+echo "版本：$VER（build $BUILD_NAME / $BUILD）→ $BASE"
 rm -rf "$OUT/ACC.xcarchive" "$OUT/Payload"
 xcodebuild -project ACCNative.xcodeproj \
   -scheme ACCNative -configuration Release \
