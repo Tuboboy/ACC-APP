@@ -381,10 +381,8 @@ struct TabsHost: View {
                     .transition(.opacity)
             }
 
-            // iOS 16–25：自绘底栏是常驻的，内容滚到底会被硬切一条线，
-            // 这里补一层上进下实的磨砂渐隐（和顶部状态栏那条同一个思路）
-            BottomScrim()
-
+            // iOS 16–25：按用户要求去掉底部磨砂遮罩，只留底栏本体（底栏改成不透明实色），
+            // 内容滚到栏后由底栏自己挡住
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 MainTabBar()
@@ -453,38 +451,6 @@ struct TopStatusScrim: View {
     }
 }
 
-/// 底部渐隐条：只在 iOS 26 以下使用
-/// 自绘底栏常驻在内容上方，列表滚到底时会被硬切一条横线；这里铺一层磨砂，
-/// 上沿按渐变淡出（压过内容最后 30pt），下沿实心接住底栏，滚动时不再有硬边
-struct BottomScrim: View {
-    @State private var safeBottom: CGFloat = WindowSafeArea.bottom
-
-    /// 向上多盖出来的一截，让内容从底栏上方淡出去
-    private let feather: CGFloat = 16
-
-    var body: some View {
-        #if os(iOS)
-        Rectangle()
-            .fill(.ultraThinMaterial)
-            .frame(height: MainTabBar.height + safeBottom + feather)
-            .mask(LinearGradient(stops: [
-                .init(color: .clear, location: 0),
-                .init(color: .black.opacity(0.45), location: 0.10),
-                .init(color: .black, location: 0.20)
-            ], startPoint: .top, endPoint: .bottom))
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            .allowsHitTesting(false)
-            .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                    safeBottom = WindowSafeArea.bottom
-                }
-            }
-        #else
-        EmptyView()
-        #endif
-    }
-}
-
 // MARK: - 底部导航（iOS 26 以下自绘）
 
 struct MainTabBar: View {
@@ -520,9 +486,12 @@ struct MainTabBar: View {
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
                 }
             } else {
-                // iOS 16–25：底栏常驻在滚动内容上方，实时模糊会导致每帧重采样整页
+                // iOS 16–25：底栏常驻在滚动内容上方，实时模糊会每帧重采样整页；
+                // 按用户要求不做半透明，直接给实色（节日皮肤给压暗实色），滚到栏后的内容整块被挡住
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(red: 0.992, green: 0.996, blue: 1.0).opacity(0.98))
+                    .fill(SeasonTheme.isFestival
+                          ? Color(red: 0.11, green: 0.13, blue: 0.15)
+                          : Color(red: 0.992, green: 0.996, blue: 1.0))
             }
         }
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)

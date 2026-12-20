@@ -139,7 +139,7 @@ d=plistlib.loads(z.read(n))
 print(d['CFBundleShortVersionString'])
 PY
 )
-  echo "  包内版本：$PKG（project.yml：$VER）"
+  echo "  包内版本：$PKG（project.yml：${VER}）"
   [ "$PKG" = "$VER" ] || { echo "✗ 版本不一致，先改 native-ios/project.yml 再发"; exit 1; }
 fi
 
