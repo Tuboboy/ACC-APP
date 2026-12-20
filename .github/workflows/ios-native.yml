@@ -1,13 +1,12 @@
 name: Build iOS Native IPA
 
-# 原生壳（SwiftUI + WKWebView，无 Capacitor）手动/推送触发
+# 原生 App（纯 SwiftUI，无 Capacitor）
+#
+# 只保留手动触发（Actions → Run workflow）。原因：业务源码按「闭源」策略写在 .gitignore 里，
+# 公开仓里只有 28 个壳文件；push 自动触发时 runner 拿不到 ChkView / ChkEngine / RepPrefs 等文件，
+# 每推一次就必然失败一次（2026-12-20 一晚红了 4 次）。要真正云编译，得先有含源码的私有仓。
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
-    paths:
-      - 'native-ios/**'
-      - '.github/workflows/ios-native.yml'
 
 jobs:
   build:

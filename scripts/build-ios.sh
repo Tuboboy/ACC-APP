@@ -52,6 +52,17 @@ fi
 # ---------------- 云编译 ----------------
 echo "▶ 不在 Mac 上（或 Mac 离线），走 GitHub Actions 云编译"
 
+# 前置检查：业务源码按闭源策略没有入库（.gitignore 排除），runner checkout 只有壳文件，
+# 编译必定失败（cannot find 'ImportCenter' / 'FileStore' 一大片）。这里提前拦下来，别白跑 20 分钟。
+if ! git -C "$ROOT" ls-files --error-unmatch native-ios/Sources/ChkView.swift >/dev/null 2>&1; then
+  echo "✗ 云编译当前不可用：native-ios/Sources 下的业务源码没进仓库（.gitignore 按闭源策略排除）。"
+  echo "  GitHub runner 只能拿到 28 个壳文件，编译会报 cannot find 'ImportCenter' 一类错误。"
+  echo "  可选做法："
+  echo "    1) 在 Mac 本机编译：bash scripts/build-ios.sh --local（推荐，几十秒）"
+  echo "    2) 把业务源码推到私有仓，再让 workflow 从私有仓 checkout"
+  exit 1
+fi
+
 # 取号：云编译读的是仓库里的 project.yml，号必须先提交上去
 if [ "$NO_BUMP" = "1" ]; then
   BUILD_NAME="$(bash "$ROOT/scripts/version.sh" name)"

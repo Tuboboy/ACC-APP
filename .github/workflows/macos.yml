@@ -1,12 +1,8 @@
 name: Build macOS App
 
+# 同 ios-native.yml：业务源码不在公开仓，自动触发只会失败，改为纯手动
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
-    paths:
-      - 'native-mac/**'
-      - '.github/workflows/macos.yml'
 
 jobs:
   build:
