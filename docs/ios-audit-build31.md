@@ -408,3 +408,13 @@ DEBUG：新增 `-legacyTabs`，可在 iOS 26/27 模拟器上强制走 16 的自�
 - `ACCSoftFill`（小面积按钮/分段底）保留材质不动，避免影响观感，面积小、代价可忽略。
 
 **验证**：Debug 编译通过；iOS 26.2 模拟器 `-legacyTabs` 下附表核查页内容可滚到白卡后、设置页同样（截图 `/tmp/after1s.png`、`/tmp/after_set_s.png`）。产物 `ACC-1.0.0(build 25-2)-ios-unsigned.ipa` / `-ios-trollstore.tipa`，包内 `CFBundleVersion=27`、`ACCBuildName=25-2`。
+
+## build 25-3 · 包名 / 内部版本号 / 显示名三处对齐
+
+- 现象：包名是 `25-2`，但包内 `CFBundleVersion` 还是纯整数 `27`，设置页脚、更新提示、检查更新行都直接把它显示出来，看着像「版本号没跟上」。
+- 原因：为了更新比较（只认递增整数），打包时一直把 `CURRENT_PROJECT_VERSION`（27）写进 `CFBundleVersion`，显示名另放在 `ACCBuildName`；但四处 UI 里有三处仍读 `CFBundleVersion`。
+- 改法：
+  1. `build-ios-local.sh` 归档后统一改写 Info.plist：`CFBundleVersion = 25-3`（主 App 与 `ACCShare.appex` 都改），纯整数另存 `ACCBuildNumber = 28` 供更新比较。
+  2. `UpdateCenter.currentBuild` 改读 `ACCBuildNumber`（缺省回退旧字段），`isUpdateAvailable` 的整数比较逻辑不变。
+  3. `AppModel.versionText`（设置页脚）、`UpdatePromptView`（更新提示「当前版本」）、`MoreView.updateStateText`（检查更新行）统一显示 `currentBuildName`。
+- 结果：包名 `ACC-1.0.0(build 25-3)-ios-*`、包内 `CFBundleVersion=25-3`、`ACCBuildName=25-3`、设置页显示 `1.0.0（25-3）`，四处完全一致。

@@ -271,8 +271,11 @@ final class UpdateCenter: ObservableObject {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
     }
 
+    /// 纯整数构建号（ACCBuildNumber）：CFBundleVersion 现在写的是 25-2 这种显示名，
+    /// 不能再拿来比大小，更新比较统一读这一份
     var currentBuild: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
+        if let n = Bundle.main.infoDictionary?["ACCBuildNumber"] as? String, !n.isEmpty { return n }
+        return Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
     }
 
     /// 显示用构建名：25 / 25-1 / 25-2…（由打包脚本写进 Info.plist 的 ACCBuildName）。

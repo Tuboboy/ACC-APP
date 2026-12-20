@@ -174,7 +174,11 @@ final class AppModel: ObservableObject {
     /// 供「设置」页脚显示
     var versionText: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
-        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        // 用户口径：包名、内部版本号、显示名必须是同一个（25 / 25-1 / 25-2…）
+        let named = (Bundle.main.infoDictionary?["ACCBuildName"] as? String) ?? ""
+        let b = named.isEmpty
+            ? (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1")
+            : named
         return v + "（" + b + "）"
     }
 

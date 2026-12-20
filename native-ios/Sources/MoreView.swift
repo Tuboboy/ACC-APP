@@ -389,7 +389,8 @@ struct SettingsView: View {
 
     private var updateStateText: String {
         if updates.hasUpdate, let v = updates.release?.version { return "可更新 v\(v)" }
-        return updates.message ?? "当前 v\(updates.currentVersion)"
+        // 版本号一律和包名 / 内部版本号同一个写法（25-3），不再露纯整数构建号
+        return updates.message ?? "当前 v\(updates.currentVersion)（\(updates.currentBuildName)）"
     }
 
     private func row(_ title: String, _ symbol: String, _ subtitle: String?, action: @escaping () -> Void) -> some View {

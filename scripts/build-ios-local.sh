@@ -61,6 +61,21 @@ xcodebuild -project ACCNative.xcodeproj \
 # 4) 打包 ipa
 APP=$(find "$OUT/ACC.xcarchive/Products/Applications" -maxdepth 1 -name '*.app' | head -1)
 [ -n "$APP" ] || { echo "没找到 .app"; exit 1; }
+# 3.5) 版本号对齐：包名 / 内部版本号 / 显示名三处统一成 25-2 这种形态
+#      纯整数必须另存一份给更新比较用（更新判断只认递增的整数）
+set_ver() {  # $1 = Info.plist
+  /usr/libexec/PlistBuddy -c "Delete :ACCBuildNumber" "$1" >/dev/null 2>&1 || true
+  /usr/libexec/PlistBuddy -c "Add :ACCBuildNumber string $BUILD" "$1" >/dev/null 2>&1 || true
+  if ! /usr/libexec/PlistBuddy -c "Set :ACCBuildName $BUILD_NAME" "$1" >/dev/null 2>&1; then
+    /usr/libexec/PlistBuddy -c "Add :ACCBuildName string $BUILD_NAME" "$1" >/dev/null 2>&1 || true
+  fi
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NAME" "$1" >/dev/null 2>&1 || true
+}
+set_ver "$APP/Info.plist"
+for appex in "$APP"/PlugIns/*.appex; do
+  [ -d "$appex" ] && set_ver "$appex/Info.plist"
+done
+
 PKG_VER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
 PKG_BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")
 echo "包内版本：$PKG_VER ($PKG_BUILD)"

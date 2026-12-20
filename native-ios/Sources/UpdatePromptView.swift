@@ -47,7 +47,7 @@ struct UpdatePromptView: View {
                                     .font(.system(size: 12))
                                     .foregroundStyle(.secondary)
                             }
-                            Text("当前 v\(updates.currentVersion)（\(updates.currentBuild)）")
+                            Text("当前 v\(updates.currentVersion)（\(updates.currentBuildName)）")
                                 .font(.system(size: 12))
                                 .foregroundStyle(.tertiary)
                         }
