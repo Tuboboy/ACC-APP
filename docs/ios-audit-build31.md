@@ -433,3 +433,10 @@ DEBUG：新增 `-legacyTabs`，可在 iOS 26/27 模拟器上强制走 16 的自�
 - `scripts/version.sh publish` 改为用 `${SERIES}` 命名附件，并在标记发布时自动从 `build/ACC-<ver>(build <显示名>)-ios-*` 复制出发布名副本。
 - tag 仍保留内部号 `v1.0.0-ios.28`：`parseTag` 会在 GitHub API 分支里把 tag 末尾数字当构建号，tag 写小会让老包误判「已是最新」。
 - `version.json` 的 `asset` / `url` / `tipa.*` 同步改为 build25 文件名。
+
+### build 25 正式版重出（构建号 29）
+
+- 原因：25-3 的包（28）直接挂成正式版，装 25-3 的人判不出更新、设置页还显示 25-3。重出一版 `显示名 25 / 构建号 29`，包内 `CFBundleVersion=25`、`ACCBuildName=25`、`ACCBuildNumber=29`（主 App 与 ACCShare.appex 一致）。
+- Release `490302262` 的 tag 从 `v1.0.0-ios.28` 改为 `v1.0.0-ios.29`：客户端 `releases/latest` 分支是用 tag 末尾数字当构建号（`parseTag`），tag 与包内 `ACCBuildNumber` 必须相等，否则会「提示更新 → 装完还是旧号 → 反复提示」。
+- 附件替换为 29 号包，文件名仍按发布名：`ACC-1.0.0-build25-ios-unsigned.ipa`（6081901B / `c8971805…`）、`-ios-trollstore.tipa`（6115234B / `ee36b277…`）。
+- `version.json` → `build: "29"`、`buildName: "25"`；`version-state.json` → `{series:26, iter:0, build:29, releasedSeries:25, releasedBuild:29}`。

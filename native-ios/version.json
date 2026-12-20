@@ -1,16 +1,16 @@
 {
   "version": "1.0.0",
-  "build": "28",
+  "build": "29",
   "buildName": "25",
   "asset": "ACC-1.0.0-build25-ios-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.28/ACC-1.0.0-build25-ios-unsigned.ipa",
-  "size": 6081904,
-  "sha256": "7390d68b642d1f6935dd13b7e4b84599f060b3740560da630cbd693fc001cff0",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.29/ACC-1.0.0-build25-ios-unsigned.ipa",
+  "size": 6081901,
+  "sha256": "c8971805899db8c33b0891c2ae30da91a7dccd22f0bded8166b604cd39f5f32a",
   "notes": "底栏去掉磨砂遮罩、白卡保留且内容可滚到卡片后不再被切一刀；iOS 26 去掉卡片实时模糊，滑动更跟手（观感不变）；一键生成报告支持「更新当前草稿」；包名/内部版本号/设置页显示统一为 25。",
   "tipa": {
     "asset": "ACC-1.0.0-build25-ios-trollstore.tipa",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.28/ACC-1.0.0-build25-ios-trollstore.tipa",
-    "size": 6115237,
-    "sha256": "6598148e59484b912757f22aa263a8528225a8dd47eaa71926173e523e3b5382"
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.29/ACC-1.0.0-build25-ios-trollstore.tipa",
+    "size": 6115234,
+    "sha256": "ee36b277023ab9c37700b62bffad721dffdcb6ce8e75d69be1e7b0b897d316ae"
   }
 }
