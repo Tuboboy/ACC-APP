@@ -418,3 +418,11 @@ DEBUG：新增 `-legacyTabs`，可在 iOS 26/27 模拟器上强制走 16 的自�
   2. `UpdateCenter.currentBuild` 改读 `ACCBuildNumber`（缺省回退旧字段），`isUpdateAvailable` 的整数比较逻辑不变。
   3. `AppModel.versionText`（设置页脚）、`UpdatePromptView`（更新提示「当前版本」）、`MoreView.updateStateText`（检查更新行）统一显示 `currentBuildName`。
 - 结果：包名 `ACC-1.0.0(build 25-3)-ios-*`、包内 `CFBundleVersion=25-3`、`ACCBuildName=25-3`、设置页显示 `1.0.0（25-3）`，四处完全一致。
+
+## 正式发布 · build 25（内部 28）
+
+- 发布页：`ACC-1.0.0（build 25）`，tag `v1.0.0-ios.28`，release id `490302262`，已置顶为 latest。
+- 附件：`ACC-1.0.0-build28-ios-unsigned.ipa`（6081904B / `7390d68b…`）、`ACC-1.0.0-build28-ios-trollstore.tipa`（6115237B / `6598148e…`），内容即 25-3 产物，仅改名。
+- `native-ios/version.json` → `build: "28"`、`buildName: "25"`；`version-state.json` → `{series:26, iter:0, build:28, releasedSeries:25, releasedBuild:28}`，下一条线从构建号 29 起。
+- 顺带修掉 `scripts/version.sh` 在 bash 3.2 下的 `$VER（` 变量名粘连问题（改成 `${VER}`），否则 `publish` 直接报 unbound variable。
+- 升级路径：25-3（28）与发布包同号，不提示更新（内容一致，正常）；25-2（27）及更早会提示。
