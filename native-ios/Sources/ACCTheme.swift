@@ -191,17 +191,14 @@ struct ACCGlass: ViewModifier {
                                                                p.cardTint.opacity(0.05)],
                                                       startPoint: .topLeading, endPoint: .bottomTrailing))
                         }
-                    } else if #available(iOS 26.0, *) {
-                        ZStack {
-                            shape.fill(.ultraThinMaterial)
-                            shape.fill(LinearGradient(colors: [ACCTheme.card(0.72),
-                                                              ACCTheme.card(0.40),
-                                                              ACCTheme.card(0.56)],
-                                                      startPoint: .topLeading, endPoint: .bottomTrailing))
-                        }
                     } else {
-                        shape.fill(LinearGradient(colors: [ACCTheme.card(0.94), ACCTheme.card(0.88)],
-                                                  startPoint: .topLeading, endPoint: .bottomTrailing))
+                        // 卡片不再叠 .ultraThinMaterial：材质下面还压着一层 0.72/0.40/0.56 的白，
+                        // 实拍几乎看不出模糊，却让每张卡在滚动时逐帧重算背板（iOS 26 掉帧的主因）。
+                        // 这里用合成后的等效白度，观感一致、成本降到一次静态填充。
+                        shape.fill(LinearGradient(colors: [ACCTheme.card(0.86),
+                                                          ACCTheme.card(0.70),
+                                                          ACCTheme.card(0.78)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
                     }
                     #endif
                 }

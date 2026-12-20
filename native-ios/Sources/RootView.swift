@@ -361,28 +361,20 @@ struct TabsHost: View {
     private var legacyTabs: some View {
         ZStack {
             if app.tab == 0 {
-                ChkView()
-                    .padding(.bottom, MainTabBar.height)
-                    .transition(.opacity)
+                ChkView().transition(.opacity)
             }
             if app.tab == 1 {
-                CmpView()
-                    .padding(.bottom, MainTabBar.height)
-                    .transition(.opacity)
+                CmpView().transition(.opacity)
             }
             if app.tab == 2 {
-                NavigationStack { FilesView() }
-                    .padding(.bottom, MainTabBar.height)
-                    .transition(.opacity)
+                NavigationStack { FilesView() }.transition(.opacity)
             }
             if app.tab == 3 {
-                SettingsView()
-                    .padding(.bottom, MainTabBar.height)
-                    .transition(.opacity)
+                SettingsView().transition(.opacity)
             }
 
-            // iOS 16–25：按用户要求去掉底部磨砂遮罩，只留底栏本体（底栏改成不透明实色），
-            // 内容滚到栏后由底栏自己挡住
+            // iOS 16–25：内容不再给底栏让高度（各页滚动内容自己留了底部内边距），
+            // 所以能一直滚到卡片后面，不会在卡片上沿被切一刀；卡片本身不透明，挡住背后的内容
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 MainTabBar()
@@ -453,15 +445,10 @@ struct TopStatusScrim: View {
 
 // MARK: - 底部导航（iOS 26 以下自绘）
 
-/// 底栏阴影：iOS 26 以下不要底色时，厚投影会在栏下糊出一块暗斑，改成极轻的一层
+/// 底栏阴影：极轻的一层，够把白卡和内容分开，又不会在栏下糊出一块暗斑
 private struct TabBarShadow: ViewModifier {
-    let plain: Bool
     func body(content: Content) -> some View {
-        if plain {
-            content.shadow(color: .black.opacity(0.05), radius: 8, y: 3)
-        } else {
-            content.accShadow(Color(red: 0.067, green: 0.149, blue: 0.290).opacity(0.16), radius: 20, y: 12)
-        }
+        content.shadow(color: .black.opacity(0.05), radius: 8, y: 3)
     }
 }
 
@@ -470,16 +457,6 @@ struct MainTabBar: View {
 
     /// 供内容区预留的固定高度（不含底部 Home 指示条区域）
     static let height: CGFloat = 82
-
-    /// iOS 26 以下走「只有边框、没有底色」的形态；iOS 26 起仍用系统玻璃栏
-    static var underlineOnly: Bool {
-        #if DEBUG
-        // -legacyTabs 在 iOS 26 上强制走 16 那套自绘底栏，这里跟着一起变，便于核对观感
-        if ProcessInfo.processInfo.arguments.contains("-legacyTabs") { return true }
-        #endif
-        if #available(iOS 26.0, *) { return false }
-        return true
-    }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -492,30 +469,25 @@ struct MainTabBar: View {
         .frame(maxWidth: .infinity)
         .frame(height: 64)
         .background {
-            // iOS 16–25 没有系统玻璃底栏，用户要的是「跟 iOS 26 一样、只是别做透明玻璃」：
-            // 栏本体（边框 + 图标）保留，去掉那层底色/遮罩，让页面底色直接透上来
-            if Self.underlineOnly {
-                Color.clear
-            } else if SeasonTheme.isFestival {
-                // 节日皮肤：底栏用压暗的玻璃，避免深色材质把红底洗成粉灰
+            // 白卡本体保留、且不透明：内容从卡片后面滚过去会被挡住，
+            // 不再像留白那样在卡片上沿切一刀；也不做 iOS 26 那种透明玻璃
+            if SeasonTheme.isFestival {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black.opacity(0.25))
+                    RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black.opacity(0.42))
                     RoundedRectangle(cornerRadius: 24, style: .continuous)
                         .fill(LinearGradient(colors: [ACCTheme.edge(0.30), ACCTheme.edge(0.12)],
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
                 }
             } else {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous).fill(.ultraThinMaterial)
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(LinearGradient(colors: [ACCTheme.card(0.72), ACCTheme.card(0.48)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                }
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(LinearGradient(colors: [Color.white,
+                                                  Color(red: 0.973, green: 0.984, blue: 1.0)],
+                                         startPoint: .top, endPoint: .bottom))
             }
         }
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-            .strokeBorder(ACCTheme.edge(Self.underlineOnly ? 0.45 : 0.75), lineWidth: 1))
-        .modifier(TabBarShadow(plain: Self.underlineOnly))
+            .strokeBorder(ACCTheme.edge(0.45), lineWidth: 1))
+        .modifier(TabBarShadow())
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
     }
