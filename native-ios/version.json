@@ -5,7 +5,7 @@
   "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.24/ACC-1.0.0-build24-ios-unsigned.ipa",
   "size": 6081719,
   "sha256": "c5a710df08e5069567ae227f004910264a05a8057e7683de86f3439cd9630178",
-  "notes": "参数口径对齐网页版 v1.9.215（层级两档同显、参数弹窗草稿制）；设置页「关于」字位排版与三行落款；二级卡片弹层按内容定高；iOS 16 底栏渐隐磨砂；清理 12 处死代码、Release 收口调试打印、列表时间格式化缓存。",
+  "notes": "原生重写后的首个对外版：三个业务页改原生、报告生成修好密文乱码与配套 zip、新增 6 套图标与圣诞/春节皮肤、补齐 iOS 16 顶部与底部磨砂、二级弹层按内容定高。",
   "tipa": {
     "asset": "ACC-1.0.0-build24-ios-trollstore.tipa",
     "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.24/ACC-1.0.0-build24-ios-trollstore.tipa",
