@@ -256,7 +256,7 @@ struct SettingsView: View {
                     .frame(minWidth: 560, minHeight: 620)
                 #else
                 ContactAuthorSheet()
-                    .accUnifiedSheet()
+                    .accUnifiedSheet(pageOnPad: false)
                 #endif
             }
             .sheet(isPresented: $showAbout) {
@@ -266,7 +266,7 @@ struct SettingsView: View {
                     .frame(minWidth: 720, minHeight: 680)
                 #else
                 NavigationStack { AboutView(hug: $aboutHug) }
-                    .accUnifiedSheet()
+                    .accUnifiedSheet(pageOnPad: false)
                     .accFixedDetent(min(max(aboutHug > 0 ? aboutHug + 24 : 572, 420), 820))
                     #if DEBUG
                     .overlay(alignment: .topLeading) {

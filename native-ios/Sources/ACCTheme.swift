@@ -252,13 +252,13 @@ extension View {
     }
 
     /// 全 App 弹窗统一底色 + 透明列表底 + 隐藏导航栏毛玻璃
-    func accUnifiedSheet() -> some View {
+    func accUnifiedSheet(pageOnPad: Bool = true) -> some View {
         self.accModalSurface()
             .accSheetBackground()
             // 卡片弹层统一支持下滑关闭，所以不再提供「关闭」按钮
             .presentationDragIndicator(.visible)
-            // iPad 上按整页呈现，内容区更大；iPhone 不生效
-            .accPadPageSheet()
+            // iPad 上默认按整页呈现；关于、联系作者这类短内容传 false，改成贴着内容高度的小卡片
+            .modifier(ACCPadPageSheet(enabled: pageOnPad))
             #if os(macOS)
             // 弹窗会把导航标题写进主窗口标题，关掉后要还原
             .onDisappear { MacWindowTuner.restoreTitleSoon() }
@@ -543,6 +543,11 @@ extension View {
         #endif
     }
 
+    /// 同 accPadPageSheet，但可关掉（短内容弹窗改用内容高度的小卡片）
+    func accPadPageSheet(_ enabled: Bool) -> some View {
+        modifier(ACCPadPageSheet(enabled: enabled))
+    }
+
     /// iPad 上内容宽度收到 730 居中，避免 13 寸被拉成超宽一行；iPhone 不动
     @ViewBuilder
     func accPadContentWidth(_ maxWidth: CGFloat = 730) -> some View {
@@ -559,14 +564,38 @@ extension View {
     }
 }
 
+struct ACCPadPageSheet: ViewModifier {
+    var enabled: Bool = true
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 18.0, *), ACCDevice.isPad {
+            // enabled：整页（内容多的弹窗）；否则按内容自适应（关于、联系作者这类短卡片）
+            if enabled {
+                content.presentationSizing(.page)
+            } else {
+                // 短内容弹窗（关于/联系作者）：高度由 accFixedDetent 按内容算，这里不参与尺寸决策
+                content
+            }
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
 struct ACCFixedSheetDetent: ViewModifier {
     var phoneHeight: CGFloat
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if ACCDevice.isPad {
-            // iPad 上一律整页：内容一次显示全，宽度由 accPadContentWidth(730) 收在中间
-            content.presentationDetents([.large])
+            // 关于、联系作者这类短弹窗：按内容高度给一张卡片，不再整页铺满。
+            // +42 是 iPad 上导航标题条与上下留白的余量（不留会裁掉最后一行脚注）
+            content.presentationDetents([.height(min(max(phoneHeight + 42, 500), 1040))])
         } else {
             content.presentationDetents([.height(phoneHeight)])
         }

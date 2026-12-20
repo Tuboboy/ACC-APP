@@ -471,3 +471,20 @@ DEBUG：新增 `-legacyTabs`，可在 iOS 26/27 模拟器上强制走 16 的自�
 ### 核验
 - iPad Pro 13"：一键生成报告、关于、联系作者均整页呈现、内容 730 居中；圣诞皮肤切换正常（缓存生效后仍需立即换肤）。
 - iPhone 17 Pro：一键生成报告弹层与旧版逐像素一致（满宽、detent 不变）。
+
+## 26-3（构建号 33）：iPad 上「关于」「联系作者」改成按内容收的卡片
+
+### 之前为什么整页铺满
+- 这两个弹窗被统一改成了 iPad 整页呈现（`presentationSizing(.page)`），内容又不长，下半截空一大片。
+- 试过 `presentationSizing(.fitted)`：无效。内容里是 `NavigationStack` + 吃空间的 `ScrollView`，量出来的「理想高度」永远是整屏。
+
+### 改法
+- `accUnifiedSheet(pageOnPad:)`：默认整页；「关于」「联系作者」传 `false`，iPad 上不参与整页 sizing。
+- `accFixedDetent` 在 iPad 上恢复按内容高度给 detent：`min(max(内容高 + 42, 500), 1040)`，+42 是导航标题条与上下留白的余量（不留会裁掉最后一行脚注）。
+- iPhone 完全不变：仍是原来的 `.height(hug + 24 / hugH + 30)`。
+- 调试壳 `aboutsheet` 改成绑真实高度（`DebugAboutSheetHost`），和线上路径一致，避免拿假常量验收。
+
+### 结果（iPad Pro 13"）
+- 关于：约 500 高的居中卡片，全部内容（含版本号脚注）完整显示，不再空半屏。
+- 联系作者：卡片贴合内容，二维码区与提示语完整。
+- 一键生成报告、用户管理等长内容弹窗仍是整页呈现。
