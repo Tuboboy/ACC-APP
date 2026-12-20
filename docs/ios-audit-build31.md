@@ -426,3 +426,10 @@ DEBUG：新增 `-legacyTabs`，可在 iOS 26/27 模拟器上强制走 16 的自�
 - `native-ios/version.json` → `build: "28"`、`buildName: "25"`；`version-state.json` → `{series:26, iter:0, build:28, releasedSeries:25, releasedBuild:28}`，下一条线从构建号 29 起。
 - 顺带修掉 `scripts/version.sh` 在 bash 3.2 下的 `$VER（` 变量名粘连问题（改成 `${VER}`），否则 `publish` 直接报 unbound variable。
 - 升级路径：25-3（28）与发布包同号，不提示更新（内容一致，正常）；25-2（27）及更早会提示。
+
+### 发布附件命名修正（build 25 发布当天）
+
+- 附件名跟**发布名**走，不用内部构建号：`ACC-1.0.0-build25-ios-unsigned.ipa` / `ACC-1.0.0-build25-ios-trollstore.tipa`。原来按内部号 28 命名，出现「标题 build 25、文件 build 28」错位。
+- `scripts/version.sh publish` 改为用 `${SERIES}` 命名附件，并在标记发布时自动从 `build/ACC-<ver>(build <显示名>)-ios-*` 复制出发布名副本。
+- tag 仍保留内部号 `v1.0.0-ios.28`：`parseTag` 会在 GitHub API 分支里把 tag 末尾数字当构建号，tag 写小会让老包误判「已是最新」。
+- `version.json` 的 `asset` / `url` / `tipa.*` 同步改为 build25 文件名。

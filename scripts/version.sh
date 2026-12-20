@@ -99,9 +99,20 @@ case "$CMD" in
     # 发布名固定回基号线，不带 -1/-2 后缀
     echo "发布名      ACC-${VER}（build ${SERIES}）"
     echo "tag         $TAG"
-    echo "附件        ACC-$VER-build$BUILD-ios-unsigned.ipa / ACC-$VER-build$BUILD-ios-trollstore.tipa"
+    echo "附件        ACC-$VER-build${SERIES}-ios-unsigned.ipa / ACC-$VER-build${SERIES}-ios-trollstore.tipa"
     echo "包内显示    ${NAME}（构建号 ${BUILD}）"
     if [ "${2:-}" != "--dry-run" ]; then
+      PUB=0
+      for KIND in unsigned trollstore; do
+        EXT=ipa; [ "$KIND" = "trollstore" ] && EXT=tipa
+        SRC="build/ACC-$VER(build $NAME)-ios-$KIND.$EXT"
+        DST="build/ACC-$VER-build${SERIES}-ios-$KIND.$EXT"
+        if [ -f "$SRC" ]; then
+          cp -f "$SRC" "$DST" && echo "rel asset   $DST" && PUB=$((PUB+1))
+        else
+          echo "rel asset   missing $SRC"
+        fi
+      done
       # 推进到下一条线：下次出包叫 26，构建号继续往上加
       write_state "$((SERIES+1))" 0 "$BUILD" "$SERIES" "$BUILD"
       echo "已标记发布，下一条线：$((SERIES+1))（构建号从 $((BUILD+1)) 起）"
