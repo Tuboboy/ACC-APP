@@ -1,16 +1,16 @@
 {
   "version": "1.0.0",
-  "build": "29",
-  "buildName": "25",
-  "asset": "ACC-1.0.0-build25-ios-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.29/ACC-1.0.0-build25-ios-unsigned.ipa",
-  "size": 6081901,
-  "sha256": "c8971805899db8c33b0891c2ae30da91a7dccd22f0bded8166b604cd39f5f32a",
-  "notes": "底栏去掉磨砂遮罩、白卡保留且内容可滚到卡片后不再被切一刀；iOS 26 去掉卡片实时模糊，滑动更跟手（观感不变）；一键生成报告支持「更新当前草稿」；包名/内部版本号/设置页显示统一为 25。",
+  "build": "34",
+  "buildName": "26",
+  "asset": "ACC-1.0.0-build26-ios-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.34/ACC-1.0.0-build26-ios-unsigned.ipa",
+  "size": 6094070,
+  "sha256": "e2dcd01aac55ecc7635d54f440468dd2f5f77b8ed39f9fbe474b7b08bcfd1199",
+  "notes": "iPad 专项：附表核查选文件不再整屏闪一下、弹窗整页呈现且内容居中一次看全、关于与联系作者按内容收成小卡片；卡片阴影与配色开销下调，iPad 滚动更跟手；包名/内部版本号/设置页显示统一为 26。",
   "tipa": {
-    "asset": "ACC-1.0.0-build25-ios-trollstore.tipa",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.29/ACC-1.0.0-build25-ios-trollstore.tipa",
-    "size": 6115234,
-    "sha256": "ee36b277023ab9c37700b62bffad721dffdcb6ce8e75d69be1e7b0b897d316ae"
+    "asset": "ACC-1.0.0-build26-ios-trollstore.tipa",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.34/ACC-1.0.0-build26-ios-trollstore.tipa",
+    "size": 6127925,
+    "sha256": "dd24e2ad4bc7441bda88a19312f0f5411bc202b6783cf558fc7a088a57eb7abc"
   }
 }

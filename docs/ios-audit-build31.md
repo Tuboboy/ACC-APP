@@ -488,3 +488,11 @@ DEBUG：新增 `-legacyTabs`，可在 iOS 26/27 模拟器上强制走 16 的自�
 - 关于：约 500 高的居中卡片，全部内容（含版本号脚注）完整显示，不再空半屏。
 - 联系作者：卡片贴合内容，二维码区与提示语完整。
 - 一键生成报告、用户管理等长内容弹窗仍是整页呈现。
+
+## 26（构建号 34）正式发布
+
+- Release id `490362114`，tag `v1.0.0-ios.34`，标题 `ACC-1.0.0（build 26）`，已设为 latest。
+- 附件：`ACC-1.0.0-build26-ios-unsigned.ipa`（6094070B / `e2dcd01a…1199`）、`ACC-1.0.0-build26-ios-trollstore.tipa`（6127925B / `dd24e2ad…7abc`）。
+- 包内 `CFBundleVersion` / `ACCBuildName` 均为 `26`，`ACCBuildNumber` = 34，与 tag 末尾数字一致（否则会无限提示更新）。
+- 构建号从 33 抬到 34 再发布：已在 26-3（33）上的设备能正常检测到更新，装完设置页显示 26，不会停在 26-3。
+- `version-state.json` 已推进到下一条线 27（构建号从 35 起）。
