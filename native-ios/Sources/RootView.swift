@@ -605,11 +605,17 @@ struct SplashView: View {
         let enabled = (UserDefaults.standard.object(forKey: FestivalSplashSetting.key) as? Bool) ?? true
         guard enabled else { return nil }
         let raw = UserDefaults.standard.string(forKey: SeasonOverride.key) ?? ""
+        // 服务端全站开关（site.fx）关掉的节日不再出节日启动页，与网页 v1.9.218 口径一致
         switch SeasonOverride(rawValue: raw) ?? .auto {
         case .normal: return nil
-        case .xmas:   return .christmas
-        case .spring: return .spring
-        case .auto:   return FestivalCalendar.theme()
+        case .xmas:   return SeasonFx.xmasEnabled ? .christmas : nil
+        case .spring: return SeasonFx.cnyEnabled ? .spring : nil
+        case .auto:
+            switch FestivalCalendar.theme()?.kind {
+            case .xmas:   return SeasonFx.xmasEnabled ? .christmas : nil
+            case .spring: return SeasonFx.cnyEnabled ? .spring : nil
+            default:      return nil
+            }
         }
     }
 

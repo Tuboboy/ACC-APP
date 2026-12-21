@@ -675,6 +675,15 @@ struct AppIconPickerView: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            // 与网页 v1.9.218 一致：管理员关掉全站节日主题后，本机选节日皮肤也不生效
+            if !SeasonFx.xmasEnabled || !SeasonFx.cnyEnabled {
+                Text("管理员已在全站关闭" + (!SeasonFx.xmasEnabled ? "「圣诞」" : "")
+                     + (!SeasonFx.cnyEnabled ? "「羊年春节」" : "") + "主题，选它也不会生效。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)

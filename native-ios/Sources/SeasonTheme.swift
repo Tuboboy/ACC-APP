@@ -84,18 +84,18 @@ enum SeasonTheme {
             }
         }
         #endif
-        // 先看用户是否手动锁定了一套皮肤
+        // 先看用户是否手动锁定了一套皮肤（节日主题同样受全站开关约束，与网页 v1.9.218 一致）
         switch SeasonOverride.current {
         case .normal: return .normal
-        case .xmas:   return .xmas
-        case .spring: return .spring
+        case .xmas:   return SeasonFx.gate(.xmas)
+        case .spring: return SeasonFx.gate(.spring)
         case .auto:   break
         }
         let on = UserDefaults.standard.object(forKey: FestivalSplashSetting.key) as? Bool ?? true
         guard on else { return .normal }
         switch FestivalCalendar.theme()?.kind {
-        case .xmas:   return .xmas
-        case .spring: return .spring
+        case .xmas:   return SeasonFx.gate(.xmas)
+        case .spring: return SeasonFx.gate(.spring)
         default:      return .normal
         }
     }
@@ -212,5 +212,49 @@ final class SeasonStore: ObservableObject {
         SeasonTheme.invalidateCache()
         ACCTheme.applyListAppearance()
         tick &+= 1
+    }
+}
+
+/// 节日主题的全站开关：管理员在后台「设置 · 主题」里关掉圣诞 / 春节后，
+/// 所有人（含手动锁定节日皮肤的人）都回落到常规皮肤。
+/// 值来自 /api/site 的 site.fx（网页端缓存在 localStorage 的 ai_site_v1.fx）。
+enum SeasonFx {
+    private static let xmasKey = "acc.siteFx.xmas"
+    private static let cnyKey = "acc.siteFx.cny"
+
+    /// 默认开启，与网页端 cfg = { xmas: 1, cny: 1 } 一致；拿到站点设置后覆盖
+    static var xmasEnabled: Bool {
+        UserDefaults.standard.object(forKey: xmasKey) as? Bool ?? true
+    }
+
+    static var cnyEnabled: Bool {
+        UserDefaults.standard.object(forKey: cnyKey) as? Bool ?? true
+    }
+
+    /// 按站点开关收口皮肤
+    static func gate(_ k: SeasonKind) -> SeasonKind {
+        switch k {
+        case .xmas:   return xmasEnabled ? .xmas : .normal
+        case .spring: return cnyEnabled ? .spring : .normal
+        case .normal: return .normal
+        }
+    }
+
+    /// 写入站点开关；有变化时立刻重算皮肤（启动页与界面一起切）
+    static func apply(xmas: Bool?, cny: Bool?) {
+        let ud = UserDefaults.standard
+        var changed = false
+        if let x = xmas, (ud.object(forKey: xmasKey) as? Bool) != x {
+            ud.set(x, forKey: xmasKey)
+            changed = true
+        }
+        if let c = cny, (ud.object(forKey: cnyKey) as? Bool) != c {
+            ud.set(c, forKey: cnyKey)
+            changed = true
+        }
+        if changed {
+            SeasonTheme.invalidateCache()
+            SeasonStore.shared.refresh()
+        }
     }
 }
