@@ -496,3 +496,13 @@ DEBUG：新增 `-legacyTabs`，可在 iOS 26/27 模拟器上强制走 16 的自�
 - 包内 `CFBundleVersion` / `ACCBuildName` 均为 `26`，`ACCBuildNumber` = 34，与 tag 末尾数字一致（否则会无限提示更新）。
 - 构建号从 33 抬到 34 再发布：已在 26-3（33）上的设备能正常检测到更新，装完设置页显示 26，不会停在 26-3。
 - `version-state.json` 已推进到下一条线 27（构建号从 35 起）。
+
+## 27（构建号 2700）正式发布
+
+- Release id `490776465`，tag `v1.0.0-ios.2700`，标题 `ACC-1.0.0（build 27）`，已设为 latest。
+- 附件：`ACC-1.0.0-build27-ios-unsigned.ipa`（6110046B / `5d97be80…9bf4`）、`ACC-1.0.0-build27-ios-trollstore.tipa`（6143990B / `136108be…1471`）。
+- 包内 `CFBundleVersion` / `ACCBuildName` 均为 `27`，`ACCBuildNumber` = `2700`，`MinimumOSVersion` = 15.0（主包与 `ACCShare.appex` 一致）。
+- 构建号从 34 直接抬到 2700：中途发过 iOS 15 试验包（构建号 `2615`），按「基号线 × 100 + 序号」排，2615 之后就是 2700；若只写 35，装过试验包的设备会被判成"已是最新"，永远收不到更新。
+- 内容两条主线：iOS 15 单包兼容（详见 `docs/ios15-compat.md`）、启动闪烁修复（详见 `docs/ios-splash-fix.md`）。
+- 发版前做了 Release 冒烟：Release 配置编到模拟器，冷启动到登录页正常，无崩溃。
+- `version-state.json` 已推进到下一条线 28（构建号从 2701 起）。

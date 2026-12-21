@@ -1,16 +1,16 @@
 {
   "version": "1.0.0",
-  "build": "34",
-  "buildName": "26",
-  "asset": "ACC-1.0.0-build26-ios-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.34/ACC-1.0.0-build26-ios-unsigned.ipa",
-  "size": 6094070,
-  "sha256": "e2dcd01aac55ecc7635d54f440468dd2f5f77b8ed39f9fbe474b7b08bcfd1199",
-  "notes": "iPad 专项：附表核查选文件不再整屏闪一下、弹窗整页呈现且内容居中一次看全、关于与联系作者按内容收成小卡片；卡片阴影与配色开销下调，iPad 滚动更跟手；包名/内部版本号/设置页显示统一为 26。",
+  "build": "2700",
+  "buildName": "27",
+  "asset": "ACC-1.0.0-build27-ios-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2700/ACC-1.0.0-build27-ios-unsigned.ipa",
+  "size": 6110046,
+  "sha256": "5d97be80d3dda7dba32da5df5906aac46a4c8851dcddfcec806c77c411959bf4",
+  "notes": "支持 iOS 15：同一个包兼容 iOS 15–27，iPhone 6s / SE（一代）起可装，iOS 16 以上仍走原生、观感不变。修复冷启动从启动页到主界面的多次闪烁：启动页与主界面同一底色、系统屏到启动页改为一次柔和过渡、探路与加载复用同一个启动页。深色皮肤下网页首次淡入不再泛白，登录成功进入主页不再闪白。设置页版本显示 27。",
   "tipa": {
-    "asset": "ACC-1.0.0-build26-ios-trollstore.tipa",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.34/ACC-1.0.0-build26-ios-trollstore.tipa",
-    "size": 6127925,
-    "sha256": "dd24e2ad4bc7441bda88a19312f0f5411bc202b6783cf558fc7a088a57eb7abc"
+    "asset": "ACC-1.0.0-build27-ios-trollstore.tipa",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2700/ACC-1.0.0-build27-ios-trollstore.tipa",
+    "size": 6143990,
+    "sha256": "136108be688533a150d12d88e7551ec62037d5627f0f1cdf7c9c25d4e7fc1471"
   }
 }
