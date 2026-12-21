@@ -221,7 +221,7 @@ struct ToolbarSaveButton: View {
 private struct ScrollTopTrim: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
-            content.contentMargins(.top, 0, for: .scrollContent)
+            content.accContentMarginsTop0()
         } else {
             content
         }

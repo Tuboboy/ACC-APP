@@ -25,7 +25,7 @@ struct ContactAuthorSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        AccNavStack {
             ScrollView {
                 VStack(spacing: 14) {
                     VStack(spacing: 5) {
@@ -92,7 +92,7 @@ struct ContactAuthorSheet: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .accFixedDetent(min(max(hugH + 30, 420), 860))
-        .presentationDragIndicator(.visible)
+        .accDragIndicator()
         #if DEBUG
         .overlay(alignment: .topLeading) {
             if ProcessInfo.processInfo.arguments.contains("-sheetProbe") {
@@ -112,7 +112,7 @@ struct ContactAuthorSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 11)).foregroundStyle(.secondary)
                 Text(value).font(.system(size: 16, weight: .medium, design: .monospaced))
-                    .textSelection(.enabled)
+                    .accTextSelection()
             }
             Spacer()
             Button {

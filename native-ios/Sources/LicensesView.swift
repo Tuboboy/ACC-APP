@@ -415,7 +415,7 @@ struct LicenseDetailView: View {
                         Text(par)
                             .font(.system(size: 12))
                             .foregroundStyle(.primary)
-                            .textSelection(.enabled)
+                            .accTextSelection()
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

@@ -65,7 +65,7 @@ struct RootView: View {
                 webModeBar.zIndex(7)
             }
 
-            if app.phase == .login {
+            if app.phase == .login && !app.loginBusy {
                 LoginView()
                     .id(season.tick)
                     .transition(.opacity)
@@ -78,13 +78,10 @@ struct RootView: View {
                     .zIndex(5)
             }
 
-            if app.phase == .probing && !app.reconnecting {
-                SplashView()
-                    .zIndex(4)
-            }
-
-            if app.phase == .loading {
+            if app.showsSplash {
                 SplashView(caption: app.loginBusy ? "登录中" : nil)
+                    .id("acc-splash")          // 固定身份：probing → loading 不重建
+                    .transition(.opacity.animation(.easeInOut(duration: 0.45)))
                     .zIndex(4)
             }
 
@@ -113,12 +110,12 @@ struct RootView: View {
             // 截「关于」页用：-about（交给设置页那条真实入口打开，和线上一致）
         }
         .sheet(isPresented: $debugAbout) {
-            NavigationStack { AboutView() }
+            AccNavStack { AboutView() }
                 .environmentObject(app)
                 .accUnifiedSheet()
         }
         .sheet(isPresented: $adminRepro) {
-            NavigationStack { AdminCenterView() }
+            AccNavStack { AdminCenterView() }
                 .environmentObject(app)
                 .accUnifiedSheet()
         }
@@ -160,8 +157,8 @@ struct RootView: View {
         #endif
         .sheet(isPresented: $iconPicker.show) {
             SheetHost { AppIconPickerView() }
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
+                .accDetents([.large])
+                .accDragIndicator()
         }
         .fullScreenCover(item: $preview.item) { it in
             PreviewScreen(item: it)
@@ -179,7 +176,7 @@ struct RootView: View {
         }
         .preferredColorScheme(SeasonTheme.palette.isDark ? .dark
                               : (app.theme == "dark" ? .dark : (app.theme == "light" ? .light : nil)))
-        .animation(.easeOut(duration: 0.2), value: app.phase)
+        .animation(.easeInOut(duration: 0.35), value: app.phase)
         .animation(.easeOut(duration: 0.2), value: app.tab)
         .animation(.easeOut(duration: 0.22), value: updates.prompt)
     }
@@ -350,7 +347,7 @@ struct TabsHost: View {
                 CmpView()
             }
             Tab("文件管理", systemImage: "folder.fill", value: 2) {
-                NavigationStack { FilesView() }
+                AccNavStack { FilesView() }
             }
             Tab("设置", systemImage: "gearshape.fill", value: 3) {
                 SettingsView()
@@ -367,7 +364,7 @@ struct TabsHost: View {
                 CmpView().transition(.opacity)
             }
             if app.tab == 2 {
-                NavigationStack { FilesView() }.transition(.opacity)
+                AccNavStack { FilesView() }.transition(.opacity)
             }
             if app.tab == 3 {
                 SettingsView().transition(.opacity)
@@ -616,7 +613,32 @@ struct SplashView: View {
         }
     }
 
+    /// 冷启动时先盖一层和系统启动屏同色的白纱，再 0.4s 淡出到内容。
+    /// 系统启动屏（LaunchBG 浅色）→ App 深色启动页那一跳，靠这层淡出接住，变成一次柔和的明暗过渡。
+    /// 只在本进程第一次出现启动页（冷启动那一刻）盖白纱；
+    /// 登录成功后的二次 loading 不能再闪白
+    private static var coldStartVeilDone = false
+    @State private var veil = !SplashView.coldStartVeilDone
+
     var body: some View {
+        content
+            .overlay {
+                if !compact {
+                    Color(red: 0.973, green: 0.980, blue: 0.992)
+                        .ignoresSafeArea()
+                        .opacity(veil ? 1 : 0)
+                        .allowsHitTesting(false)
+                }
+            }
+            .onAppear {
+                guard !compact else { return }
+                SplashView.coldStartVeilDone = true
+                withAnimation(.easeInOut(duration: 0.4)) { veil = false }
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if let f = festival {
             festivalBody(f)
         } else {
@@ -628,10 +650,24 @@ struct SplashView: View {
 
     private func festivalBody(_ f: FestivalTheme) -> some View {
         ZStack {
+            // 底：和主界面同一套季节渐变。启动页与主界面同底，退出时只有 logo 淡出，
+            // 不会整屏色阶平移（原来满幅照片的平均色比主界面亮一档，切换看着像闪一下）
+            ACCBackground()
+                .ignoresSafeArea()
+
             Image(f.background)
                 .resizable()
                 .scaledToFill()
                 .ignoresSafeArea()
+                .opacity(0.55)
+                .overlay(
+                    LinearGradient(stops: [
+                        .init(color: SeasonTheme.palette.bgStops[0].opacity(0.55), location: 0),
+                        .init(color: .clear, location: 0.34),
+                        .init(color: .clear, location: 0.64),
+                        .init(color: SeasonTheme.palette.bgStops[2].opacity(0.78), location: 1)
+                    ], startPoint: .top, endPoint: .bottom)
+                )
 
             VStack(spacing: compact ? 14 : 18) {
                 Image(f.mark)

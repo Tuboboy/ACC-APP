@@ -65,8 +65,13 @@ final class WebController: NSObject, ObservableObject {
         } else {
             webView.isOpaque = false
         }
-        webView.backgroundColor = .systemBackground
-        webView.scrollView.backgroundColor = .systemBackground
+        // 深色皮肤下不要用 .systemBackground（系统浅色外观下解析成白），
+        // 否则 WebView 首次以 opacity 0→1 淡入时会泛白一下
+        let webBase: UIColor = SeasonTheme.palette.isDark
+            ? UIColor(red: 0.043, green: 0.137, blue: 0.141, alpha: 1)
+            : .systemBackground
+        webView.backgroundColor = webBase
+        webView.scrollView.backgroundColor = webBase
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic
         webView.scrollView.refreshControl = nil
         webView.scrollView.bounces = false

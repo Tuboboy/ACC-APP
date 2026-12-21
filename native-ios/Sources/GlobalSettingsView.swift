@@ -104,8 +104,8 @@ struct AccountSecurityView: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("账号", value: app.sessionName.isEmpty ? "—" : app.sessionName)
-                LabeledContent("角色", value: app.role == "admin" ? "管理员" : "普通用户")
+                AccLabeledContent("账号", value: app.sessionName.isEmpty ? "—" : app.sessionName)
+                AccLabeledContent("角色", value: app.role == "admin" ? "管理员" : "普通用户")
             } header: {
                 Text("当前登录")
             }
@@ -417,7 +417,7 @@ struct TemplateEditorView: View {
             TextEditor(text: $text)
                 .font(.system(size: 13, design: .monospaced))
                 .padding(8)
-                .scrollContentBackground(.hidden)
+                .accClearScrollBackground()
                 .background(Color(uiColor: .secondarySystemGroupedBackground))
         }
         .navigationTitle(name)

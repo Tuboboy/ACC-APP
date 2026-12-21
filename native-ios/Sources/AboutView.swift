@@ -54,7 +54,7 @@ struct AboutView: View {
                 }
             }
         }
-        .scrollIndicators(.hidden)
+        .accHideScrollIndicators()
         .navigationTitle("关于")
         .navigationBarTitleDisplayMode(.inline)
     }

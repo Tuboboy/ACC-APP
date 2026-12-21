@@ -242,7 +242,7 @@ extension View {
     /// 弹窗/二级页统一底色：隐藏 List/Form 系统底，让渐变从导航栏一直铺到底部
     func accModalSurface() -> some View {
         self
-            .scrollContentBackground(.hidden)
+            .accClearScrollBackground()
             // iPad 上把内容收在 730 内居中（背景仍铺满），iPhone 无变化
             .accPadContentWidth()
             .background(ACCModalBackground())
@@ -256,7 +256,7 @@ extension View {
         self.accModalSurface()
             .accSheetBackground()
             // 卡片弹层统一支持下滑关闭，所以不再提供「关闭」按钮
-            .presentationDragIndicator(.visible)
+            .accDragIndicator()
             // iPad 上默认按整页呈现；关于、联系作者这类短内容传 false，改成贴着内容高度的小卡片
             .modifier(ACCPadPageSheet(enabled: pageOnPad))
             #if os(macOS)
@@ -269,7 +269,7 @@ extension View {
     @ViewBuilder
     func accSheetBackground() -> some View {
         if #available(iOS 16.4, *) {
-            self.presentationBackground { ACCModalBackground() }
+            self.accPresentationBackground { ACCModalBackground() }
         } else {
             self
         }
@@ -411,7 +411,7 @@ extension View {
     /// iOS 上隐藏导航栏；Mac 没有导航栏，直接忽略
     @ViewBuilder func accHideNavigationBar() -> some View {
         #if os(iOS)
-        self.toolbar(.hidden, for: .navigationBar)
+        self.accHideNavBar()
         #else
         self
         #endif
@@ -420,7 +420,7 @@ extension View {
     /// iOS 上清掉导航栏毛玻璃底；Mac 没有这层，忽略
     @ViewBuilder func accHideNavBarGlass() -> some View {
         #if os(iOS)
-        self.toolbarBackground(.hidden, for: .navigationBar)
+        self.accHideNavBarBG()
         #else
         self
         #endif
@@ -458,7 +458,7 @@ struct ACCAutoSheetMod: ViewModifier {
         if ACCDevice.isPad {
             content
                 .accPadPageSheet()
-                .presentationDetents([.large])
+                .accDetents([.large])
         } else {
             phoneBody(content)
         }
@@ -503,13 +503,13 @@ struct ACCAutoSheetMod: ViewModifier {
             #endif
             // 量不到（内容里有 NavigationStack/List 时钟探针拿不到值时）退回全屏，宁可铺满也不压成一条
             .accPadPageSheet()
-            .presentationDetents(natural <= 0 ? [.large]
+            .accDetents(natural <= 0 ? [.large]
                                 : (tall ? [.height(cap), .large] : [.height(want)]))
     }
 }
 
 extension View {
-    /// 卡片弹层高度按内容自适应（替代 .presentationDetents([.large]) 的死全屏）
+    /// 卡片弹层高度按内容自适应（替代 .accDetents([.large]) 的死全屏）
     func accAutoSheet(minHeight: CGFloat = 300, topGap: CGFloat = 72) -> some View {
         modifier(ACCAutoSheetMod(minHeight: minHeight, topGap: topGap))
     }
@@ -558,7 +558,7 @@ extension View {
         }
     }
 
-    /// 原来写死的 `.presentationDetents([.height(h)])`：iPad 换成整页，手机端保持原高
+    /// 原来写死的 `.accDetents([.height(h)])`：iPad 换成整页，手机端保持原高
     func accFixedDetent(_ phoneHeight: CGFloat) -> some View {
         modifier(ACCFixedSheetDetent(phoneHeight: phoneHeight))
     }
@@ -595,9 +595,9 @@ struct ACCFixedSheetDetent: ViewModifier {
         if ACCDevice.isPad {
             // 关于、联系作者这类短弹窗：按内容高度给一张卡片，不再整页铺满。
             // +42 是 iPad 上导航标题条与上下留白的余量（不留会裁掉最后一行脚注）
-            content.presentationDetents([.height(min(max(phoneHeight + 42, 500), 1040))])
+            content.accDetents([.height(min(max(phoneHeight + 42, 500), 1040))])
         } else {
-            content.presentationDetents([.height(phoneHeight)])
+            content.accDetents([.height(phoneHeight)])
         }
     }
 }

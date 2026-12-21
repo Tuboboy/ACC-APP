@@ -67,6 +67,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ACCBuildName</key>
 	<string>$(ACCBUILD_NAME)</string>
+	<key>ACCBuildNumber</key>
+	<string>$(ACCBUILD_NUMBER)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

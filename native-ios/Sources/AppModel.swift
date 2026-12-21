@@ -30,6 +30,14 @@ final class AppModel: ObservableObject {
     }
 
     @Published var phase: Phase = .probing
+
+    /// 探路和加载阶段共用同一个启动页实例。
+    /// 以前这两段各挂一个 `if` 分支，identity 不同，切过去会整页销毁重建，
+    /// 雪景、logo 的入场动画跟着重来，观感上就是"闪一下"。
+    var showsSplash: Bool {
+        (phase == .probing || phase == .loading) && !reconnecting
+    }
+
     @Published var base: String?
     @Published var latency: [String: Int] = [:]
     @Published var failReason: String?

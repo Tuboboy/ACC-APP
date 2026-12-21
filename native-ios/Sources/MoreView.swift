@@ -22,7 +22,7 @@ struct SettingsView: View {
     private var isAdmin: Bool { app.role == "admin" }
 
     var body: some View {
-        NavigationStack {
+        AccNavStack {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 14) {
@@ -243,7 +243,7 @@ struct SettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
             // 进出二级页时保持 Tab 栏常驻，避免它的高度变化把列表重新夹紧
             #if os(iOS)
-        .toolbar(.visible, for: .tabBar)
+        .accShowTabBar()
         #endif
             // 悬浮玻璃栏自身还有外边距，补一点尾部留白让最后一排完整露出来
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -261,11 +261,11 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showAbout) {
                 #if os(macOS)
-                NavigationStack { AboutView() }
+                AccNavStack { AboutView() }
                     .accUnifiedSheet()
                     .frame(minWidth: 720, minHeight: 680)
                 #else
-                NavigationStack { AboutView(hug: $aboutHug) }
+                AccNavStack { AboutView(hug: $aboutHug) }
                     .accUnifiedSheet(pageOnPad: false)
                     .accFixedDetent(min(max(aboutHug > 0 ? aboutHug + 24 : 572, 420), 820))
                     #if DEBUG
