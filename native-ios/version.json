@@ -1,26 +1,26 @@
 {
   "version": "1.0.0",
-  "build": "2705",
-  "buildName": "29",
-  "asset": "ACC-1.0.0-build29-ios-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2705/ACC-1.0.0-build29-ios-unsigned.ipa",
+  "build": "2706",
+  "buildName": "30",
+  "asset": "ACC-1.0.0-build30-ios-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2706/ACC-1.0.0-build30-ios-unsigned.ipa",
   "size": 6152639,
-  "sha256": "ad798c03d20974d1a43e1cf2ff085ab95c9079cda787e2ccfa3e1814f16fc026",
-  "notes": "Mac 版接入 App 内更新：设置里检查更新不再跳浏览器，可直接下载 dmg 并一键替换安装、自动重启（带 SHA-256 校验，失败回退到访达手动拖入）；登录后自动检查与底部提示同步 iOS。版本号两端打通：Mac 与 iOS 共用构建号 2705 / 显示名 29，包名、界面显示与附件命名统一。",
+  "sha256": "1b822c6e886bc988a92ec35985db33e8f96f667e0ed1278848cb97e058dac565",
+  "notes": "Mac 版更新提示改成居中小弹窗（约 460pt 宽，说明区按内容自适应、过长折叠），不再照搬 iOS 的整条底部卡片；弹窗仍是 Esc 或点外部关闭，保留跳过此版本 / 不再提示 / 稍后。App 内更新链路不变：下载 dmg → SHA-256 校验 → 立即安装并重启。与 Mac 版同号发布（构建号 2706，显示名 30）。",
   "tipa": {
-    "asset": "ACC-1.0.0-build29-ios-trollstore.tipa",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2705/ACC-1.0.0-build29-ios-trollstore.tipa",
-    "size": 6187402,
-    "sha256": "bb07b4a3af330e65c858a6aea5748afc34b73ee4a051fc0eb494af27022083b0"
+    "asset": "ACC-1.0.0-build30-ios-trollstore.tipa",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2706/ACC-1.0.0-build30-ios-trollstore.tipa",
+    "size": 6187398,
+    "sha256": "8679c36929ed96f05d1ca80048e464e95eb0cbacd05a2056941baba0106fe2da"
   },
   "mac": {
     "version": "1.0.0",
-    "build": "2705",
-    "buildName": "29",
-    "asset": "ACC-1.0.0-build29-mac.dmg",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2705/ACC-1.0.0-build29-mac.dmg",
-    "size": 6512001,
-    "sha256": "a65b753984817ee52fd1b8f8513ae4d05cec3b384afe8221e86e64e1858c126f",
-    "notes": "Mac 版支持 App 内更新：检查更新 → 下载 dmg（进度 + SHA-256 校验）→「立即安装并重启」自动挂载、替换当前 App（保留登录）并重启；替换失败时自动用访达打开 dmg 手动安装。登录后自动检查一次，底部卡片提示，可跳过此版本/不再提示。版本号与 iOS 同号（构建号 2705，显示名 29）。"
+    "build": "2706",
+    "buildName": "30",
+    "asset": "ACC-1.0.0-build30-mac.dmg",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2706/ACC-1.0.0-build30-mac.dmg",
+    "size": 6514162,
+    "sha256": "3b8e4b741c3a58c101700862bfe15e4518640ef2c36f5e3281ffc705d15a9ee0",
+    "notes": "更新提示改为居中弹窗：标题 + 版本号 + 说明（最多 9 行）+「立即下载更新」，底栏 跳过此版本 / 不再提示 / 稍后，Esc 或点暗色区域关闭，不再铺满窗口下半部。下载中显示进度可取消，完成后按钮变「立即安装并重启」，自动替换并重启；失败用访达打开 dmg 兜底。另修打包脚本：ad-hoc 签名前清扩展属性，避免 dmg 打不出来。版本号与 iOS 同号（构建号 2706，显示名 30）。"
   }
 }
