@@ -125,14 +125,7 @@ struct SettingsView: View {
                         settingsRow {
                             Button {
                                 Haptics.light()
-                                #if os(macOS)
-                                // Mac 版按 dmg 发布，站点的 ipa 更新包不适用，直接去发布页
-                                if let u = URL(string: "https://github.com/Tuboboy/ACC-APP/releases") {
-                                    NSWorkspace.shared.open(u)
-                                }
-                                #else
                                 Task { await updates.check() }
-                                #endif
                             } label: {
                                 HStack(spacing: 12) {
                                     Image(systemName: "arrow.triangle.2.circlepath")
