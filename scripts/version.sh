@@ -15,6 +15,7 @@
 #                                             #   可选 --no-write：只打印，不改文件
 #   bash scripts/version.sh publish           # 把当前号标成已发布，打印发布名 / tag / 附件名，并推进到下一条线
 #   bash scripts/version.sh name              # 只打印当前构建号对应的显示名
+#   bash scripts/version.sh set 2704 28       # 强行把两端写回指定构建号 / 显示名（回退用，同时把状态标成该版已发布）
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -106,6 +107,14 @@ case "$CMD" in
       apply_build "$NB" "$NAME"
     fi
     echo "$NAME $NB"
+    ;;
+  set)
+    B="${2:?用法: version.sh set <构建号> <显示名> [series] [iter]}"
+    N="${3:?用法: version.sh set <构建号> <显示名> [series] [iter]}"
+    S="${4:-$N}"; I="${5:-0}"
+    apply_build "$B" "$N"
+    write_state "$S" "$I" "$B" "$S" "$B"
+    echo "已设为 ${N}（构建号 ${B}，下一条线 $((S+1))）"
     ;;
   publish)
     NAME="$(display_name "$SERIES" "$ITER")"
