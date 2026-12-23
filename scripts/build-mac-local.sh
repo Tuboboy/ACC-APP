@@ -55,6 +55,7 @@ APP="$MAC/build/Build/Products/Release/ACCMac.app"
 [ -d "$APP" ] || { echo "编译产物缺失"; exit 1; }
 
 echo "== 3/4 ad-hoc 签名"
+xattr -cr "$APP" 2>/dev/null || true
 codesign --force --deep -s - "$APP"
 codesign -v "$APP"
 
@@ -63,6 +64,7 @@ mkdir -p "$OUT"
 STAGE="$(mktemp -d)"
 cp -R "$APP" "$STAGE/爱查查.app"
 ln -s /Applications "$STAGE/Applications"
+dot_clean "$STAGE" 2>/dev/null || true
 DMG="$OUT/ACC-${VER}-build${NAME}-mac.dmg"
 hdiutil create -volname "爱查查" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$STAGE"
