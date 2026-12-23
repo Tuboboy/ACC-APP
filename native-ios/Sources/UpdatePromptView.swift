@@ -71,7 +71,18 @@ struct UpdatePromptView: View {
 
                 // 下载进度 / 已下载 / 未开始
                 Group {
-                    if let p = updates.progress {
+                    if isInstalling {
+                        #if os(macOS)
+                        VStack(spacing: 10) {
+                            ProgressView().scaleEffect(0.8)
+                            Text(updates.installNote ?? "正在安装…")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 16)
+                        #endif
+                    } else if let p = updates.progress {
                         VStack(spacing: 8) {
                             ProgressView(value: min(1, max(0, p)))
                                 .tint(Color.accentColor)
@@ -94,6 +105,27 @@ struct UpdatePromptView: View {
                         .padding(.top, 14)
                     } else if updates.downloadedURL != nil {
                         VStack(spacing: 10) {
+                            #if os(macOS)
+                            Label("更新包已下载并通过校验", systemImage: "checkmark.circle.fill")
+                                .font(.system(size: 12))
+                                .foregroundStyle(Color(red: 0.12, green: 0.62, blue: 0.35))
+                            Button {
+                                Haptics.medium()
+                                updates.installDownloaded()
+                            } label: {
+                                Text("立即安装并重启")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 46)
+                                    .background(Color.accentColor, in: Capsule())
+                                    .foregroundStyle(.white)
+                            }
+                            .buttonStyle(.plain)
+                            Text("会用新版本替换当前 App（登录状态保留）并自动重启。若替换失败，会自动用访达打开 dmg 让你手动拖进「应用程序」。")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.tertiary)
+                                .multilineTextAlignment(.center)
+                            #else
                             Label("已保存到「文件 › 爱查查 › 更新」", systemImage: "checkmark.circle.fill")
                                 .font(.system(size: 12))
                                 .foregroundStyle(Color(red: 0.12, green: 0.62, blue: 0.35))
@@ -115,6 +147,7 @@ struct UpdatePromptView: View {
                                 .font(.system(size: 11))
                                 .foregroundStyle(.tertiary)
                                 .multilineTextAlignment(.center)
+                            #endif
                         }
                         .padding(.horizontal, 20)
                         .padding(.top, 14)
@@ -163,6 +196,7 @@ struct UpdatePromptView: View {
                 .foregroundStyle(.secondary)
                 .padding(.top, 14)
 
+                #if !os(macOS)
                 Button {
                     Haptics.light()
                     if let d = release.directURL {
@@ -175,7 +209,8 @@ struct UpdatePromptView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 10)
-                .padding(.bottom, 22)
+                #endif
+                Spacer().frame(height: 22)
             }
             .padding(.bottom, bottomInset)
             .background(
@@ -185,6 +220,15 @@ struct UpdatePromptView: View {
             )
             .padding(.bottom, -1)
         }
+    }
+
+    /// macOS 正在挂载 / 替换 App（iOS 恒为 false）
+    private var isInstalling: Bool {
+        #if os(macOS)
+        return updates.installing || updates.installNote != nil
+        #else
+        return false
+        #endif
     }
 
     /// Release 说明里去掉 Markdown 装饰符号，纯文本更好读

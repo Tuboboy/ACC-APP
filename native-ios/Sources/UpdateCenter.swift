@@ -1,6 +1,9 @@
 import Combine
 import CryptoKit
 import Foundation
+#if os(macOS)
+import AppKit
+#endif
 import SwiftUI
 
 // MARK: - 安装形态
@@ -73,9 +76,16 @@ struct AppRelease: Identifiable, Equatable {
     /// 当前这条更新指向巨魔包吗
     var isTrollPackage: Bool { assetName.lowercased().hasSuffix(".tipa") }
 
-    /// 下载落盘名：统一 `ACC-<版本>(build <构建号>)-ios-unsigned.ipa`
+    /// 当前这条更新指向 macOS 的 dmg 吗
+    var isMacPackage: Bool { assetName.lowercased().hasSuffix(".dmg") }
+
+    /// 下载落盘名：iOS 统一 `ACC-<版本>(build <构建号>)-ios-unsigned.ipa`，macOS `ACC-<版本>-build<显示名>-mac.dmg`
     var saveName: String {
         let shown = (buildName?.isEmpty == false) ? buildName! : (build > 0 ? String(build) : "")
+        if isMacPackage {
+            let tail = shown.isEmpty ? String(build) : shown
+            return "ACC-\(version)-build\(tail)-mac.dmg"
+        }
         let tag = shown.isEmpty ? "ACC-\(version)-ios" : "ACC-\(version)(build \(shown))-ios"
         return assetName.lowercased().hasSuffix(".tipa") ? tag + "-trollstore.tipa" : tag + "-unsigned.ipa"
     }
@@ -98,10 +108,15 @@ final class ReleaseDownloader: NSObject, URLSessionDownloadDelegate {
     private var expectedSHA: String?
     private var finished = false
 
-    init(destination: URL, expectedSize: Int = 0, expectedSHA: String? = nil) {
+    /// 安装包形态：ipa/tipa 是 zip（PK 开头），dmg 末尾有 koly 块
+    enum Kind { case zip, dmg }
+    private var kind: Kind = .zip
+
+    init(destination: URL, expectedSize: Int = 0, expectedSHA: String? = nil, kind: Kind = .zip) {
         dest = destination
         self.expectedSize = expectedSize
         self.expectedSHA = expectedSHA
+        self.kind = kind
         super.init()
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 20
@@ -158,12 +173,28 @@ final class ReleaseDownloader: NSObject, URLSessionDownloadDelegate {
             reject("大小不符：应为 \(expectedSize) 字节，实际 \(bytes) 字节")
             return
         }
-        // ipa 就是 zip：必须以 PK 开头
-        guard let head = try? FileHandle(forReadingFrom: location).readData(ofLength: 4),
-              head.count == 4,
-              head[head.startIndex] == 0x50, head[head.startIndex + 1] == 0x4B else {
-            reject("下载内容不是安装包（\(bytes) 字节）")
-            return
+        // ipa 是 zip（PK 开头）；dmg 尾部有 512 字节的 koly 块
+        switch kind {
+        case .zip:
+            guard let head = try? FileHandle(forReadingFrom: location).readData(ofLength: 4),
+                  head.count == 4,
+                  head[head.startIndex] == 0x50, head[head.startIndex + 1] == 0x4B else {
+                reject("下载内容不是安装包（\(bytes) 字节）")
+                return
+            }
+        case .dmg:
+            guard let h = try? FileHandle(forReadingFrom: location) else {
+                reject("更新包读取失败（\(bytes) 字节）")
+                return
+            }
+            let total = (try? h.seekToEnd()) ?? 0
+            if total > 2048 { try? h.seek(toOffset: total - 2048) }
+            let probe = (try? h.readDataToEndOfFile()) ?? Data()
+            try? h.close()
+            guard probe.range(of: Data("koly".utf8)) != nil else {
+                reject("下载内容不是磁盘映像（\(bytes) 字节）")
+                return
+            }
         }
         if let want = expectedSHA?.lowercased(), !want.isEmpty {
             let got = ReleaseDownloader.sha256(of: location)
@@ -215,11 +246,21 @@ final class UpdateCenter: ObservableObject {
     static let repoLabel = "github.com/Tuboboy/ACC-APP"
 
     /// 远端版本清单：GitHub API（最新，不缓存）→ jsDelivr → raw 走代理
-    private static let sources: [URL] = [
-        URL(string: "https://api.github.com/repos/Tuboboy/ACC-APP/releases/latest")!,
-        URL(string: "https://cdn.jsdelivr.net/gh/Tuboboy/ACC-APP@main/native-ios/version.json")!,
-        URL(string: "https://gh-proxy.com/https://raw.githubusercontent.com/Tuboboy/ACC-APP/main/native-ios/version.json")!
-    ]
+    /// DEBUG 下可用环境变量 ACC_UPDATE_FEED 指定一个自建清单地址，方便本地验证更新链路
+    private static let sources: [URL] = {
+        var list: [URL] = [
+            URL(string: "https://api.github.com/repos/Tuboboy/ACC-APP/releases/latest")!,
+            URL(string: "https://cdn.jsdelivr.net/gh/Tuboboy/ACC-APP@main/native-ios/version.json")!,
+            URL(string: "https://gh-proxy.com/https://raw.githubusercontent.com/Tuboboy/ACC-APP/main/native-ios/version.json")!
+        ]
+        #if DEBUG
+        if let custom = ProcessInfo.processInfo.environment["ACC_UPDATE_FEED"],
+           let u = URL(string: custom) {
+            list.insert(u, at: 0)
+        }
+        #endif
+        return list
+    }()
 
     @Published var checking = false
     @Published var release: AppRelease?          // 远端最新
@@ -228,6 +269,10 @@ final class UpdateCenter: ObservableObject {
     @Published var downloadedURL: URL?
     @Published var message: String?              // 设置页展示的检查结果
     @Published var errorMessage: String?         // 下载/校验失败原因
+    #if os(macOS)
+    @Published var installing = false            // 正在挂载 / 替换 App
+    @Published var installNote: String?          // 安装阶段文案
+    #endif
 
     @Published private(set) var muted: Bool
     @Published private(set) var skippedVersion: String
@@ -318,10 +363,6 @@ final class UpdateCenter: ObservableObject {
     // MARK: 登录后的自动检查（2 秒内弹窗）
 
     func autoCheckAfterLogin() {
-        #if os(macOS)
-        // Mac 版按 dmg 发布，站点的 iOS 更新包对它没有意义，登录后不弹更新
-        return
-        #else
         guard !didAutoCheck else { return }
         didAutoCheck = true
         autoWork?.cancel()
@@ -331,7 +372,6 @@ final class UpdateCenter: ObservableObject {
         }
         autoWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
-        #endif
     }
 
     // MARK: 检查
@@ -384,7 +424,27 @@ final class UpdateCenter: ObservableObject {
               let http = resp as? HTTPURLResponse, http.statusCode < 400,
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
 
-        // version.json：{version, notes, asset, size, url, sha256}
+        // version.json：{version, notes, asset, size, url, sha256, mac:{...}}
+        // macOS 读 mac 块（dmg），iOS 读顶层（ipa/tipa）
+        #if os(macOS)
+        if let m = obj["mac"] as? [String: Any], let mv = m["version"] as? String {
+            let mb: Int
+            if let n = m["build"] as? NSNumber { mb = n.intValue }
+            else if let t = m["build"] as? String { mb = Int(t) ?? 0 }
+            else { mb = 0 }
+            let name = (m["buildName"] as? String).flatMap { $0.isEmpty ? nil : (m["buildName"] as? String) }
+            if let asset = m["asset"] as? String, !asset.isEmpty {
+                return AppRelease(version: mv,
+                                  build: mb,
+                                  notes: (m["notes"] as? String) ?? (obj["notes"] as? String) ?? "",
+                                  assetName: asset,
+                                  size: (m["size"] as? NSNumber)?.intValue ?? 0,
+                                  remoteURL: (m["url"] as? String) ?? "",
+                                  sha256: m["sha256"] as? String,
+                                  buildName: name)
+            }
+        }
+        #endif
         if let v = obj["version"] as? String {
             let b: Int
             if let n = obj["build"] as? NSNumber { b = n.intValue }
@@ -419,7 +479,12 @@ final class UpdateCenter: ObservableObject {
             let assets = obj["assets"] as? [[String: Any]] ?? []
             let ipa = assets.first { ($0["name"] as? String)?.lowercased().hasSuffix(".ipa") == true }
             let tipa = assets.first { ($0["name"] as? String)?.lowercased().hasSuffix(".tipa") == true }
+            let dmg = assets.first { ($0["name"] as? String)?.lowercased().hasSuffix(".dmg") == true }
+            #if os(macOS)
+            let picked = dmg
+            #else
             let picked = UpdateCenter.runningTrollStore ? (tipa ?? ipa) : (ipa ?? tipa)
+            #endif
             guard let a = picked, let name = a["name"] as? String else { return nil }
             return AppRelease(version: v,
                               build: parsed.build,
@@ -509,13 +574,19 @@ final class UpdateCenter: ObservableObject {
             return
         }
 
+        #if os(macOS)
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("ACCUpdate", isDirectory: true)
+        #else
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("爱查查/更新", isDirectory: true)
+        #endif
         let dest = dir.appendingPathComponent(rel.saveName)
 
         progress = 0
         downloadedURL = nil
-        let d = ReleaseDownloader(destination: dest, expectedSize: rel.size, expectedSHA: rel.sha256)
+        let d = ReleaseDownloader(destination: dest, expectedSize: rel.size, expectedSHA: rel.sha256,
+                                  kind: rel.isMacPackage ? .dmg : .zip)
         downloader = d
         d.onProgress = { [weak self] p in
             Task { @MainActor in self?.progress = p }
@@ -559,3 +630,104 @@ final class UpdateCenter: ObservableObject {
         WebController.shared.shareData(data, name: url.lastPathComponent)
     }
 }
+
+// MARK: - macOS 就地更新（下载 dmg → 挂载 → 替换 App → 重启）
+
+#if os(macOS)
+extension UpdateCenter {
+    /// 下载完成后一键安装：挂载 dmg、用新包替换当前 App、自动重启
+    func installDownloaded() {
+        guard let dmg = downloadedURL, !installing else { return }
+        installing = true
+        installNote = "正在挂载更新包…"
+        errorMessage = nil
+
+        let fm = FileManager.default
+        let target = Bundle.main.bundleURL.standardizedFileURL
+        let mount = fm.temporaryDirectory.appendingPathComponent("ACCUpdateMount-\(UUID().uuidString)")
+        try? fm.createDirectory(at: mount, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: mount) }
+
+        guard runTool("/usr/bin/hdiutil", ["attach", "-nobrowse", "-quiet", "-mountpoint", mount.path, dmg.path]) == 0 else {
+            installFailed("更新包挂载失败", dmg: dmg)
+            return
+        }
+        let apps = ((try? fm.contentsOfDirectory(at: mount, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension == "app" }
+        guard let newApp = apps.first else {
+            _ = runTool("/usr/bin/hdiutil", ["detach", "-quiet", mount.path])
+            installFailed("更新包里没有找到 App", dmg: dmg)
+            return
+        }
+
+        installNote = "正在复制新版本…"
+        let stage = fm.temporaryDirectory.appendingPathComponent("ACCUpdateStage-\(UUID().uuidString)")
+        try? fm.createDirectory(at: stage, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: stage) }
+        let staged = stage.appendingPathComponent(target.lastPathComponent)
+        guard runTool("/usr/bin/ditto", [newApp.path, staged.path]) == 0 else {
+            _ = runTool("/usr/bin/hdiutil", ["detach", "-quiet", mount.path])
+            installFailed("复制新版本失败", dmg: dmg)
+            return
+        }
+        _ = runTool("/usr/bin/hdiutil", ["detach", "-quiet", mount.path])
+
+        installNote = "正在安装并重启…"
+        let old = target.deletingLastPathComponent()
+            .appendingPathComponent(target.lastPathComponent + ".old")
+        try? fm.removeItem(at: old)
+        // 运行中的 .app 可以先改名腾位置，再把新包放进来
+        var movedOld = false
+        if (try? fm.moveItem(at: target, to: old)) != nil {
+            movedOld = true
+        } else {
+            try? fm.removeItem(at: target)
+        }
+        var ok = (try? fm.moveItem(at: staged, to: target)) != nil
+        if !ok { ok = runTool("/usr/bin/ditto", [staged.path, target.path]) == 0 }
+        guard ok else {
+            if movedOld { try? fm.moveItem(at: old, to: target) }
+            installFailed("替换应用失败（可能没有写入权限）", dmg: dmg)
+            return
+        }
+
+        _ = runTool("/usr/bin/xattr", ["-cr", target.path])
+        _ = runTool("/usr/bin/codesign", ["--force", "--deep", "-s", "-", target.path])
+        try? fm.removeItem(at: old)
+        try? fm.removeItem(at: dmg)
+
+        downloadedURL = nil
+        installNote = "已更新，正在重启…"
+        Haptics.success()
+
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        p.arguments = ["-n", target.path]
+        try? p.run()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            NSApp.terminate(nil)
+        }
+    }
+
+    /// 装不上时把 dmg 交给访达，用户拖进「应用程序」也能完成更新
+    private func installFailed(_ reason: String, dmg: URL) {
+        installing = false
+        installNote = nil
+        errorMessage = reason + "。已用访达打开更新包，把「爱查查」拖进「应用程序」即可完成更新。"
+        message = "更新安装失败"
+        NSWorkspace.shared.activateFileViewerSelecting([dmg])
+    }
+
+    @discardableResult
+    private func runTool(_ path: String, _ args: [String]) -> Int32 {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: path)
+        p.arguments = args
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        do { try p.run() } catch { return -1 }
+        p.waitUntilExit()
+        return p.terminationStatus
+    }
+}
+#endif

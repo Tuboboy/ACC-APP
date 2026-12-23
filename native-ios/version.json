@@ -1,26 +1,26 @@
 {
   "version": "1.0.0",
-  "build": "2704",
-  "buildName": "28-3",
-  "asset": "ACC-1.0.0-build28-ios-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2704/ACC-1.0.0-build28-ios-unsigned.ipa",
-  "size": 6151408,
-  "sha256": "b92074cde6adc7d0991e2a2d02f435c201a2ea9b0d218772a5dfbde8daea2666",
-  "notes": "核查判定改走服务端 /api/check/sheet，App 只负责导入与展示，结论与网页版一致；报告正文按网页版式重写（仿宋 14pt、行距 28pt、封面表格、页脚页码），报告数据走 /api/rep，配套文件新增废旧物资回收估算表；附件页表格改网页样式（#666 细框、EDEDED 表头、跨页重复表头）；对齐网页 v1.9.232 的节日全站开关、报告进度条与配套文件分组；清掉 620 行死代码、本地文件加密密钥改用系统 CSPRNG、16 处报错文案统一。设置页版本显示 28-3。",
+  "build": "2705",
+  "buildName": "29",
+  "asset": "ACC-1.0.0-build29-ios-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2705/ACC-1.0.0-build29-ios-unsigned.ipa",
+  "size": 6152639,
+  "sha256": "ad798c03d20974d1a43e1cf2ff085ab95c9079cda787e2ccfa3e1814f16fc026",
+  "notes": "Mac 版接入 App 内更新：设置里检查更新不再跳浏览器，可直接下载 dmg 并一键替换安装、自动重启（带 SHA-256 校验，失败回退到访达手动拖入）；登录后自动检查与底部提示同步 iOS。版本号两端打通：Mac 与 iOS 共用构建号 2705 / 显示名 29，包名、界面显示与附件命名统一。",
   "tipa": {
-    "asset": "ACC-1.0.0-build28-ios-trollstore.tipa",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2704/ACC-1.0.0-build28-ios-trollstore.tipa",
-    "size": 6186005,
-    "sha256": "06d0613ec1b10646bfce423219eb0bb0fdb98e01d379551a6e170cb6c5c7366a"
+    "asset": "ACC-1.0.0-build29-ios-trollstore.tipa",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2705/ACC-1.0.0-build29-ios-trollstore.tipa",
+    "size": 6187402,
+    "sha256": "bb07b4a3af330e65c858a6aea5748afc34b73ee4a051fc0eb494af27022083b0"
   },
   "mac": {
     "version": "1.0.0",
-    "build": "2704",
-    "asset": "ACC-1.0.0-build28-mac.dmg",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2704/ACC-1.0.0-build28-mac.dmg",
-    "size": 6496887,
-    "sha256": "9ad9eaf82c27cd102d230d442e90c40c17630de2d9414b35dde379c9207dfb42",
-    "notes": "Mac 原生版首个公开版：与 iOS 同一套业务代码，需登录；登录小窗登录成功后展开主窗口，关窗继续后台运行；侧栏与主界面共用一张渐变底、窗顶自绘无系统分割线；二级弹层按 Esc 或点弹层外暗色区关闭；报告正文直选系统文件面板、附表走 App 内附表列表；设置里换 App 图标会同步写回应用本身。版本号与 iOS 同号同规则（共用 scripts/version.sh 的构建号，未发布用内部构建号 28-1、28-2…，发布回基号线 28），安装包命名统一为 ACC-<版本>-build<基号线>-mac.dmg。",
-    "buildName": "28-3"
+    "build": "2705",
+    "buildName": "29",
+    "asset": "ACC-1.0.0-build29-mac.dmg",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2705/ACC-1.0.0-build29-mac.dmg",
+    "size": 6512001,
+    "sha256": "a65b753984817ee52fd1b8f8513ae4d05cec3b384afe8221e86e64e1858c126f",
+    "notes": "Mac 版支持 App 内更新：检查更新 → 下载 dmg（进度 + SHA-256 校验）→「立即安装并重启」自动挂载、替换当前 App（保留登录）并重启；替换失败时自动用访达打开 dmg 手动安装。登录后自动检查一次，底部卡片提示，可跳过此版本/不再提示。版本号与 iOS 同号（构建号 2705，显示名 29）。"
   }
 }
