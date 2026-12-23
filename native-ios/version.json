@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "build": "2704",
-  "buildName": "28-3",
+  "buildName": "28",
   "asset": "ACC-1.0.0-build28-ios-unsigned.ipa",
   "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2704/ACC-1.0.0-build28-ios-unsigned.ipa",
   "size": 6151408,
@@ -21,6 +21,6 @@
     "size": 6496887,
     "sha256": "9ad9eaf82c27cd102d230d442e90c40c17630de2d9414b35dde379c9207dfb42",
     "notes": "Mac 原生版首个公开版：与 iOS 同一套业务代码，需登录；登录小窗登录成功后展开主窗口，关窗继续后台运行；侧栏与主界面共用一张渐变底、窗顶自绘无系统分割线；二级弹层按 Esc 或点弹层外暗色区关闭；报告正文直选系统文件面板、附表走 App 内附表列表；设置里换 App 图标会同步写回应用本身。版本号与 iOS 同号同规则（共用 scripts/version.sh 的构建号，未发布用内部构建号 28-1、28-2…，发布回基号线 28），安装包命名统一为 ACC-<版本>-build<基号线>-mac.dmg。",
-    "buildName": "28-3"
+    "buildName": "28"
   }
 }
