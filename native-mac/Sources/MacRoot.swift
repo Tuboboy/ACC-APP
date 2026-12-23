@@ -229,7 +229,7 @@ struct MacRoot: View {
                             .strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
                     VStack(alignment: .leading, spacing: 1) {
                         Text("爱查查").font(.system(size: 13, weight: .semibold))
-                        Text("v\(AppInfo.version) (\(AppInfo.build))")
+                        Text("v\(AppInfo.version)（\(AppInfo.buildName)）")
                             .font(.system(size: 9, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }
