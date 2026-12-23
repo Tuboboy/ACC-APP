@@ -17,6 +17,7 @@ if [ -z "$XG" ]; then
 fi
 
 VER="$(grep -m1 'MARKETING_VERSION:' "$MAC/project.yml" | sed 's/.*"\(.*\)".*/\1/')"
+BUILD="$(grep -m1 'CURRENT_PROJECT_VERSION:' "$MAC/project.yml" | sed 's/.*: *\([0-9]*\).*/\1/')"
 
 echo "== 1/4 生成工程（xcodegen）"
 cd "$MAC"
@@ -37,9 +38,9 @@ codesign -v "$APP"
 echo "== 4/4 打包 dmg"
 mkdir -p "$OUT"
 STAGE="$(mktemp -d)"
-cp -R "$APP" "$STAGE/"
+cp -R "$APP" "$STAGE/爱查查.app"
 ln -s /Applications "$STAGE/Applications"
-DMG="$OUT/ACC-Mac-${VER}.dmg"
+DMG="$OUT/ACC-Mac-${VER}-build${BUILD}.dmg"
 hdiutil create -volname "爱查查" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$STAGE"
 

@@ -11,7 +11,7 @@
 | --- | --- | --- | --- |
 | iOS（未签名 ipa） | `ACC-1.0.0-build28-ios-unsigned.ipa` | 6,151,408 | `b92074cde6adc7d0991e2a2d02f435c201a2ea9b0d218772a5dfbde8daea2666` |
 | iOS（巨魔 tipa） | `ACC-1.0.0-build28-ios-trollstore.tipa` | 6,186,005 | `06d0613ec1b10646bfce423219eb0bb0fdb98e01d379551a6e170cb6c5c7366a` |
-| macOS | `ACC-Mac-1.0.0-build36.dmg` | 6,496,849 | `b4be38d3b79b0d6a2690d29914b94fa850e79bfb596581b49225d435375775a7` |
+| macOS | `ACC-Mac-1.0.0-build36.dmg` | 6,496,808 | `f9e61eb749ea708208547f3a21d1e7a50a203e57ef85841228d79e12befa5daf` |
 
 ## iOS 侧更新（27 → 28）
 
