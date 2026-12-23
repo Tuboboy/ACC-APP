@@ -1,16 +1,25 @@
 {
   "version": "1.0.0",
-  "build": "2700",
-  "buildName": "27",
-  "asset": "ACC-1.0.0-build27-ios-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2700/ACC-1.0.0-build27-ios-unsigned.ipa",
-  "size": 6110046,
-  "sha256": "5d97be80d3dda7dba32da5df5906aac46a4c8851dcddfcec806c77c411959bf4",
-  "notes": "支持 iOS 15：同一个包兼容 iOS 15–27，iPhone 6s / SE（一代）起可装，iOS 16 以上仍走原生、观感不变。修复冷启动从启动页到主界面的多次闪烁：启动页与主界面同一底色、系统屏到启动页改为一次柔和过渡、探路与加载复用同一个启动页。深色皮肤下网页首次淡入不再泛白，登录成功进入主页不再闪白。设置页版本显示 27。",
+  "build": "2704",
+  "buildName": "28-3",
+  "asset": "ACC-1.0.0-build28-ios-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2704/ACC-1.0.0-build28-ios-unsigned.ipa",
+  "size": 6151408,
+  "sha256": "b92074cde6adc7d0991e2a2d02f435c201a2ea9b0d218772a5dfbde8daea2666",
+  "notes": "核查判定改走服务端 /api/check/sheet，App 只负责导入与展示，结论与网页版一致；报告正文按网页版式重写（仿宋 14pt、行距 28pt、封面表格、页脚页码），报告数据走 /api/rep，配套文件新增废旧物资回收估算表；附件页表格改网页样式（#666 细框、EDEDED 表头、跨页重复表头）；对齐网页 v1.9.232 的节日全站开关、报告进度条与配套文件分组；清掉 620 行死代码、本地文件加密密钥改用系统 CSPRNG、16 处报错文案统一。设置页版本显示 28-3。",
   "tipa": {
-    "asset": "ACC-1.0.0-build27-ios-trollstore.tipa",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2700/ACC-1.0.0-build27-ios-trollstore.tipa",
-    "size": 6143990,
-    "sha256": "136108be688533a150d12d88e7551ec62037d5627f0f1cdf7c9c25d4e7fc1471"
+    "asset": "ACC-1.0.0-build28-ios-trollstore.tipa",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2704/ACC-1.0.0-build28-ios-trollstore.tipa",
+    "size": 6186005,
+    "sha256": "06d0613ec1b10646bfce423219eb0bb0fdb98e01d379551a6e170cb6c5c7366a"
+  },
+  "mac": {
+    "version": "1.0.0",
+    "build": "36",
+    "asset": "ACC-Mac-1.0.0-build36.dmg",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2704/ACC-Mac-1.0.0-build36.dmg",
+    "size": 6496849,
+    "sha256": "b4be38d3b79b0d6a2690d29914b94fa850e79bfb596581b49225d435375775a7",
+    "notes": "Mac 原生版首个公开版：与 iOS 同一套业务代码，需登录；登录小窗登录成功后展开主窗口，关窗继续后台运行；侧栏与主界面共用一张渐变底、窗顶自绘无系统分割线；二级弹层按 Esc 或点弹层外暗色区关闭；报告正文直选系统文件面板、附表走 App 内附表列表；设置里换 App 图标会同步写回应用本身。"
   }
 }

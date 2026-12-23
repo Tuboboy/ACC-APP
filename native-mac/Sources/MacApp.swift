@@ -29,7 +29,7 @@ struct ACCMacApp: App {
 /// 通过 Finder「用爱查查打开」进来的文档：交给 ImportCenter 统一收件
 final class MacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
-        logLine("[launch] willFinish")
+        logLine("[launch] willFinish args=\(ProcessInfo.processInfo.arguments.dropFirst().joined(separator: " "))")
         AccKeychain.prefetch(["pwd"])
     }
 
@@ -39,6 +39,19 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     @MainActor
     func applicationDidFinishLaunching(_ notification: Notification) {
         let app = MacRuntime.app
+
+        // 先把 Dock 图标换成用户上次选的那套，再建窗，避免启动瞬间图标和设置里显示的不一样
+        let savedIcon = AppIconChoice(rawValue: UserDefaults.standard.string(forKey: "acc.appIconChoice") ?? "") ?? .light
+        AppIconChoice.applyOnMac(savedIcon)
+
+        #if DEBUG
+        // 核对图标形状：把四套并排导出后退出
+        if ProcessInfo.processInfo.arguments.contains("-iconDump") {
+            MacAppIcon.dumpPreview(to: "/tmp/icon_dump.png")
+            NSApp.terminate(nil)
+            return
+        }
+        #endif
 
         let root = MacRoot()
             .environmentObject(app)
@@ -74,7 +87,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         w.delegate = MacWindowDelegate.shared
         w.isReleasedWhenClosed = false
         w.isRestorable = false
-        w.title = "爱查查"
+        w.title = ""
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
         w.titlebarSeparatorStyle = .none
@@ -99,6 +112,9 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
                 strip.heightAnchor.constraint(equalToConstant: MacChrome.height)
             ])
         }
+
+        // 二级页（sheet）统一外观 + Esc / 点空白处关闭
+        MacSheetKit.install()
 
         // 标题守卫：弹窗标题会漏到主窗口，定时压回
         titleTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { _ in

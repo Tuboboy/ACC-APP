@@ -64,11 +64,9 @@ struct MacRoot: View {
                 MacWindowTuner.apply(compact: app.phase != .ready || forceLogin)
             }
             MacWindowTuner.applyTheme(dark: wantsDark)
-            // 恢复上次选的 Dock 图标
-            if let saved = AppIconChoice(rawValue: UserDefaults.standard.string(forKey: "acc.appIconChoice") ?? ""),
-               saved != .light {
-                AppIconChoice.applyOnMac(saved)
-            }
+            // 恢复上次选的 Dock 图标（含默认那套，保证启动图标和设置里显示的一致）
+            let saved = AppIconChoice(rawValue: UserDefaults.standard.string(forKey: "acc.appIconChoice") ?? "") ?? .light
+            AppIconChoice.applyOnMac(saved)
             if MacDebug.openIconPicker {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { iconPicker.show = true }
             }
@@ -146,11 +144,16 @@ struct MacRoot: View {
     // MARK: 主操作界面
 
     private var readyStage: some View {
-        VStack(spacing: 0) {
+        // 窗顶不再单独占一行：整窗只铺一张 ACCBackground（在 readyBody 里），
+        // 自绘窗顶（红绿灯 + 刷新）浮在最上层且透明，左侧栏也一直顶到窗口最上边，
+        // 这样顶栏和页面是同一张底，没有那条横向接缝。
+        ZStack(alignment: .top) {
+            readyBody
             MacChromeBar(branded: true,
+                         translucent: true,
                          showRefresh: !app.webMode,
                          onRefresh: { web.loadPath("/acc.html") })
-            readyBody
+                .zIndex(30)
         }
         .frame(minWidth: 1080, minHeight: 700)
         .sheet(item: $preview.item) { it in
@@ -211,31 +214,32 @@ struct MacRoot: View {
                 // 侧栏不再自铺一块灰底：整窗共用同一张 ACCBackground（在 readyBody 里），
                 // 这里只压一层薄白纱，左栏比内容浅一档但同色系，和右半边是一整块界面
                 Color.white.opacity(0.62)
-                List(selection: $section) {
-                Section {
-                    EmptyView()
-                } header: {
-                    HStack(spacing: 10) {
-                        Text("ACC")
-                            .font(.system(size: 12, weight: .heavy, design: .rounded))
-                            .foregroundStyle(.white)
-                            .frame(width: 30, height: 30)
-                            .background(LinearGradient(colors: SeasonTheme.palette.logoStops,
-                                                       startPoint: .topLeading, endPoint: .bottomTrailing),
-                                        in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("爱查查").font(.system(size: 13, weight: .semibold))
-                            Text("v\(AppInfo.version) (\(AppInfo.build))")
-                                .font(.system(size: 9, design: .monospaced))
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 0)
+                // 品牌区固定在 List 外面：以前放在 List 的 Section header 里，
+                // 切栏目时 List 重新排版/吸顶会把「爱查查」这行头顶到窗顶闪一下（红绿灯旁闪字）
+                VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Text("ACC")
+                        .font(.system(size: 12, weight: .heavy, design: .rounded))
+                        .foregroundStyle(.white)
+                        .frame(width: 30, height: 30)
+                        .background(LinearGradient(colors: SeasonTheme.palette.logoStops,
+                                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                                    in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("爱查查").font(.system(size: 13, weight: .semibold))
+                        Text("v\(AppInfo.version) (\(AppInfo.build))")
+                            .font(.system(size: 9, design: .monospaced))
+                            .foregroundStyle(.secondary)
                     }
-                    .padding(.vertical, 4)
+                    Spacer(minLength: 0)
                 }
+                .padding(.horizontal, 14)
+                .padding(.top, MacChrome.height + 8)
+                .padding(.bottom, 6)
 
+                List(selection: $section) {
                 Section("工作") {
                     Label(MacSection.chk.title, systemImage: MacSection.chk.symbol).tag(MacSection.chk)
                     Label(MacSection.cmp.title, systemImage: MacSection.cmp.symbol).tag(MacSection.cmp)
@@ -280,6 +284,7 @@ struct MacRoot: View {
                 }
                     .padding(.horizontal, 12)
                     .padding(.bottom, 10)
+                }
                 }
             }
             .frame(width: 218)

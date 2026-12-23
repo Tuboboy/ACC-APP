@@ -323,7 +323,7 @@ struct LicensesView: View {
         List {
             Section {
                 ForEach(Licenses.items) { item in
-                    NavigationLink {
+                    AccPushLink {
                         LicenseDetailView(item: item)
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {

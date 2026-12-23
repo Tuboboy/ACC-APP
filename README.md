@@ -10,8 +10,8 @@
 
 | 端 | 工程目录 | 技术栈 | Bundle ID / applicationId | 显示名 | 最低系统 | 版本 |
 | --- | --- | --- | --- | --- | --- | --- |
-| iPhone / iPad | `native-ios/` | SwiftUI + WKWebView（原生，无 Capacitor） | `com.acc.tb` | 爱查查 | iOS 16.0 | 1.0.0 (23) |
-| Mac | `native-mac/` | SwiftUI + WKWebView（原生） | `com.acc.mac` | 爱查查 | macOS 13.0 | 开发中 |
+| iPhone / iPad | `native-ios/` | SwiftUI + WKWebView（原生，无 Capacitor） | `com.acc.tb` | 爱查查 | iOS 15.0 | 1.0.0 (28) |
+| Mac | `native-mac/` | SwiftUI + WKWebView（原生，与 iOS 同一套业务代码） | `com.acc.mac` | 爱查查 | macOS 14.0 | 1.0.0 (36) |
 | Android | `android/` | Capacitor 9 壳 + WebView | `cn.acc.aisj` | ACC核查 | Android 7.0（minSdk 24，compileSdk 37） | 计划中 |
 | Windows | `desktop-electron/` | Electron 壳 + Chromium WebView | `com.acc.desktop` | ACC核查 | Windows 10/11（x64） | 开发中 |
 
@@ -69,8 +69,13 @@ bash scripts/build-ios-local.sh 1.0.0 1    # 临时指定版本号与 build 号
 ### Mac（需 macOS + Xcode + XcodeGen）
 
 ```bash
-bash scripts/build-mac-local.sh            # Release 编译 → ad-hoc 签名 → 打 dmg
+bash scripts/build-mac-local.sh            # Release 编译 → ad-hoc 签名 → 打 dmg（out/ACC-Mac-1.0.0.dmg）
 ```
+
+Mac 版与 iOS 共用 `native-ios/Sources` 一套业务代码（`native-mac/project.yml` 把该目录整体编入，
+再用 `excludes` 换掉 `ACCNativeApp / RootView / FilePicker / DocPicker / SharedInbox / Info.plist` 等 iOS 专属文件），
+Mac 侧只额外提供窗口、自绘窗顶、登录小窗、文件面板与弹层样式。发布时 dmg 文件名带构建号：
+`ACC-Mac-<版本>-build<构建号>.dmg`。
 
 ### Android（需 JDK 21 + Android SDK + Node 24+，Gradle 可由 wrapper 提供）
 
@@ -202,4 +207,6 @@ App 的原生界面、WebView / JS 桥接、壳工程、构建脚本与业务规
 - **安装权限**：分享扩展依赖 App Group `group.com.acc.tb`。巨魔版已写入该权限；自签 / 侧载时必须在描述文件里勾选 App Group，否则扩展不可用（安装也可能失败）。每次发布的说明里都会重复这条。
 - 检查更新会按安装形态选包：带 `embedded.mobileprovision` 的自签版下载 unsigned ipa；巨魔版下载 tipa。
 - 发布附件命名：`ACC-<版本>-build<构建号>-ios-unsigned.ipa` / `ACC-<版本>-build<构建号>-ios-trollstore.tipa`。
-- 发布记录见 GitHub Releases，统一按 `ACC-iOS-<版本>（build <构建号>）` 命名并按构建号倒序排列（当前最新为 `v1.0.0-ios.23`；`v1.0.0-ios.19` ~ `.23` 为历史构建）。
+- 发布记录见 GitHub Releases，标题统一按 `ACC-<版本>（build <基号线>）` 命名、tag 用 `v<版本>-ios.<整数构建号>`（当前最新 `v1.0.0-ios.2704`，同页同时挂 iOS 与 macOS 产物）。
+- macOS 产物：`ACC-Mac-<版本>-build<构建号>.dmg`（ad-hoc 签名，未公证；首次打开若被拦，右键 → 打开或 `xattr -cr`）。
+- `native-ios/version.json` 除 iOS 的 `asset / url / sha256 / tipa` 外，新增 `mac` 块记录 dmg 的名称、地址、大小与校验值；Mac 端自身不读该文件做更新（Mac 按 dmg 手动升级），因此不会弹 iOS 更新提示。

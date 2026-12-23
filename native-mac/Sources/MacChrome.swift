@@ -27,6 +27,9 @@ final class MacDragStripView: NSView {
 struct MacChromeBar: View {
     /// 主界面用品牌渐变底，登录小窗是白底，用浅色底
     var branded: Bool = true
+    /// 透明窗顶：主界面整窗只铺一张 ACCBackground，这条不再自己铺底，
+    /// 否则 38pt 的渐变和下面内容区的渐变各自按自己的高度算，接缝处会有一道色差（割裂感）
+    var translucent: Bool = false
     /// 主界面右上角的刷新（网页版模式下隐藏）
     var showRefresh: Bool = false
     var onRefresh: (() -> Void)?
@@ -58,16 +61,13 @@ struct MacChromeBar: View {
         .frame(height: MacChrome.height)
         .frame(maxWidth: .infinity)
         .background {
-            if branded {
+            if translucent {
+                Color.clear
+            } else if branded {
                 ACCBackground()
             } else {
                 Color.white
             }
-        }
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Color.primary.opacity(branded ? 0.10 : 0.06))
-                .frame(height: 1)
         }
     }
 }
@@ -153,7 +153,6 @@ struct IconPickerSheet: View {
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
-            .padding(.trailing, 28)   // 右上角留给统一的关闭按钮
 
             Divider().opacity(0.5)
 
@@ -161,6 +160,5 @@ struct IconPickerSheet: View {
         }
         .frame(width: 560, height: 560)
         .background(Color(nsColor: .windowBackgroundColor))
-        .overlay(alignment: .topTrailing) { MacSheetCloseChip().padding(.top, 10) }
     }
 }

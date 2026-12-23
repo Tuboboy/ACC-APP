@@ -19,12 +19,104 @@ struct AccNavStack<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        if #available(iOS 16.0, macOS 13.0, *) {
+        #if os(macOS)
+        // Mac 不用 NavigationStack：它会在页面顶部留一条 47.5pt 的「标题 + 分割线」带
+        //（macOS 26 里表现为 NSScrollPocket 的滚动口袋），去掉后页面才能顶到卡片顶端。
+        // 需要「点进去看下一层」的地方改用 AccPushLink，由 MacPushHost 自己管一层栈。
+        MacPushHost { content() }
+        #else
+        if #available(iOS 16.0, *) {
             NavigationStack { content() }
         } else {
             NavigationView { content() }
                 .navigationViewStyle(.stack)
         }
+        #endif
+    }
+}
+
+#if os(macOS)
+/// Mac 上替代 NavigationStack 的一层极简栈：只负责「点一行 → 换页 → 返回」，
+/// 不画任何导航栏，所以页面从顶端开始，也和自绘窗顶 / 弹层卡片是一体的。
+@MainActor
+final class MacPushStack: ObservableObject {
+    @Published var pages: [AnyView] = []
+
+    func push<V: View>(_ v: V) { pages.append(AnyView(v)) }
+    func pop() { if !pages.isEmpty { pages.removeLast() } }
+}
+
+private struct MacPushStackKey: EnvironmentKey {
+    static let defaultValue: MacPushStack? = nil
+}
+
+extension EnvironmentValues {
+    var macPushStack: MacPushStack? {
+        get { self[MacPushStackKey.self] }
+        set { self[MacPushStackKey.self] = newValue }
+    }
+}
+
+struct MacPushHost<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    @StateObject private var stack = MacPushStack()
+
+    var body: some View {
+        ZStack {
+            if stack.pages.isEmpty {
+                content()
+            } else {
+                VStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        Button {
+                            stack.pop()
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 12, weight: .semibold))
+                                Text("返回")
+                                    .font(.system(size: 13))
+                            }
+                            .padding(.vertical, 4)
+                            .padding(.horizontal, 6)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Color.accentColor)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 10)
+                    .padding(.bottom, 4)
+                    stack.pages.last
+                }
+            }
+        }
+        .environment(\.macPushStack, stack)
+    }
+}
+#endif
+
+/// Mac 上的 NavigationLink 替代：iOS 保持原生 NavigationLink，Mac 走 MacPushHost 的栈
+struct AccPushLink<Label: View, Destination: View>: View {
+    @ViewBuilder var destination: () -> Destination
+    @ViewBuilder var label: () -> Label
+    #if os(macOS)
+    @Environment(\.macPushStack) private var macStack
+    #endif
+
+    var body: some View {
+        #if os(macOS)
+        Button {
+            Haptics.light()
+            macStack?.push(destination())
+        } label: {
+            label().contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        #else
+        NavigationLink { destination() } label: { label() }
+        #endif
     }
 }
 

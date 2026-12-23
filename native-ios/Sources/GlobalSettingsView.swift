@@ -338,7 +338,7 @@ struct TemplateWatermarkView: View {
             }
             ForEach(Array(list.enumerated()), id: \.offset) { _, v in
                 let id = (v["id"] as? String) ?? ""
-                NavigationLink {
+                AccPushLink {
                     TemplateEditorView(store: store, kind: kind,
                                        vid: id,
                                        name: (v["name"] as? String) ?? "未命名模板",

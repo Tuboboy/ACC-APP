@@ -70,7 +70,8 @@ struct MacLoginView: View {
         .padding(.horizontal, 34)
         .padding(.top, 30)
         .padding(.bottom, 16)
-        .frame(width: 400, height: 540)
+        // 铺满整个窗口：窗口尺寸是锁死的，但万一被系统改动也不留白边
+        .frame(minWidth: 400, maxWidth: .infinity, minHeight: 540, maxHeight: .infinity)
         .background(background)
         .onAppear {
             if remember && !app.account.isEmpty && app.account == rememberedAccount {
@@ -97,12 +98,10 @@ struct MacLoginView: View {
         .sheet(isPresented: $app.needCaptcha) {
             CaptchaView { app.submitCaptcha($0) }
                 .frame(minWidth: 420, minHeight: 480)
-                .modifier(MacSheetCloseOverlay())
         }
         .sheet(isPresented: $showContact) {
             ContactAdminSheet(base: app.base ?? "")
                 .frame(minWidth: 420, minHeight: 560)
-                .modifier(MacSheetCloseOverlay())
         }
         .alert("该账号已在其他设备登录", isPresented: $forceAlert) {
             Button("取消", role: .cancel) { app.cancelForce() }
@@ -131,7 +130,7 @@ struct MacLoginView: View {
     private var header: some View {
         VStack(spacing: 10) {
             logo
-                .frame(width: 64, height: 64)
+                .frame(maxWidth: 182, maxHeight: 64)
 
             Text(info.siteName.isEmpty ? "爱查查" : info.siteName)
                 .font(.system(size: 20, weight: .semibold))
@@ -146,16 +145,17 @@ struct MacLoginView: View {
 
     @ViewBuilder
     private var logo: some View {
+        // 站点字标（A / C / C 一体，左下角本来就是一个尖角）不能套圆角裁剪，
+        // 否则放大后圆角会把这个尖角削平。只有方形 App 图标那条兜底才需要圆角。
         if let img = info.logoImage {
             Image(uiImage: img)
                 .resizable()
+                .interpolation(.high)
                 .scaledToFit()
-                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
         } else if let url = info.logoURL {
             AsyncImage(url: url) { phase in
                 if let img = phase.image {
-                    img.resizable().scaledToFit()
-                        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    img.resizable().interpolation(.high).scaledToFit()
                 } else {
                     logoFallback
                 }
@@ -163,6 +163,7 @@ struct MacLoginView: View {
         } else if let icon = NSImage(named: "AppIcon") ?? NSApp.applicationIconImage {
             Image(nsImage: icon)
                 .resizable()
+                .interpolation(.high)
                 .scaledToFit()
                 .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
         } else {
@@ -173,6 +174,7 @@ struct MacLoginView: View {
     private var logoFallback: some View {
         RoundedRectangle(cornerRadius: 15, style: .continuous)
             .fill(LinearGradient(colors: [blueLight, blue], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .frame(width: 64, height: 64)
             .overlay(Text("审").font(.system(size: 26, weight: .bold)).foregroundStyle(.white))
     }
 

@@ -11,7 +11,12 @@ struct AboutView: View {
     @Environment(\.openURL) private var openURL
 
     private var appIcon: UIImage? {
-        UIImage(named: "AppIcon60x60") ?? UIImage(named: "LaunchMark") ?? UIImage(named: "AppIcon")
+        #if os(macOS)
+        // Mac 上直接显示当前生效的 Dock 图标，保证「关于」里看到的和 Dock 里一致
+        return MacAppIcon.image(for: AppIconChoice.current) ?? NSImage(named: "AppIcon")
+        #else
+        return UIImage(named: "AppIcon60x60") ?? UIImage(named: "LaunchMark") ?? UIImage(named: "AppIcon")
+        #endif
     }
 
     var body: some View {
@@ -32,7 +37,7 @@ struct AboutView: View {
                         openURL(URL(string: "https://gh-proxy.com/" + UpdateCenter.repoURL.absoluteString)!)
                     }
                     divider
-                    NavigationLink {
+                    AccPushLink {
                         LicensesView()
                     } label: {
                         rowLabel(symbol: "doc.text", title: "开源许可",
@@ -77,8 +82,13 @@ struct AboutView: View {
                 }
             }
             .frame(width: 84, height: 84)
+            #if os(macOS)
+            // macOS 图标本身就是圆角带留白的，再套一层圆角会二次裁边
+            .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+            #else
             .clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
             .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+            #endif
 
             Text("爱查查")
                 .font(.system(size: 19, weight: .semibold))

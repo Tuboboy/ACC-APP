@@ -8,16 +8,39 @@ import AppKit
 // 立刻把标题栏状态压回去，把闪字窗口压到 0。
 
 final class MacShellWindow: NSWindow {
+    /// 标题栏里永远不要出现文字。
+    ///
+    /// 切左侧菜单时 SwiftUI 会把当前页面的导航标题写进主窗口（`w.title = ...`），
+    /// 那一帧 AppKit 就在红绿灯右边画出一行字 —— 界面上看到的就是一闪而过的「爱查查」。
+    /// 之前只是在 didSet 里把 titleVisibility 压回 hidden，画字那一帧已经发生了；
+    /// 现在直接把标题钉成空串、可见性钉成 hidden，从根上不给它画的机会。
     override var title: String {
-        didSet {
-            if titleVisibility != .hidden { titleVisibility = .hidden }
-            if !titlebarAppearsTransparent { titlebarAppearsTransparent = true }
+        get { super.title }
+        set {
+            if !newValue.isEmpty {
+                #if DEBUG
+                logLine("[title] 拦截写回：\(newValue)")
+                #endif
+            }
+            if !super.title.isEmpty { super.title = "" }
+            super.titleVisibility = .hidden
+        }
+    }
+
+    override var titleVisibility: NSWindow.TitleVisibility {
+        get { .hidden }
+        set {
+            #if DEBUG
+            if newValue != .hidden { logLine("[title] 拦截标题栏可见性：\(newValue.rawValue)") }
+            #endif
+            super.titleVisibility = .hidden
         }
     }
 
     override func makeKeyAndOrderFront(_ sender: Any?) {
         super.makeKeyAndOrderFront(sender)
-        titleVisibility = .hidden
+        super.title = ""
+        super.titleVisibility = .hidden
         titlebarAppearsTransparent = true
     }
 }
@@ -26,6 +49,9 @@ final class MacShellWindow: NSWindow {
 
 enum MacWindowTuner {
     private static var last: Bool?
+
+    /// 当前是否处于登录小窗形态（登录窗尺寸锁死，不允许拖拽缩放）
+    static var isCompact: Bool { last == true }
 
     /// compact = 登录小窗；非 compact = 主操作窗口
     @MainActor
@@ -60,17 +86,18 @@ enum MacWindowTuner {
             w.standardWindowButton(.zoomButton)?.isEnabled = false
             w.minSize = size
             w.maxSize = size
-            w.title = "爱查查 · 登录"
+            // 双保险：SwiftUI 之后可能把 .resizable 加回来，拖拽时在 delegate 里直接挡掉
+            MacWindowDelegate.lockedSize = size
             let target = NSRect(x: visible.midX - size.width / 2,
                                 y: visible.midY - size.height / 2 + 30,
                                 width: size.width, height: size.height)
             w.setFrame(target, display: true, animate: !first && !force)
         } else {
+            MacWindowDelegate.lockedSize = nil
             w.styleMask.insert(.resizable)
             w.standardWindowButton(.zoomButton)?.isEnabled = true
             w.minSize = NSSize(width: 1080, height: 700)
             w.maxSize = NSSize(width: 12000, height: 12000)
-            w.title = "爱查查"
             let content = NSRect(x: 0, y: 0, width: 1180, height: 780)
             let size = w.frameRect(forContentRect: content).size
             var target = w.frame
@@ -94,19 +121,26 @@ enum MacWindowTuner {
         guard let w = mainWindow() else { return }
         w.titleVisibility = .hidden
         w.titlebarAppearsTransparent = true
-        w.title = (last ?? false) ? "爱查查 · 登录" : "爱查查"
     }
 
     /// 兜底守卫：SwiftUI 随时可能把弹窗标题写回主窗口，1 秒一次把标题压回正确值
     @MainActor
     static func enforceTitle() {
         guard let w = mainWindow() else { return }
-        // 只压状态、不写标题：一旦写标题，切页面那一下标题栏会闪出一行「爱查查」
-        if w.titleVisibility != .hidden { w.titleVisibility = .hidden }
+        // 只压状态、不写标题：一旦写标题，切页面那一下标题栏会闪出一行「爱查查」。
+        // 注意 getter 已经被 MacShellWindow 钉成 .hidden，所以这里必须无条件调 setter。
+        w.titleVisibility = .hidden
+        if !w.title.isEmpty { w.title = "" }
         if !w.titlebarAppearsTransparent { w.titlebarAppearsTransparent = true }
         if w.titlebarSeparatorStyle != .none { w.titlebarSeparatorStyle = .none }
         for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             if let btn = w.standardWindowButton(b), !btn.isHidden { btn.isHidden = true }
+        }
+        // 登录小窗：每 0.3s 复查一次，防止 SwiftUI 重新放开缩放
+        if isCompact, let s = MacWindowDelegate.lockedSize {
+            if w.styleMask.contains(.resizable) { w.styleMask.remove(.resizable) }
+            if w.minSize != s { w.minSize = s }
+            if w.maxSize != s { w.maxSize = s }
         }
     }
 
@@ -150,6 +184,14 @@ enum MacWindowTuner {
 
 final class MacWindowDelegate: NSObject, NSWindowDelegate {
     static let shared = MacWindowDelegate()
+
+    /// 非 nil 时窗口尺寸锁死（登录小窗用），拖拽/双击标题栏都不改变大小
+    static var lockedSize: NSSize?
+
+    func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
+        if let locked = MacWindowDelegate.lockedSize { return locked }
+        return frameSize
+    }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         sender.orderOut(nil)

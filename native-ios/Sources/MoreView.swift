@@ -57,11 +57,7 @@ struct SettingsView: View {
                             } label: {
                                 HStack(spacing: 12) {
                                     // 与其它行的 24pt 图标列对齐，避免这一行文字整体右移
-                                    Image((AppIconChoice(rawValue: appIconChoiceRaw) ?? .light).preview)
-                                        .resizable()
-                                        .interpolation(.high)
-                                        .frame(width: 24, height: 24)
-                                        .clipShape(RoundedRectangle(cornerRadius: 6.5, style: .continuous))
+                                    settingsIconArt(AppIconChoice(rawValue: appIconChoiceRaw) ?? .light, size: 24)
                                     Text("App 图标")
                                         .foregroundStyle(ACCTheme.ink)
                                     Spacer(minLength: 8)
@@ -369,6 +365,31 @@ struct SettingsView: View {
         Divider().opacity(0.5).padding(.leading, 52)
     }
 
+    /// 「App 图标」那一行左边的小图：Mac 用当前真正会显示的那张（已按 macOS 图标网格重排）
+    @ViewBuilder
+    private func settingsIconArt(_ choice: AppIconChoice, size: CGFloat) -> some View {
+        #if os(macOS)
+        if let img = MacAppIcon.image(for: choice) {
+            Image(nsImage: img)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: size, height: size)
+        } else {
+            fallbackIconArt(choice, size: size)
+        }
+        #else
+        fallbackIconArt(choice, size: size)
+        #endif
+    }
+
+    private func fallbackIconArt(_ choice: AppIconChoice, size: CGFloat) -> some View {
+        Image(choice.preview)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
+    }
+
     private func settingsRow<C: View>(@ViewBuilder _ content: () -> C) -> some View {
         content()
             .padding(.horizontal, 16)
@@ -421,7 +442,6 @@ struct SettingsView: View {
 }
 
 // MARK: - App 图标切换
-
 /// 六套图标：四套常驻玻璃风 + 两套节日限定，其余走 iOS 原生 alternate icon
 enum AppIconChoice: String, CaseIterable, Identifiable {
     case light, brand, soft, classic, xmas, spring
@@ -473,11 +493,10 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     }
 
     #if os(macOS)
-    /// Mac：换 Dock 里显示的图标（不改安装包，重启后按记录恢复）
+    /// Mac：换 Dock 里显示的图标（不改安装包，重启后按记录恢复）。
+    /// iOS 那几套是整块方图，交给 MacAppIcon 按 macOS 图标网格重排后再用。
     static func applyOnMac(_ choice: AppIconChoice) {
-        if let img = NSImage(named: choice.preview) {
-            NSApp.applicationIconImage = img
-        }
+        MacAppIcon.apply(choice)
     }
     #endif
 
@@ -705,19 +724,40 @@ struct AppIconPickerView: View {
         }
     }
 
+    /// 图标预览：Mac 上直接用「切过去之后 Dock 会长那样」的渲染图，所见即所得
+    @ViewBuilder
+    private func iconArt(_ choice: AppIconChoice) -> some View {
+        #if os(macOS)
+        if let img = MacAppIcon.image(for: choice) {
+            Image(nsImage: img)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 76, height: 76)
+        } else {
+            fallbackArt(choice)
+        }
+        #else
+        fallbackArt(choice)
+        #endif
+    }
+
+    private func fallbackArt(_ choice: AppIconChoice) -> some View {
+        Image(choice.preview)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: 76, height: 76)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.black.opacity(0.06), lineWidth: 0.8)
+            }
+    }
+
     private func card(_ choice: AppIconChoice) -> some View {
         let isSelected = selected == choice
         return VStack(spacing: 8) {
             ZStack(alignment: .topTrailing) {
-                Image(choice.preview)
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: 76, height: 76)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .strokeBorder(Color.black.opacity(0.06), lineWidth: 0.8)
-                    }
+                iconArt(choice)
 
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")

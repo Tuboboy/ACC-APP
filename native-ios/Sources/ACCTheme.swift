@@ -248,7 +248,6 @@ extension View {
             .background(ACCModalBackground())
             .tint(SeasonTheme.palette.accent)
             .accHideNavBarGlass()
-            .modifier(MacSheetCloseOverlay())
     }
 
     /// 全 App 弹窗统一底色 + 透明列表底 + 隐藏导航栏毛玻璃
@@ -301,53 +300,6 @@ extension View {
     /// 把内容盖成白块）。生成页这类自带大留白的表单不需要它，关掉后观感与静止时一致。
     func accNoTopScrollEdge() -> some View {
         modifier(ACCNoTopScrollEdge())
-    }
-}
-
-// MARK: - Mac 二级页右上角关闭按钮
-//
-// iOS 是下滑关闭，Mac 的 sheet 没有手势，之前只能按 ESC 才退得掉。
-// 这里用 SwiftUI 画一颗右上角「×」，点它走 dismiss，等价 ESC，所有走 accModalSurface 的弹层自动带上。
-
-struct MacSheetCloseChip: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var hover = false
-
-    var body: some View {
-        Button {
-            dismiss()
-        } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(hover ? Color.primary : Color.secondary)
-                .frame(width: 26, height: 26)
-                .background(Circle().fill(Color.primary.opacity(hover ? 0.15 : 0.08)))
-                .overlay(Circle().strokeBorder(Color.primary.opacity(hover ? 0.10 : 0.05), lineWidth: 0.8))
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .help("关闭（Esc）")
-        .onHover { hover = $0 }
-        .padding(.trailing, 14)
-    }
-}
-
-/// macOS 才真正挂关闭按钮；iOS 保持下滑关闭的既有观感。
-/// 用 safeAreaInset 在内容上方留出一条空白title带，按钮不会压到任何内容。
-struct MacSheetCloseOverlay: ViewModifier {
-    func body(content: Content) -> some View {
-        #if os(macOS)
-        content.safeAreaInset(edge: .top, spacing: 0) {
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                MacSheetCloseChip()
-            }
-            .padding(.top, 10)
-            .padding(.bottom, 4)
-        }
-        #else
-        content
-        #endif
     }
 }
 
