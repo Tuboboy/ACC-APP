@@ -55,18 +55,31 @@ display_name() {
 
 apply_build() {
   local b=$1 name=$2
-  python3 - "$YML" "$b" "$name" <<'PY'
-import re,sys
-p,b,name=sys.argv[1],sys.argv[2],sys.argv[3]
-s=open(p).read()
-# 构建号必须是纯整数（更新比较、安装覆盖都靠它）；显示名单独放 ACCBUILD_NAME
-s=re.sub(r'(CURRENT_PROJECT_VERSION:\s*)"[^"]*"', r'\1"%s"'%b, s, count=1)
+  # iOS 与 Mac 共用同一个构建号与显示名：两端 project.yml 一起写
+  python3 - "$ROOT/native-ios/project.yml" "$ROOT/native-mac/project.yml" "$b" "$name" <<'PYEOF'
+import re, sys
+ios, mac, b, name = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+
+s = open(ios).read()
+s = re.sub(r'(CURRENT_PROJECT_VERSION:\s*)"[^"]*"', r'\1"%s"' % b, s, count=1)
 if re.search(r'ACCBUILD_NAME:\s*"[^"]*"', s):
-    s=re.sub(r'(ACCBUILD_NAME:\s*)"[^"]*"', r'\1"%s"'%name, s, count=1)
+    s = re.sub(r'(ACCBUILD_NAME:\s*)"[^"]*"', r'\1"%s"' % name, s, count=1)
 else:
-    s=re.sub(r'(CURRENT_PROJECT_VERSION:\s*"[^"]*")', r'\1\n    ACCBUILD_NAME: "%s"'%name, s, count=1)
-open(p,'w').write(s)
-PY
+    s = re.sub(r'(CURRENT_PROJECT_VERSION:\s*"[^"]*")', r'\1\n    ACCBUILD_NAME: "%s"' % name, s, count=1)
+open(ios, 'w').write(s)
+
+try:
+    m = open(mac).read()
+except FileNotFoundError:
+    m = ""
+if m:
+    m = re.sub(r'(CURRENT_PROJECT_VERSION:\s*)\S+', lambda x: x.group(1) + b, m, count=1)
+    if re.search(r'ACCBUILD_NAME:\s*"', m):
+        m = re.sub(r'(ACCBUILD_NAME:\s*)"[^"]*"', lambda x: x.group(1) + '"' + name + '"', m, count=1)
+    else:
+        m = re.sub(r'(CURRENT_PROJECT_VERSION:\s*\S+)', lambda x: x.group(1) + '\n    ACCBUILD_NAME: "' + name + '"', m, count=1)
+    open(mac, 'w').write(m)
+PYEOF
 }
 
 CMD="${1:-show}"
@@ -78,6 +91,7 @@ case "$CMD" in
     echo "当前显示名  $(display_name "$SERIES" "$ITER")（构建号 ${BUILD}）"
     echo "已发布      $(display_name "$RS" "1")（构建号 ${RB}）"
     echo "下一次出包  $(display_name "$SERIES" "$((ITER+1))")（构建号 $((BUILD+1))）"
+    echo "Mac 同步    $(display_name "$SERIES" "$ITER") / 构建号 ${BUILD}（与 iOS 同号）"
     ;;
   name)
     display_name "$SERIES" "$ITER"
@@ -99,7 +113,7 @@ case "$CMD" in
     # 发布名固定回基号线，不带 -1/-2 后缀
     echo "发布名      ACC-${VER}（build ${SERIES}）"
     echo "tag         $TAG"
-    echo "附件        ACC-$VER-build${SERIES}-ios-unsigned.ipa / ACC-$VER-build${SERIES}-ios-trollstore.tipa"
+    echo "附件        ACC-$VER-build${SERIES}-ios-unsigned.ipa / ACC-$VER-build${SERIES}-ios-trollstore.tipa / ACC-$VER-build${SERIES}-mac.dmg"
     echo "包内显示    ${NAME}（构建号 ${BUILD}）"
     if [ "${2:-}" != "--dry-run" ]; then
       PUB=0
@@ -113,6 +127,14 @@ case "$CMD" in
           echo "rel asset   missing $SRC"
         fi
       done
+      # Mac dmg：本地名按显示名（ACC-1.0.0-build28-3-mac.dmg），发布名回基号线（build28）
+      MSRC="build/ACC-$VER-build${NAME}-mac.dmg"
+      MDST="build/ACC-$VER-build${SERIES}-mac.dmg"
+      if [ -f "$MSRC" ]; then
+        cp -f "$MSRC" "$MDST" && echo "rel asset   $MDST" && PUB=$((PUB+1))
+      else
+        echo "rel asset   missing $MSRC"
+      fi
       # 推进到下一条线：下次出包叫 26，构建号继续往上加
       write_state "$((SERIES+1))" 0 "$BUILD" "$SERIES" "$BUILD"
       echo "已标记发布，下一条线：$((SERIES+1))（构建号从 $((BUILD+1)) 起）"

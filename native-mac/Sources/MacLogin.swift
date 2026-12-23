@@ -326,7 +326,7 @@ struct MacLoginView: View {
                     .font(.system(size: 10.5))
                     .foregroundStyle(sub)
                 Spacer(minLength: 0)
-                Text("v\(AppInfo.version) (\(AppInfo.build))")
+                Text("v\(AppInfo.version)（\(AppInfo.buildName)）")
                     .font(.system(size: 10.5, design: .monospaced))
                     .foregroundStyle(sub.opacity(0.8))
                 if net.hasIPv6 {
@@ -366,5 +366,10 @@ enum AppInfo {
     }
     static var build: String {
         (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "0"
+    }
+    /// 显示用构建名（28 / 28-1 / 28-2…，由打包脚本写进 ACCBuildName），与 iOS 同一套规则
+    static var buildName: String {
+        let n = (Bundle.main.object(forInfoDictionaryKey: "ACCBuildName") as? String) ?? ""
+        return n.isEmpty ? build : n
     }
 }

@@ -1,4 +1,4 @@
-# 发布记录：ACC 1.0.0（build 28）+ Mac 首个公开版（build 36）
+# 发布记录：ACC 1.0.0（build 28）+ Mac 首个公开版（build 28 / 2704）
 
 - 发布页：<https://github.com/Tuboboy/ACC-APP/releases/tag/v1.0.0-ios.2704>
 - tag：`v1.0.0-ios.2704`（iOS 整数构建号 2704，包内显示名 `28-3`）
@@ -11,7 +11,7 @@
 | --- | --- | --- | --- |
 | iOS（未签名 ipa） | `ACC-1.0.0-build28-ios-unsigned.ipa` | 6,151,408 | `b92074cde6adc7d0991e2a2d02f435c201a2ea9b0d218772a5dfbde8daea2666` |
 | iOS（巨魔 tipa） | `ACC-1.0.0-build28-ios-trollstore.tipa` | 6,186,005 | `06d0613ec1b10646bfce423219eb0bb0fdb98e01d379551a6e170cb6c5c7366a` |
-| macOS | `ACC-Mac-1.0.0-build36.dmg` | 6,496,808 | `f9e61eb749ea708208547f3a21d1e7a50a203e57ef85841228d79e12befa5daf` |
+| macOS | `ACC-1.0.0-build28-mac.dmg` | 6,496,887 | `9ad9eaf82c27cd102d230d442e90c40c17630de2d9414b35dde379c9207dfb42` |
 
 ## iOS 侧更新（27 → 28）
 
@@ -21,7 +21,7 @@
 - 附件页表格改网页样式（`#666` 细框、`EDEDED` 表头、跨页重复表头）。
 - 源码审计：清掉 620 行死代码；本地文件加密密钥改用系统 CSPRNG；16 处报错文案统一。
 
-## Mac 首个公开版（build 36）
+## Mac 首个公开版（build 28 / 构建号 2704）
 
 与 iOS 同一套业务代码，Mac 侧只多壳层：
 
@@ -39,12 +39,20 @@
 # iOS（自动取号，产出未签名 ipa 与 trollstore tipa）
 bash scripts/build-ios-local.sh
 
-# macOS（Release → ad-hoc 签名 → dmg）
+# macOS（沿用 iOS 刚取的号；Release → ad-hoc 签名 → dmg）
 bash scripts/build-mac-local.sh
 
-# 标记发布并生成发布用文件名（ACC-1.0.0-build28-ios-*.ipa/.tipa）
+# 标记发布并生成发布用文件名（ACC-1.0.0-build28-ios-*.ipa/.tipa + ACC-1.0.0-build28-mac.dmg）
 bash scripts/version.sh publish
 ```
+
+## 版本号规则（本版起与 iOS 打通）
+
+- 一个号管两端：`scripts/version.sh` 同时写 `native-ios/project.yml` 与 `native-mac/project.yml` 的
+  `CURRENT_PROJECT_VERSION`（纯整数，2704）和 `ACCBUILD_NAME`（显示名 `28-3`）。
+- 没发布都算内部构建号：28 → 28-1 → 28-2…；正式发布时回基号线 28，下一条线从 29 起。
+- 包内显示：Mac 登录页与侧栏页脚显示 `v1.0.0（28-3）`，与 iOS 设置页一致。
+- 命名统一：`ACC-1.0.0-build28-mac.dmg`（本地重包是 `ACC-1.0.0-build28-3-mac.dmg`，发布时改为基号线）。
 
 ## 已知限制
 

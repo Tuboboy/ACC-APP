@@ -69,13 +69,17 @@ bash scripts/build-ios-local.sh 1.0.0 1    # 临时指定版本号与 build 号
 ### Mac（需 macOS + Xcode + XcodeGen）
 
 ```bash
-bash scripts/build-mac-local.sh            # Release 编译 → ad-hoc 签名 → 打 dmg（out/ACC-Mac-1.0.0.dmg）
+bash scripts/build-mac-local.sh            # Release 编译 → ad-hoc 签名 → 打 dmg（out/ACC-1.0.0-build28-3-mac.dmg）
+bash scripts/build-mac-local.sh --bump     # 单独给 Mac 取一个新号（两端 project.yml 一起写）
 ```
 
 Mac 版与 iOS 共用 `native-ios/Sources` 一套业务代码（`native-mac/project.yml` 把该目录整体编入，
 再用 `excludes` 换掉 `ACCNativeApp / RootView / FilePicker / DocPicker / SharedInbox / Info.plist` 等 iOS 专属文件），
-Mac 侧只额外提供窗口、自绘窗顶、登录小窗、文件面板与弹层样式。发布时 dmg 文件名带构建号：
-`ACC-Mac-<版本>-build<构建号>.dmg`。
+Mac 侧只额外提供窗口、自绘窗顶、登录小窗、文件面板与弹层样式。
+Mac 的版本号与 iOS **同号同规则**：都由 `scripts/version.sh` 管理 `native-ios/project.yml` 与 `native-mac/project.yml` 的
+`CURRENT_PROJECT_VERSION`（纯整数构建号）和 `ACCBUILD_NAME`（显示名 28 / 28-1 / 28-2…），没发布前都用内部构建号。
+出包顺序：先 `build-ios-local.sh` 取号，再 `build-mac-local.sh`（默认沿用当前号，不另取）；只有单独重打 Mac 且要新号时才加 `--bump`。
+产物命名与 iOS 对齐：`ACC-<版本>-build<显示名>-mac.dmg`（例 `ACC-1.0.0-build28-3-mac.dmg`），发布时改名成 `ACC-<版本>-build<基号线>-mac.dmg`。
 
 ### Android（需 JDK 21 + Android SDK + Node 24+，Gradle 可由 wrapper 提供）
 
@@ -206,7 +210,7 @@ App 的原生界面、WebView / JS 桥接、壳工程、构建脚本与业务规
 - 最低 iOS 16.0，兼容 iPhone / iPad；系统分享面板内置「爱查查」分享扩展（`com.acc.tb.share`），Word 进报告、Excel 进附表、其他文件与文字/链接进附表。
 - **安装权限**：分享扩展依赖 App Group `group.com.acc.tb`。巨魔版已写入该权限；自签 / 侧载时必须在描述文件里勾选 App Group，否则扩展不可用（安装也可能失败）。每次发布的说明里都会重复这条。
 - 检查更新会按安装形态选包：带 `embedded.mobileprovision` 的自签版下载 unsigned ipa；巨魔版下载 tipa。
-- 发布附件命名：`ACC-<版本>-build<构建号>-ios-unsigned.ipa` / `ACC-<版本>-build<构建号>-ios-trollstore.tipa`。
+- 发布附件命名统一风格：`ACC-<版本>-build<构建号>-ios-unsigned.ipa` / `ACC-<版本>-build<构建号>-ios-trollstore.tipa` / `ACC-<版本>-build<构建号>-mac.dmg`。
 - 发布记录见 GitHub Releases，标题统一按 `ACC-<版本>（build <基号线>）` 命名、tag 用 `v<版本>-ios.<整数构建号>`（当前最新 `v1.0.0-ios.2704`，同页同时挂 iOS 与 macOS 产物）。
-- macOS 产物：`ACC-Mac-<版本>-build<构建号>.dmg`（ad-hoc 签名，未公证；首次打开若被拦，右键 → 打开或 `xattr -cr`）。
+- macOS 产物：`ACC-<版本>-build<构建号>-mac.dmg`（ad-hoc 签名，未公证；首次打开若被拦，右键 → 打开或 `xattr -cr`）。Mac 与 iOS 同号发布，包里同样显示 `28-3` 这类显示名。
 - `native-ios/version.json` 除 iOS 的 `asset / url / sha256 / tipa` 外，新增 `mac` 块记录 dmg 的名称、地址、大小与校验值；Mac 端自身不读该文件做更新（Mac 按 dmg 手动升级），因此不会弹 iOS 更新提示。
