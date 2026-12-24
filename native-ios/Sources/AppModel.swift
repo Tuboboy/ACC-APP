@@ -562,22 +562,34 @@ final class AppModel: ObservableObject {
 
     // MARK: - 凭据保存（免登录用）
 
-    /// 登录成功后记下账号密码，并打开免登录；密码只进 Keychain，不落 UserDefaults
+    /// 登录成功后按「记住密码」决定要不要记下账号密码
+    /// 勾了：密码只进 Keychain（不落 UserDefaults），并打开免登录；
+    /// 没勾：不保存密码，顺手清掉之前存的，也不要静默重登。
     private func rememberCredentials(name: String, pwd: String) {
         guard !name.isEmpty, !pwd.isEmpty else { return }
-        AccKeychain.set(pwd, for: "pwd")
-        UserDefaults.standard.set(name, forKey: "acc.rememberAccount")
-        UserDefaults.standard.set(true, forKey: "acc.autologin")
-        autoLogin = true
+        if LoginRemember.isOn {
+            AccKeychain.set(pwd, for: "pwd")
+            UserDefaults.standard.set(name, forKey: "acc.rememberAccount")
+            UserDefaults.standard.set(true, forKey: "acc.autologin")
+            autoLogin = true
+        } else {
+            AccKeychain.remove("pwd")
+            UserDefaults.standard.removeObject(forKey: "acc.rememberAccount")
+            UserDefaults.standard.set(false, forKey: "acc.autologin")
+            autoLogin = false
+        }
         autoTried = true
     }
 
-    /// 主动退出登录：彻底关掉免登录，下次必须手动登录
+    /// 主动退出登录：只关掉免登录，下次必须手动点一次登录；
+    /// 勾了「记住密码」就把账号密码留着（回登录页直接回填），没勾才连密码一起清。
     private func forgetCredentials() {
-        AccKeychain.remove("pwd")
         UserDefaults.standard.set(false, forKey: "acc.autologin")
-        UserDefaults.standard.removeObject(forKey: "acc.rememberAccount")
         autoLogin = false
+        if !LoginRemember.isOn {
+            AccKeychain.remove("pwd")
+            UserDefaults.standard.removeObject(forKey: "acc.rememberAccount")
+        }
     }
 
     /// 滑块验证通过后带 token 重试登录

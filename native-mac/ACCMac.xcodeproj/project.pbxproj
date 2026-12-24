@@ -20,6 +20,7 @@
 		237381154490D3FDF2F54E9E /* CmpCols.swift in Sources */ = {isa = PBXBuildFile; fileRef = B010EC7D2C0A57442B617B43 /* CmpCols.swift */; };
 		255A5EB4F3D683FF798BA88A /* ChkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A095500B0C837DFB9E964B /* ChkView.swift */; };
 		264D5E005A43DBC2030F3108 /* MacRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB79BBC05671DAD88573F88E /* MacRoot.swift */; };
+		29685773D193A30C2E96742C /* LoginRemember.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E8FA623AD5BC539F32902B /* LoginRemember.swift */; };
 		2F11E201752A8F3B9E652A42 /* CmpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A3EDF413BD456BA9C14B499 /* CmpView.swift */; };
 		339CC646974C4ACA2C160AF5 /* AccountViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C40E871D73351D3243D0C287 /* AccountViews.swift */; };
 		3440C6DC325648D50DA84A70 /* AdminModules.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE58929A6EFF598E7797C6DD /* AdminModules.swift */; };
@@ -136,6 +137,7 @@
 		7DD5189427B495988B407D3E /* ChkSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChkSpec.swift; sourceTree = "<group>"; };
 		80F39E9000A89A05BBE21B44 /* RepDocXml.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepDocXml.swift; sourceTree = "<group>"; };
 		865EBA6904D99F6C4AFDE912 /* RepData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepData.swift; sourceTree = "<group>"; };
+		86E8FA623AD5BC539F32902B /* LoginRemember.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginRemember.swift; sourceTree = "<group>"; };
 		8A3EDF413BD456BA9C14B499 /* CmpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CmpView.swift; sourceTree = "<group>"; };
 		90C667ED3A3C9492E67B23EF /* MacCompat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacCompat.swift; sourceTree = "<group>"; };
 		94A095500B0C837DFB9E964B /* ChkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChkView.swift; sourceTree = "<group>"; };
@@ -251,6 +253,7 @@
 				50115D1406BDE9FB822E226F /* LicensesView.swift */,
 				957843F2C57EE8ADC0944E82 /* LocalPackages.swift */,
 				57DC2DEC26B7DB9257480845 /* LoginInfo.swift */,
+				86E8FA623AD5BC539F32902B /* LoginRemember.swift */,
 				084EC9A8D1B9B6E5A845718D /* LoginView.swift */,
 				CCCB997B05FD2D01A2481DBA /* ModuleLockedView.swift */,
 				79F2AEE4AE53812B00418B22 /* MoreView.swift */,
@@ -422,6 +425,7 @@
 				9403AE211D8EED0D9DE52CB0 /* LicensesView.swift in Sources */,
 				E50F9D95480FDA79A29F6FF8 /* LocalPackages.swift in Sources */,
 				D807A57F4FF4259882055951 /* LoginInfo.swift in Sources */,
+				29685773D193A30C2E96742C /* LoginRemember.swift in Sources */,
 				87FDDEB1D967A58BD7AD01EC /* LoginView.swift in Sources */,
 				DDEFF1BE51A6649FDE32207F /* MacApp.swift in Sources */,
 				C6FF9CFB5865F3550A91E845 /* MacAppIcon.swift in Sources */,
@@ -509,11 +513,11 @@
 		7EC2066D7BB3954D533D99B7 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ACCBUILD_NAME = 28;
+				ACCBUILD_NAME = 29;
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
-				CURRENT_PROJECT_VERSION = 2704;
+				CURRENT_PROJECT_VERSION = 2705;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
@@ -539,11 +543,11 @@
 		C89C08041CD9C63BCC429DC7 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ACCBUILD_NAME = 28;
+				ACCBUILD_NAME = 29;
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
-				CURRENT_PROJECT_VERSION = 2704;
+				CURRENT_PROJECT_VERSION = 2705;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
