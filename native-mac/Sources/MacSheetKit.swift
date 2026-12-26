@@ -30,7 +30,8 @@ enum MacSheetKit {
         // Esc：不管焦点在哪，只要当前是弹层就退掉
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard event.keyCode == 53 else { return event }
-            guard let sheet = NSApp.keyWindow, sheet.sheetParent != nil else { return event }
+            guard let sheet = NSApp.keyWindow, sheet.sheetParent != nil,
+                  isSwiftUISheet(sheet) else { return event }
             close(sheet)
             return nil
         }
@@ -39,10 +40,33 @@ enum MacSheetKit {
         // 注意：弹层挂着的时候父窗口是被 AppKit 禁用的，鼠标事件到不了任何视图
         // （压在父窗口上的暗色层永远收不到 mouseDown），所以只能在事件分发之前拦。
         clickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { event in
-            guard let win = event.window, let sheet = win.attachedSheet, sheet.isVisible else { return event }
+            guard let win = event.window, let sheet = win.attachedSheet, sheet.isVisible,
+                  isSwiftUISheet(sheet) else { return event }
             close(sheet)
             return nil
         }
+    }
+
+    /// 只接管 SwiftUI 自己画的弹层。
+    ///
+    /// 系统弹窗（`.alert`，比如「退出登录」确认框）也是挂在窗口上的 sheet，但它由 AppKit 的
+    /// NSAlert（NSPanel）画。以前一视同仁地套样式 + 兜底尺寸，结果这个约 420×150 的确认框
+    /// 会被 ensureUsableSize 顶成 760×560、铺满整个窗口 —— 用户看到的就是
+    /// 「退出提示弹窗突然放大」。系统弹窗一律不动。
+    private static func isSwiftUISheet(_ w: NSWindow) -> Bool {
+        // 实测：SwiftUI 的 .alert 在 macOS 上是 _NSAlertPanel（NSPanel 子类，内容是 _NSAlertContentView），
+        // 而 SwiftUI 的 .sheet 是普通 NSWindow。只看 NSPanel / 类名就能准确区分。
+        if w is NSPanel { return false }
+        let cls = String(describing: type(of: w))
+        if cls.contains("Alert") || cls.contains("Panel") { return false }
+        guard let root = w.contentView else { return false }
+        if String(describing: type(of: root)).contains("Alert") { return false }
+        return containsHostingView(root)
+    }
+
+    private static func containsHostingView(_ v: NSView) -> Bool {
+        if String(describing: type(of: v)).contains("Hosting") { return true }
+        return v.subviews.contains { containsHostingView($0) }
     }
 
     /// 关掉某个弹层：先让 SwiftUI 走自己的 dismiss（绑定会同步），
@@ -64,6 +88,8 @@ enum MacSheetKit {
 
         for w in NSApp.windows {
             guard let parent = w.sheetParent, w.isVisible else { continue }
+            // 系统 alert 不套样式、也不兜尺寸（否则确认框会被放大，见 isSwiftUISheet 注释）
+            guard isSwiftUISheet(w) else { continue }
             styleSheet(w)
             alive.insert(ObjectIdentifier(parent))
             installBackdrop(on: parent)

@@ -342,7 +342,7 @@ enum RepDocXml {
             + "xmlns:dcmitype=\"http://purl.org/dc/dcmitype/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">"
             + "<dc:title>\(esc(title.isEmpty ? "竣工结算审核报告" : title))</dc:title><dc:creator>涂博</dc:creator>"
             + "<cp:lastModifiedBy>涂博</cp:lastModifiedBy>"
-            + "<dc:description>此文件为AI审核生成，如有需要请访问 https://aisj.tc.240513.xyz/</dc:description>"
+            + "<dc:description>此文件为AI审核生成，如有需要请访问 https://acc.240513.xyz/</dc:description>"
             + "<dcterms:created xsi:type=\"dcterms:W3CDTF\">\(now)</dcterms:created>"
             + "<dcterms:modified xsi:type=\"dcterms:W3CDTF\">\(now)</dcterms:modified></cp:coreProperties>"
     }
@@ -351,7 +351,7 @@ enum RepDocXml {
         + "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\" "
         + "xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\">"
         + "<Application>ACC核查</Application><Company>涂博</Company>"
-        + "<Comments>此文件为AI审核生成，如有需要请访问 https://aisj.tc.240513.xyz/</Comments></Properties>"
+        + "<Comments>此文件为AI审核生成，如有需要请访问 https://acc.240513.xyz/</Comments></Properties>"
 
     static func zip(_ documentXml: String, title: String) -> Data {
         let parts: [(name: String, data: [UInt8])] = [

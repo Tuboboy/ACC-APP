@@ -16,14 +16,6 @@ struct ContactAuthorSheet: View {
     private let qq = "136356939"
     private let wechat = "Worker8848"
 
-    private var qrURL: URL? {
-        let base: String = app.base ?? ""
-        let k: String = tab
-        let stamp: Int = Int(Date().timeIntervalSince1970 / 60)
-        let text: String = base + "/api/qr/file?k=" + k + "&t=" + String(stamp)
-        return URL(string: text)
-    }
-
     var body: some View {
         AccNavStack {
             ScrollView {
@@ -48,27 +40,15 @@ struct ContactAuthorSheet: View {
                     .padding(.horizontal, 4)
                     .padding(.top, 4)
 
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(Color(uiColor: .secondarySystemGroupedBackground))
-                            .frame(width: 250, height: 250)
-                        if let u = qrURL {
-                            AsyncImage(url: u) { phase in
-                                switch phase {
-                                case .success(let img):
-                                    img.resizable().scaledToFit().frame(width: 226, height: 226)
-                                case .failure:
-                                    Text("作者暂未上传该二维码")
-                                        .font(.system(size: 13))
-                                        .foregroundStyle(.secondary)
-                                default:
-                                    ProgressView()
-                                }
-                            }
-                        }
-                    }
+                    QrImageView(
+                        base: app.base ?? "",
+                        key: tab,
+                        side: 250,
+                        imageSide: 226,
+                        emptyText: "作者暂未上传该二维码"
+                    )
 
-                    Text("长按二维码可保存，或用另一台手机扫码添加")
+                    Text("长按二维码可存到相册，或用另一台手机扫码添加")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
 

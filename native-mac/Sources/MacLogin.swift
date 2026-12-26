@@ -9,7 +9,7 @@ struct MacLoginView: View {
     @ObservedObject private var net = NetworkMonitor.shared
 
     @State private var pwd = ""
-    @State private var remember = UserDefaults.standard.object(forKey: "acc.remember") as? Bool ?? true
+    @State private var remember = LoginRemember.isOn
     @State private var showPwd = false
     @State private var forceAlert = false
     @State private var showContact = false
@@ -74,9 +74,18 @@ struct MacLoginView: View {
         .frame(minWidth: 400, maxWidth: .infinity, minHeight: 540, maxHeight: .infinity)
         .background(background)
         .onAppear {
-            if remember && !app.account.isEmpty && app.account == rememberedAccount {
-                pwd = AccKeychain.get("pwd")
-            } else {
+            // 老版本没有落「记住密码」开关（以前默认勾着并保存密码）：钥匙串里还有密码就沿用勾选，
+            // 别让升级上来的用户突然每次都得手输。与 iOS LoginView 同一段迁移逻辑。
+            if UserDefaults.standard.object(forKey: LoginRemember.key) == nil,
+               LoginRemember.hasSavedPwd {
+                remember = true
+                UserDefaults.standard.set(true, forKey: LoginRemember.key)
+            }
+            // 主动退出登录后回到这里：勾过就自动回填账号 + 密码，点一下就能登进去
+            if remember, !rememberedAccount.isEmpty {
+                if app.account.isEmpty { app.account = rememberedAccount }
+                if app.account == rememberedAccount { pwd = AccKeychain.get("pwd") }
+            } else if !remember {
                 pwd = ""
             }
             info.start(base: app.base)
@@ -238,12 +247,9 @@ struct MacLoginView: View {
         HStack(spacing: 8) {
             Button {
                 remember.toggle()
-                UserDefaults.standard.set(remember, forKey: "acc.remember")
-                if !remember {
-                    AccKeychain.remove("pwd")
-                    UserDefaults.standard.removeObject(forKey: "acc.rememberAccount")
-                    UserDefaults.standard.set(false, forKey: "acc.autologin")
-                }
+                // 勾选状态与「不勾就清密码、不保持登录」统一走 LoginRemember，
+                // AppModel 保存凭据时读的也是它（与 iOS / 安卓同一份口径）
+                LoginRemember.set(remember)
             } label: {
                 HStack(spacing: 7) {
                     ZStack {
@@ -347,7 +353,7 @@ struct MacLoginView: View {
         guard canSubmit else { return }
         focus = nil
         if remember {
-            UserDefaults.standard.set(true, forKey: "acc.remember")
+            UserDefaults.standard.set(true, forKey: LoginRemember.key)
             UserDefaults.standard.set(app.account.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "acc.rememberAccount")
             AccKeychain.set(pwd, for: "pwd")
         } else {

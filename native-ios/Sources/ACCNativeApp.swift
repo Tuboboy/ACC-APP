@@ -22,6 +22,7 @@ struct ACCNativeApp: App {
                     RootView()
                         .onAppear {
                             if app.phase == .probing { app.start() }
+                            QrCache.shared.prefetch(base: app.base ?? "https://acc.240513.xyz")
                             PkgStore.shared.autoCleanIfNeeded()
                             SharedInbox.consume()
                         }
@@ -30,6 +31,7 @@ struct ACCNativeApp: App {
                 RootView()
                     .onAppear {
                         if app.phase == .probing { app.start() }
+                        QrCache.shared.prefetch(base: app.base ?? "https://acc.240513.xyz")
                         PkgStore.shared.autoCleanIfNeeded()
                         SharedInbox.consume()
                     }

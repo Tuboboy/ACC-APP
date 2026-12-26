@@ -85,6 +85,7 @@
 		F28A425B3194E44C1AD8B57A /* ChkChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AC0694D1E7389CF0394D929 /* ChkChecks.swift */; };
 		F3B8045A33F7583C88393076 /* FileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 224AB3A827E4AB2933846D4C /* FileStore.swift */; };
 		F6ACCA9CB547A8754E0AAB1B /* AdminTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EF11A63F113FB6D6B62D638 /* AdminTools.swift */; };
+		F7C6E96E3661C56A06CC7243 /* QrImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4967FA6A6015C7B639B50B8D /* QrImage.swift */; };
 		F7CF7E87C867A4818944E19E /* QuickLookPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 476214527B69117611D3A703 /* QuickLookPreview.swift */; };
 		F8713013510555B407C8929B /* ACCTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA0629A7D70C5262B4B0F5EA /* ACCTheme.swift */; };
 		FA5E6CABFC20BF3692F63516 /* AdminCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C515F6427FE220C6412885D8 /* AdminCenter.swift */; };
@@ -118,6 +119,7 @@
 		4890DE741C23C8B5B20FBAB8 /* ChkModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChkModel.swift; sourceTree = "<group>"; };
 		48E2F7CDD5BFD1D53B1633ED /* MacChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacChrome.swift; sourceTree = "<group>"; };
 		48EB538F9D3D7C3398297EEB /* GlobalSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalSettingsView.swift; sourceTree = "<group>"; };
+		4967FA6A6015C7B639B50B8D /* QrImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QrImage.swift; sourceTree = "<group>"; };
 		4AC0694D1E7389CF0394D929 /* ChkChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChkChecks.swift; sourceTree = "<group>"; };
 		4F2D1F04031E6FB4114C96A3 /* FestivalSplash.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FestivalSplash.swift; sourceTree = "<group>"; };
 		50115D1406BDE9FB822E226F /* LicensesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicensesView.swift; sourceTree = "<group>"; };
@@ -260,6 +262,7 @@
 				9D7D2A3968E370D80792F446 /* NetworkMonitor.swift */,
 				4547798AA0A8E07227C56540 /* OfficePageView.swift */,
 				AF4A155F92ABC37ABDAA5793 /* OfficePreview.swift */,
+				4967FA6A6015C7B639B50B8D /* QrImage.swift */,
 				476214527B69117611D3A703 /* QuickLookPreview.swift */,
 				A49285BE3AFAD43BF120F081 /* RepArea.swift */,
 				80F39E9000A89A05BBE21B44 /* RepDocXml.swift */,
@@ -444,6 +447,7 @@
 				C8701A4C8B31DD92A38BDB16 /* NetworkMonitor.swift in Sources */,
 				69A08196B349E4EAC5F15F5E /* OfficePageView.swift in Sources */,
 				431A4847805B34F7CB116477 /* OfficePreview.swift in Sources */,
+				F7C6E96E3661C56A06CC7243 /* QrImage.swift in Sources */,
 				F7CF7E87C867A4818944E19E /* QuickLookPreview.swift in Sources */,
 				F2864D8833DA9B2D673B7466 /* RepArea.swift in Sources */,
 				B13E1560F99304E9683D0CB3 /* RepData.swift in Sources */,
@@ -513,11 +517,11 @@
 		7EC2066D7BB3954D533D99B7 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ACCBUILD_NAME = 29;
+				ACCBUILD_NAME = "29";
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
-				CURRENT_PROJECT_VERSION = 2705;
+				CURRENT_PROJECT_VERSION = CURRENT_PROJECT_VERSION:2709;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
@@ -543,11 +547,11 @@
 		C89C08041CD9C63BCC429DC7 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ACCBUILD_NAME = 29;
+				ACCBUILD_NAME = "29";
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
-				CURRENT_PROJECT_VERSION = 2705;
+				CURRENT_PROJECT_VERSION = CURRENT_PROJECT_VERSION:2709;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;

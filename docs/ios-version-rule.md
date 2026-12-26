@@ -72,3 +72,17 @@ bash scripts/version.sh publish   # 标记为已发布，打印发布名、tag�
 - tag：`v1.0.0-ios.<构建号>`（用整数构建号，保证唯一；App 内 `parseTag` 依赖 `-ios.` 前缀）
 - 附件名：`ACC-1.0.0-build28-ios-unsigned.ipa` / `-ios-trollstore.tipa` / `-mac.dmg`
 - `version.json` 记得 `build` 写整数构建号、`buildName` 写显示名（`28-3`），Mac 块同理
+
+## 安卓端也走这条线（不再自行编号）
+
+安卓不维护自己的 1/2/3… 序号，构建号与显示名一律沿用 iOS 当前号：
+
+- `acc-android/scripts/build-apk.sh` 编译前读 `native-mac/project.yml` 的
+  `CURRENT_PROJECT_VERSION` / `ACCBUILD_NAME` / `MARKETING_VERSION`，
+  写进 `acc-android/version.json`；`app/build.gradle.kts` 从它取
+  `versionCode`（= 构建号整数，如 2709）与 `ACCBUILD_NAME`（如 `29-4`）。
+- 默认沿用当前号；要给安卓单独取新号用 `bash scripts/build-apk.sh --bump`
+  （内部调用 iOS 的 `version.sh next`，会同时改 iOS/Mac 的 project.yml）。
+- 常规顺序：`build-ios-local.sh`（取号）→ `build-apk.sh`（沿用）→ `build-mac-local.sh`（沿用）。
+  同一批三端产物共用 `29-4 / 2709` 这一套号。
+- 产物名：`ACC-1.0.0-build29-4-android.apk`。
