@@ -1,26 +1,35 @@
 {
   "version": "1.0.0",
-  "build": "2704",
-  "buildName": "28",
-  "asset": "ACC-1.0.0-build28-ios-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2704/ACC-1.0.0-build28-ios-unsigned.ipa",
-  "size": 6151408,
-  "sha256": "b92074cde6adc7d0991e2a2d02f435c201a2ea9b0d218772a5dfbde8daea2666",
-  "notes": "核查判定改走服务端 /api/check/sheet，App 只负责导入与展示，结论与网页版一致；报告正文按网页版式重写（仿宋 14pt、行距 28pt、封面表格、页脚页码），报告数据走 /api/rep，配套文件新增废旧物资回收估算表；附件页表格改网页样式（#666 细框、EDEDED 表头、跨页重复表头）；对齐网页 v1.9.232 的节日全站开关、报告进度条与配套文件分组；清掉 620 行死代码、本地文件加密密钥改用系统 CSPRNG、16 处报错文案统一。设置页版本显示 28-3。",
+  "build": "2709",
+  "buildName": "29",
+  "asset": "ACC-1.0.0-build29-ios-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2709/ACC-1.0.0-build29-ios-unsigned.ipa",
+  "size": 6163890,
+  "sha256": "b3824382c213da6e45511af5e2f5edea950cd30d8482473cd14b50c4a9e346fa",
+  "notes": "安卓版首个公开版；文件管理五个分类一屏等宽排开；记住密码三端同一规则（默认不勾、退出不清密码、下次自动回填）；App 内更新；联系作者弹层展示二维码；报告正文按网页版模板生成 Word。",
   "tipa": {
-    "asset": "ACC-1.0.0-build28-ios-trollstore.tipa",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2704/ACC-1.0.0-build28-ios-trollstore.tipa",
-    "size": 6186005,
-    "sha256": "06d0613ec1b10646bfce423219eb0bb0fdb98e01d379551a6e170cb6c5c7366a"
+    "asset": "ACC-1.0.0-build29-ios-trollstore.tipa",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2709/ACC-1.0.0-build29-ios-trollstore.tipa",
+    "size": 6198803,
+    "sha256": "4a28a5af36c841ba8374f721eda671bd9fff2c6ccf540bce28ee58886410c6ea"
+  },
+  "android": {
+    "version": "1.0.0",
+    "build": "2709",
+    "buildName": "29",
+    "asset": "ACC-1.0.0-build29-android.apk",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2709/ACC-1.0.0-build29-android.apk",
+    "size": 43890171,
+    "sha256": "87e09e222ffea1b0b30027ba07521303dd8830a01a780372344bdef40ea3e021"
   },
   "mac": {
     "version": "1.0.0",
-    "build": "2704",
-    "asset": "ACC-1.0.0-build28-mac.dmg",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2704/ACC-1.0.0-build28-mac.dmg",
-    "size": 6496887,
-    "sha256": "9ad9eaf82c27cd102d230d442e90c40c17630de2d9414b35dde379c9207dfb42",
-    "notes": "Mac 原生版首个公开版：与 iOS 同一套业务代码，需登录；登录小窗登录成功后展开主窗口，关窗继续后台运行；侧栏与主界面共用一张渐变底、窗顶自绘无系统分割线；二级弹层按 Esc 或点弹层外暗色区关闭；报告正文直选系统文件面板、附表走 App 内附表列表；设置里换 App 图标会同步写回应用本身。版本号与 iOS 同号同规则（共用 scripts/version.sh 的构建号，未发布用内部构建号 28-1、28-2…，发布回基号线 28），安装包命名统一为 ACC-<版本>-build<基号线>-mac.dmg。",
-    "buildName": "28"
+    "build": "2709",
+    "asset": "ACC-1.0.0-build29-mac.dmg",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2709/ACC-1.0.0-build29-mac.dmg",
+    "size": 6539579,
+    "sha256": "918e66088b58fd21c18bbfaf50a9c98ec9c5cea2d6616a8ed4d9cdae58a09972",
+    "notes": "退出登录确认框不再突然变大；文件管理与移动端同一套五段分类栏；二级弹层尺寸固定；记忆密码与移动端同一规则；版本号与 iOS、安卓同号同规则（发布回基号线 29）。",
+    "buildName": "29"
   }
 }
