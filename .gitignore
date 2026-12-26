@@ -14,6 +14,9 @@ android-native/local.properties
 android-native/out/
 
 # 本机编译产物（xcodeproj 由 xcodegen 现场生成，不入库）
+native-mac/build-dbg/
+native-mac/build/
+
 native-ios/ACCNative.xcodeproj/
 native-ios/build/
 out/
