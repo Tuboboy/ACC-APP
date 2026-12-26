@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=0.2,maximum-scale=6,user-scalable=yes">
+<link rel="stylesheet" href="docx.css">
+<style>
+html,body{margin:0;height:100%;background:#eef1f6;-webkit-text-size-adjust:100%}
+#scroller{position:fixed;left:0;right:0;top:0;bottom:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#pages{padding:6px 0 26px}
+#tip{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;
+     font:13px/1.4 -apple-system,system-ui,"PingFang SC",sans-serif;padding:7px 14px;border-radius:99px;z-index:9;
+     box-shadow:0 4px 14px rgba(0,0,0,.16)}
+</style>
+</head>
+<body>
+<div id="tip">正在排版…</div>
+<div id="scroller"><div id="pages"></div></div>
+<script src="bundle.js"></script>
+<script>
+(function () {
+  var bridge = window.ACCAndroid;
+  var tip = document.getElementById('tip');
+  (async function () {
+    var t0 = performance.now();
+    var r = await fetch('./doc');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var blob = await r.blob();
+    var fetchMs = Math.round(performance.now() - t0);
+    tip.textContent = '正在分页…';
+    var res = await ACC.show(blob, 'scroller', 'pages', function (phase) {
+      if (phase === 'parse') tip.textContent = '正在解析内容…';
+      else if (phase === 'layout') tip.textContent = '正在分页…';
+    });
+    res.fetchMs = fetchMs;
+    tip.style.display = 'none';
+    if (bridge) bridge.ready(JSON.stringify(res));
+  })().catch(function (e) {
+    tip.textContent = '排版失败：' + (e && e.message ? e.message : e);
+    if (bridge) bridge.failed(String(e && e.message ? e.message : e));
+  });
+})();
+</script>
+</body>
+</html>

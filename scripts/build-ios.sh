@@ -18,7 +18,8 @@ REPO="Tuboboy/ACC-APP"
 WORKFLOW="ios-native.yml"
 BRANCH="main"
 OUT="$ROOT/build"
-TOKEN="${GITHUB_TOKEN:-${GH_TOKEN:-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}}"
+# 云编译需要 GitHub token：只从环境变量读，仓库里不放任何凭据
+TOKEN="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
 MODE="${1:-auto}"
 NO_BUMP=0
 case " $* " in *" --no-bump "*) NO_BUMP=1;; esac
@@ -51,6 +52,9 @@ fi
 
 # ---------------- 云编译 ----------------
 echo "▶ 不在 Mac 上（或 Mac 离线），走 GitHub Actions 云编译"
+if [ -z "$TOKEN" ]; then
+  echo "✗ 云编译需要环境变量 GITHUB_TOKEN（或 GH_TOKEN）"; exit 1
+fi
 
 # 前置检查：业务源码按闭源策略没有入库（.gitignore 排除），runner checkout 只有壳文件，
 # 编译必定失败（cannot find 'ImportCenter' / 'FileStore' 一大片）。这里提前拦下来，别白跑 20 分钟。
