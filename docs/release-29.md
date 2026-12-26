@@ -23,6 +23,8 @@
 - 设置里的「联系作者」弹层展示二维码，长按可存到相册。
 
 **Mac 端**
+- Bundle ID 由 `com.acc.mac` 统一为 `com.acc.tb`，与 iOS / 安卓同标识；从旧版本升级请先删掉「应用程序」里的旧 App 再装新包。
+- 构建号写回整数 `2709`（此前曾被写成 `CURRENT_PROJECT_VERSION:2709`）。
 - 退出登录确认框不再突然变大，恢复成正常小窗。
 - 文件管理与移动端同一套五段分类栏。
 - 二级弹层尺寸固定，记忆密码与移动端同一规则。
@@ -34,5 +36,5 @@
 
 - **iOS 未签名 ipa**：自签，或用 AltStore / Sideloadly 安装；自签证书需带 App Group `group.com.acc.tb`。
 - **trollstore.tipa**：巨魔（TrollStore）直接安装。
-- **macOS dmg**（`ACC-1.0.0-build29-mac.dmg`）：打开后把「爱查查」拖进「应用程序」。首次打开若被系统拦下，右键 → 打开，或执行 `xattr -cr /Applications/爱查查.app`。
+- **macOS dmg**（`ACC-1.0.0-build29-mac.dmg`，Bundle ID `com.acc.tb`）：打开后把「爱查查」拖进「应用程序」，并删掉旧的 `com.acc.mac` 版本。首次打开若被系统拦下，右键 → 打开，或执行 `xattr -cr /Applications/爱查查.app`。
 - **安卓 apk**（`ACC-1.0.0-build29-android.apk`）：支持 Android 9.0 及以上，直接安装即可；若与旧版本签名不同，需先卸载旧版。

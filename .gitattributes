@@ -1,4 +1,4 @@
-# 统一换行符：避免 macOS / Windows 互相把 Capacitor 生成的文件改脏
+# 统一换行符：仓库内文本文件一律 LF，避免不同机器互相改脏
 * text=auto
 
 *.gradle      text eol=lf
@@ -10,11 +10,6 @@ gradlew       text eol=lf
 *.plist       text eol=lf
 *.json        text eol=lf
 *.md          text eol=lf
-
-# Windows 脚本保持 CRLF，否则 cmd 解析会出错
-*.cmd         text eol=crlf
-*.bat         text eol=crlf
-*.ps1         text eol=crlf
 
 # 二进制文件不做换行符转换
 *.png  binary

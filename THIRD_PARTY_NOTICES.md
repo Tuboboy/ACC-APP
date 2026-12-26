@@ -4,7 +4,7 @@
 自研客户端代码为专有版权（见 `LICENSE`）；下列组件均按其原始许可协议使用，未修改协议文本。
 
 > 说明：下表“运行时”指进入安装包 / 在 WebView 内运行的组件；“构建期”指仅在打包脚本、CLI 中使用、
-> 不随安装包分发的工具链依赖。构建期依赖的完整版本与许可证以 `package-lock.json` 为准。
+> 不随安装包分发的工具链依赖。构建期依赖的完整版本与许可证以构建环境实际的依赖清单为准。
 
 ## 一、壳工程运行时组件（Capacitor 9 全家桶 · MIT）
 
@@ -43,7 +43,7 @@ MIT 许可证要点：版权与许可声明须随副本保留；按“现状”�
 ## 三、构建期工具链依赖（不进入安装包）
 
 以下组件仅在本地 / 云端打包脚本、Capacitor CLI 与构建工具链中使用，不随 APK / IPA / DMG 分发。
-其许可证以 `package-lock.json` 记录为准，主要类别包括：
+其许可证以构建环境的依赖清单记录为准，主要类别包括：
 
 - **MIT**：commander、debug、fs-extra、ms、plist、yargs、xml2js、node-fetch、node-html-parser 等；
 - **Apache-2.0**：sharp（及 `@img/sharp-*`）、xcode、chevrotain、@xml-tools/parser、detect-libc 等；
@@ -57,19 +57,7 @@ MIT 许可证要点：版权与许可声明须随副本保留；按“现状”�
 
 构建期依赖不构成对最终安装包的再分发义务；如另行分发 CLI 或工具链源码，需保留其许可证与归属声明。
 
-## 四、Electron 运行时（Windows 桌面壳 · MIT）
-
-来源：OpenJS Foundation — <https://github.com/electron/electron>，官网 <https://electronjs.org>
-许可证：MIT License（Copyright © Electron contributors；内含 Chromium 与 Node.js，分别遵循其各自许可证）
-
-| 组件 | 用途 |
-| --- | --- |
-| `electron` | Windows 桌面壳运行时、窗口与 Chromium 渲染基座 |
-| `electron-builder` | 打包 NSIS 安装包与便携 exe（构建期工具） |
-
-Electron MIT 要点：版权与许可声明须随副本保留；按“现状”提供，不提供担保。Chromium 采用 BSD 类宽松许可证，Node.js 采用 MIT 许可证，其归属声明随运行时分发。
-
-## 五、Apple 系统框架
+## 四、Apple 系统框架
 
 iOS / macOS 客户端使用的系统框架（SwiftUI、WebKit、WKWebView、QuickLook、Foundation、Network 等）
 随 Apple SDK 提供，遵循 Apple SDK License Agreement，不在本文件单独列示。

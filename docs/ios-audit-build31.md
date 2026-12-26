@@ -152,7 +152,7 @@ iOS 26/27 分支完全不渲染，观感零变化（已用默认启动对照截�
 - `finish()`：`packItems.count > 1` 时打成 `<报告名>.zip` 存进「报告」，Toast 追加「配套文件已打包成 zip（147 KB）」；只生成正文则不打包。
 - `ZipWrite` 升级：`import Compression`，`compression_encode_buffer` + `COMPRESSION_ZLIB` 输出裸 deflate，条目 >256 字节且能压就 method 8；文件名非 ASCII 置 general purpose flag `0x0800`（本地头与中央目录一致），`version needed` 随 method 取 10 / 20。
 
-效果：正文 1.2MB → 28KB，整套 zip 147KB。解密后用 Python `zipfile` 校验：`flag_bits=0x800`、全条目 `compress_type=8`、`testzip()=None`，条目名与网页版一致（含 `建设工程确认表/` 子目录）。注意 macOS 自带 `unzip` 不认 bit 11，中文名显示乱码属工具限制，Finder / 7-Zip / Windows 正常。
+效果：正文 1.2MB → 28KB，整套 zip 147KB。解密后用 Python `zipfile` 校验：`flag_bits=0x800`、全条目 `compress_type=8`、`testzip()=None`，条目名与网页版一致（含 `建设工程确认表/` 子目录）。注意 macOS 自带 `unzip` 不认 bit 11，中文名显示乱码属工具限制，Finder / 7-Zip 正常。
 
 ### 2. 生成完预览不弹
 `PreviewHub.open` 在生成页 sheet 仍打开时调用，`fullScreenCover` 与 sheet 抢同一个 presenter 被系统拒绝，表现为「什么也没弹」。改为 `finish()` 先算明文，再 `post(.accReportDone, object: plain)`；`ReportGenView` 收到后先 `dismiss()` 关自己，0.45s 后 `PreviewHub.open(url)`。

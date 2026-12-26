@@ -6,7 +6,7 @@
   "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2709/ACC-1.0.0-build29-ios-unsigned.ipa",
   "size": 6163890,
   "sha256": "b3824382c213da6e45511af5e2f5edea950cd30d8482473cd14b50c4a9e346fa",
-  "notes": "安卓版首个公开版；文件管理五个分类一屏等宽排开；记住密码三端同一规则（默认不勾、退出不清密码、下次自动回填）；App 内更新；联系作者弹层展示二维码；报告正文按网页版模板生成 Word。",
+  "notes": "安卓版首个公开版（R8 压缩，约 5.3 MB）；文件管理五个分类一屏等宽排开；记住密码三端同一规则（默认不勾、退出不清密码、下次自动回填）；App 内更新；联系作者弹层展示二维码；报告正文按网页版模板生成 Word；Mac Bundle ID 统一为 com.acc.tb。",
   "tipa": {
     "asset": "ACC-1.0.0-build29-ios-trollstore.tipa",
     "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2709/ACC-1.0.0-build29-ios-trollstore.tipa",
@@ -19,17 +19,17 @@
     "buildName": "29",
     "asset": "ACC-1.0.0-build29-android.apk",
     "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2709/ACC-1.0.0-build29-android.apk",
-    "size": 43890171,
-    "sha256": "87e09e222ffea1b0b30027ba07521303dd8830a01a780372344bdef40ea3e021"
+    "size": 5532710,
+    "sha256": "4b6d0179244d352197aafb6667939d1a2e080ac91de5710a1e29bb7ff5382c72"
   },
   "mac": {
     "version": "1.0.0",
     "build": "2709",
     "asset": "ACC-1.0.0-build29-mac.dmg",
     "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2709/ACC-1.0.0-build29-mac.dmg",
-    "size": 6539579,
-    "sha256": "918e66088b58fd21c18bbfaf50a9c98ec9c5cea2d6616a8ed4d9cdae58a09972",
-    "notes": "退出登录确认框不再突然变大；文件管理与移动端同一套五段分类栏；二级弹层尺寸固定；记忆密码与移动端同一规则；版本号与 iOS、安卓同号同规则（发布回基号线 29）。",
+    "size": 6538111,
+    "sha256": "a48e86d49c9d3bcc21fae72da5f8e7c357c6d5505c9b04cfaf0346a042b73516",
+    "notes": "Bundle ID 统一为 com.acc.tb（从旧 com.acc.mac 升级请先删旧 App）；构建号写回整数 2709；退出登录确认框不再突然变大；文件管理与移动端同一套五段分类栏；记住密码与移动端同一规则。",
     "buildName": "29"
   }
 }

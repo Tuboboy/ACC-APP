@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ACC核查 代码同步（macOS / Linux 版）
 #
-# 与 Windows 的 scripts/sync-repo.ps1 行为一致：直连不通自动降级反代，反代不通再用整包 zip 兜底。
+# 通道策略：直连不通自动降级反代，反代不通再用整包 zip 兜底。
 # 每次先测通再决定走哪条，不会改死 origin，网络恢复后自动回到直连。
 #
 # 用法：
@@ -152,7 +152,7 @@ zip_sync() {
   [ -d "$TARGET/.git" ] && had_git=1
   (cd "$src" && tar cf - .) | (cd "$TARGET" && tar xf -)
 
-  # zip 里是 LF，绕过了 .gitattributes；让 git 按属性重写一遍工作区（.cmd/.ps1 要 CRLF）
+  # zip 里是 LF，绕过了 .gitattributes；让 git 按属性重写一遍工作区
   if [ "$had_git" = "0" ]; then
     git -C "$TARGET" init -q >/dev/null 2>&1
     git -C "$TARGET" remote add origin "$DIRECT_URL" >/dev/null 2>&1
