@@ -18,6 +18,7 @@ native-mac/build-dbg/
 native-mac/build/
 
 native-ios/ACCNative.xcodeproj/
+native-mac/ACCMac.xcodeproj/
 native-ios/build/
 out/
 
