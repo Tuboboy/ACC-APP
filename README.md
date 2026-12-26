@@ -10,10 +10,10 @@
 
 | 端 | 工程目录 | 技术栈 | Bundle ID / applicationId | 显示名 | 最低系统 | 版本 |
 | --- | --- | --- | --- | --- | --- | --- |
-| iPhone / iPad | `native-ios/` | SwiftUI + WKWebView（原生，无 Capacitor） | `com.acc.tb` | 爱查查 | iOS 15.0 | 1.0.0 (28) |
-| Mac | `native-mac/` | SwiftUI + WKWebView（原生，与 iOS 同一套业务代码） | `com.acc.mac` | 爱查查 | macOS 14.0 | 1.0.0 (36) |
-| Android | `android/` | Capacitor 9 壳 + WebView | `cn.acc.aisj` | ACC核查 | Android 7.0（minSdk 24，compileSdk 37） | 计划中 |
-| Windows | `desktop-electron/` | Electron 壳 + Chromium WebView | `com.acc.desktop` | ACC核查 | Windows 10/11（x64） | 开发中 |
+| iPhone / iPad | `native-ios/` | SwiftUI + WKWebView（原生，无 Capacitor） | `com.acc.tb` | 爱查查 | iOS 15.0 | 1.0.0 (29) |
+| Mac | `native-mac/` | SwiftUI（原生，与 iOS 同一套业务代码） | `com.acc.mac` | 爱查查 | macOS 14.0 | 1.0.0 (29) |
+| Android | `acc-android/`（独立仓库目录） | Kotlin + Jetpack Compose（原生） | `com.acc.tb` | 爱查查 | Android 9.0（minSdk 28，targetSdk 37） | 1.0.0 (29) |
+| Windows | — | — | — | — | — | 不做（已放弃） |
 
 - `ios/` 为早期 Capacitor iOS 壳工程，仅作历史保留；当前 iOS 线上以 `native-ios/` 为准。
 - `www/index.html` 是线上站点不可达时的本地兜底启动选路页。
