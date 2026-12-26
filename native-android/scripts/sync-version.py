@@ -7,6 +7,7 @@
 用法：python3 scripts/sync-version.py <iOS 仓路径> <输出 version.json>
 """
 import json
+import os
 import re
 import sys
 
@@ -27,9 +28,11 @@ def main() -> int:
     ver = re.search(r'MARKETING_VERSION:\s*"([^"]+)"', yml)
     ver = ver.group(1) if ver else "1.0.0"
 
+    # source 记相对路径，仓库挪位置也不会变成一长串绝对路径
+    src = os.path.relpath(os.path.join(repo, "native-mac", "project.yml"),
+                          os.path.dirname(os.path.abspath(out)))
     json.dump(
-        {"version": ver, "build": build, "name": name,
-         "source": f"{repo}/native-mac/project.yml"},
+        {"version": ver, "build": build, "name": name, "source": src},
         open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=2,
     )
     print(f"   版本号同源 iOS：{ver} / build {build} / 显示名 {name}")

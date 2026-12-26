@@ -22,7 +22,7 @@ done
 cd "$ROOT"
 
 # —— 0/2 版本号同源：从 iOS 仓（native-mac/project.yml，由 version.sh 统一写）同步到 version.json ——
-# 默认：本工程放在 acc-repo/android-native 里时，上一级就是 iOS/Mac 仓；独立目录时退回老路径
+# 默认：本工程放在 acc-repo/native-android 里时，上一级就是 iOS/Mac 仓；独立目录时退回老路径
 if [ -f "$ROOT/../native-mac/project.yml" ]; then
   IOS_REPO="${ACC_IOS_REPO:-$ROOT/..}"
 else

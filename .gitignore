@@ -6,12 +6,12 @@ build/
 
 
 # 安卓原生工程（Kotlin + Compose）的构建产物与本机配置
-android-native/.gradle/
-android-native/.kotlin/
-android-native/build/
-android-native/app/build/
-android-native/local.properties
-android-native/out/
+native-android/.gradle/
+native-android/.kotlin/
+native-android/build/
+native-android/app/build/
+native-android/local.properties
+native-android/out/
 
 # 本机编译产物（xcodeproj 由 xcodegen 现场生成，不入库）
 native-mac/build-dbg/
@@ -22,8 +22,8 @@ native-ios/build/
 out/
 
 # 安卓端核心：核查判定规则与报告取数口径（私有，不入库；与 iOS 侧闭源策略一致）
-android-native/app/src/main/java/com/acc/tb/chk/
-android-native/app/src/main/java/com/acc/tb/rep/
+native-android/app/src/main/java/com/acc/tb/chk/
+native-android/app/src/main/java/com/acc/tb/rep/
 
 # 闭源业务源码（私有，不入库；仅本地合并打包使用，公开仓仅保留壳/桥接/脚本/配置）
 native-ios/Sources/ChkView.swift

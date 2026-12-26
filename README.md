@@ -11,7 +11,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | iPhone / iPad | `native-ios/` | SwiftUI + WKWebView | `com.acc.tb` | 爱查查 | iOS 15.0 | 1.0.0 (29) |
 | Mac | `native-mac/` | SwiftUI（与 iOS 同一套业务代码） | `com.acc.mac` | 爱查查 | macOS 14.0 | 1.0.0 (29) |
-| Android | `android-native/` | Kotlin + Jetpack Compose | `com.acc.tb` | 爱查查 | Android 9.0（minSdk 28，targetSdk 37） | 1.0.0 (29) |
+| Android | `native-android/` | Kotlin + Jetpack Compose | `com.acc.tb` | 爱查查 | Android 9.0（minSdk 28，targetSdk 37） | 1.0.0 (29) |
 
 Windows 版不做。
 
@@ -35,7 +35,7 @@ acc-repo/
 │   ├── Sources/          # 界面、桥接、业务模型
 │   └── Resources/        # 图标、启动图、报告模板
 ├── native-mac/          # macOS 原生工程（复用 native-ios/Sources 大部分业务代码）
-├── android-native/      # Android 原生工程（Kotlin + Compose，版本号从 iOS 同步）
+├── native-android/      # Android 原生工程（Kotlin + Compose，版本号从 iOS 同步）
 ├── scripts/             # 三端构建、取号、校验脚本
 ├── docs/                # 发版说明、接口与规则文档
 ├── resources/           # 图标原图
@@ -47,11 +47,11 @@ acc-repo/
 ```bash
 bash scripts/build-ios-local.sh            # iOS：xcodegen → archive → 未签名 ipa / tipa
 bash scripts/build-mac-local.sh            # Mac：Release → ad-hoc 签名 → dmg（要新号加 --bump）
-bash android-native/scripts/build-apk.sh   # 安卓：同步 iOS 版本号 → Gradle assembleDebug
+bash native-android/scripts/build-apk.sh   # 安卓：同步 iOS 版本号 → Gradle assembleDebug
 ```
 
 - 版本号唯一入口 `scripts/version.sh`：`show / next / publish / set`，同时写 iOS 与 Mac 的工程配置；
-  安卓侧 `android-native/scripts/sync-version.py` 从 `native-mac/project.yml` 取号，三端始终同号。
+  安卓侧 `native-android/scripts/sync-version.py` 从 `native-mac/project.yml` 取号，三端始终同号。
 - 产物命名统一：`ACC-<版本>-build<显示名>-{ios-unsigned.ipa, ios-trollstore.tipa, mac.dmg, android.apk}`。
 - 前置工具：iOS / Mac 需 Xcode + XcodeGen；安卓需 JDK 17+、Android SDK（platform 37、build-tools 36/37）、Gradle 9。
 
