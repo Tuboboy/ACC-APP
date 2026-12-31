@@ -4,22 +4,22 @@
   "buildName": "30",
   "asset": "ACC-1.0.0-build30-ios-unsigned.ipa",
   "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2710/ACC-1.0.0-build30-ios-unsigned.ipa",
-  "size": 6171392,
-  "sha256": "12a17eec60a3705fc544a093f628cc6060b76a7047883ad9f4589b68e8ab813f",
+  "size": 6171075,
+  "sha256": "3227ec536f869f16a3c6e641d4c2330b704be5c82657ae7382ce1cb3a612f97a",
   "notes": "附表核查口径与站点一致：新增「工作表格式写法」提示（表头声明百分比、整列却显示小数，或编码列存成数值等，只提示不判不通过）；新增「送审金额一致性」核对，只在填了送审金额清单时比对，金额不符才判不通过；审计费计算表中某家施工单位结算审定为 0 时，该单位不再承担施工单位审计费，并提示排查审定金额是否正确；规模表项目名称写法提示合并为一条，建议按第一个编码的名称加「等 N 个项目」；移除「编码严格判定」开关；风险提示统一以工作表名开头，只写事实与改法。",
   "tipa": {
     "asset": "ACC-1.0.0-build30-ios-trollstore.tipa",
     "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2710/ACC-1.0.0-build30-ios-trollstore.tipa",
-    "size": 6206338,
-    "sha256": "58ed3e38e913f854c08b5bc17785b833668aff2f4be70f02185996d50a7ba514"
+    "size": 6206057,
+    "sha256": "0f33e1a29802de7d1418c6cc101c09a4b9735153e0f17a6a1a75ac202ca73c7e"
   },
   "mac": {
     "version": "1.0.0",
     "build": "2710",
     "asset": "ACC-1.0.0-build30-mac.dmg",
     "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2710/ACC-1.0.0-build30-mac.dmg",
-    "size": 6965923,
-    "sha256": "db1ec6b0afba482b798e459de73064324ec08ac2233de09e33222ac72674205c"
+    "size": 6959093,
+    "sha256": "039ccd4d0031cf6c975a46592e4e9986adea039c3d365cb9dd0a1941508c3fb0"
   },
   "android": {
     "version": "1.0.0",
