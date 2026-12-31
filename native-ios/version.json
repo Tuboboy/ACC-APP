@@ -1,35 +1,24 @@
 {
   "version": "1.0.0",
-  "build": "2709",
-  "buildName": "29",
-  "asset": "ACC-1.0.0-build29-ios-unsigned.ipa",
-  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2709/ACC-1.0.0-build29-ios-unsigned.ipa",
-  "size": 6163890,
-  "sha256": "b3824382c213da6e45511af5e2f5edea950cd30d8482473cd14b50c4a9e346fa",
-  "notes": "安卓版首个公开版（R8 压缩，约 5.3 MB）；文件管理五个分类一屏等宽排开；记住密码三端同一规则（默认不勾、退出不清密码、下次自动回填）；App 内更新；联系作者弹层展示二维码；报告正文按网页版模板生成 Word；Mac Bundle ID 统一为 com.acc.tb。",
+  "build": "2710",
+  "buildName": "30",
+  "asset": "ACC-1.0.0-build30-ios-unsigned.ipa",
+  "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2710/ACC-1.0.0-build30-ios-unsigned.ipa",
+  "size": 6171392,
+  "sha256": "12a17eec60a3705fc544a093f628cc6060b76a7047883ad9f4589b68e8ab813f",
+  "notes": "附表核查口径与站点一致：新增「工作表格式写法」提示（表头声明百分比、整列却显示小数，或编码列存成数值等，只提示不判不通过）；新增「送审金额一致性」核对，只在填了送审金额清单时比对，金额不符才判不通过；审计费计算表中某家施工单位结算审定为 0 时，该单位不再承担施工单位审计费，并提示排查审定金额是否正确；规模表项目名称写法提示合并为一条，建议按第一个编码的名称加「等 N 个项目」；移除「编码严格判定」开关；风险提示统一以工作表名开头，只写事实与改法。",
   "tipa": {
-    "asset": "ACC-1.0.0-build29-ios-trollstore.tipa",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2709/ACC-1.0.0-build29-ios-trollstore.tipa",
-    "size": 6198803,
-    "sha256": "4a28a5af36c841ba8374f721eda671bd9fff2c6ccf540bce28ee58886410c6ea"
-  },
-  "android": {
-    "version": "1.0.0",
-    "build": "2709",
-    "buildName": "29",
-    "asset": "ACC-1.0.0-build29-android.apk",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2709/ACC-1.0.0-build29-android.apk",
-    "size": 5532710,
-    "sha256": "4b6d0179244d352197aafb6667939d1a2e080ac91de5710a1e29bb7ff5382c72"
+    "asset": "ACC-1.0.0-build30-ios-trollstore.tipa",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2710/ACC-1.0.0-build30-ios-trollstore.tipa",
+    "size": 6206338,
+    "sha256": "58ed3e38e913f854c08b5bc17785b833668aff2f4be70f02185996d50a7ba514"
   },
   "mac": {
     "version": "1.0.0",
-    "build": "2709",
-    "asset": "ACC-1.0.0-build29-mac.dmg",
-    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2709/ACC-1.0.0-build29-mac.dmg",
-    "size": 6538111,
-    "sha256": "a48e86d49c9d3bcc21fae72da5f8e7c357c6d5505c9b04cfaf0346a042b73516",
-    "notes": "Bundle ID 统一为 com.acc.tb（从旧 com.acc.mac 升级请先删旧 App）；构建号写回整数 2709；退出登录确认框不再突然变大；文件管理与移动端同一套五段分类栏；记住密码与移动端同一规则。",
-    "buildName": "29"
+    "build": "2710",
+    "asset": "ACC-1.0.0-build30-mac.dmg",
+    "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2710/ACC-1.0.0-build30-mac.dmg",
+    "size": 6965923,
+    "sha256": "db1ec6b0afba482b798e459de73064324ec08ac2233de09e33222ac72674205c"
   }
 }
