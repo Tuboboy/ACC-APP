@@ -18,8 +18,8 @@
     "build": "2710",
     "asset": "ACC-1.0.0-build30-mac.dmg",
     "url": "https://github.com/Tuboboy/ACC-APP/releases/download/v1.0.0-ios.2710/ACC-1.0.0-build30-mac.dmg",
-    "size": 6959093,
-    "sha256": "039ccd4d0031cf6c975a46592e4e9986adea039c3d365cb9dd0a1941508c3fb0"
+    "size": 6450238,
+    "sha256": "ab6607e5f043ce4ff4cf0a56a5c9d10dedf328bfc8effa2d92db9583033f34ca"
   },
   "android": {
     "version": "1.0.0",
